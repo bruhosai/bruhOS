@@ -1,7 +1,9 @@
+import pytest
+
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.runtime import Runtime
 from bruhos.sim.kinematic import SimBody
-from bruhos.trace import (ChainSink, LEROBOT_FEATURES, LocalSink, load_episode, merkle_root,
+from bruhos.trace import (ChainSink, LEROBOT_FEATURES, LocalSink, canonical, load_episode, merkle_root,
                           to_lerobot_frames, verify_episode)
 
 
@@ -52,6 +54,19 @@ def test_sealed_header_roundtrip_still_verifies(tmp_path):
     d = LocalSink(tmp_path).emit(ep)["path"]
     loaded = load_episode(d)
     assert loaded.trace_root == ep.trace_root and verify_episode(loaded)
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
+def test_canonical_refuses_non_finite_numbers(bad):
+    # NaN/Infinity are not JSON: sealing them would certify a trace no
+    # strict JSON parser can read back.
+    with pytest.raises(ValueError):
+        canonical({"t": bad})
+    ep = _episode()
+    ep.steps[0].t = bad
+    assert not verify_episode(ep)
+
+
+def test_canonical_finite_output_is_unchanged():
+    assert canonical({"b": 1.5, "a": [1, True, None]}) == b'{"a":[1,true,null],"b":1.5}'
 
 
 def test_reorder_changes_root():

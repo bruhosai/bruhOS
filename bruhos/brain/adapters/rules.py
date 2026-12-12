@@ -27,6 +27,25 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+_REPEATS = {"twice": 2, "thrice": 3, "two times": 2, "three times": 3,
+            "four times": 4, "five times": 5}
+MAX_REPEATS = 5
+
+
+def _repeat_count(instruction: str, s: str) -> int | None:
+    """How many times the instruction asks for the action; None if it asks for
+    more than the baseline planner will emit (better no plan than a short one
+    reported as success)."""
+    for phrase, n in _REPEATS.items():
+        if f" {phrase} " in s:
+            return n
+    m = re.search(r"\b(\d+)\s+times\b", instruction.lower())
+    if m:
+        n = int(m.group(1))
+        return n if 1 <= n <= MAX_REPEATS else None
+    return 1
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -58,7 +77,10 @@ class RulesPlanner(Planner):
         if has("follow"):
             return [_c("follow_line")]
         if has("wave", "hello", "hi", "greet", "say hi"):
-            return [_c("wave")]
+            count = _repeat_count(instruction, s)
+            if count is None:
+                return []
+            return [_c("wave") for _ in range(count)]
         if has("drop", "release", "let go", "open your hand"):
             return [_c("release")]
 

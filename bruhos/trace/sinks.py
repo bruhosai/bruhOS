@@ -93,6 +93,15 @@ class SinkDispatcher:
     """Fire-and-forget fan-out to sinks on a daemon thread."""
 
     def __init__(self, sinks: list[Sink]):
+        if isinstance(sinks, (str, bytes)) or not hasattr(sinks, "__iter__"):
+            raise ValueError(f"sinks must be a list of sinks, got {sinks!r}")
+        sinks = list(sinks)
+        if not sinks:
+            raise ValueError("SinkDispatcher needs at least one sink; "
+                             "pass sinks=None to Runtime for no tracing")
+        for s in sinks:
+            if not callable(getattr(s, "emit", None)) or not isinstance(getattr(s, "name", None), str)                     or not s.name.strip():
+                raise ValueError(f"not a usable sink: {s!r} (needs a name and a callable emit)")
         self.sinks = sinks
         self.receipts: list[tuple[str, str, dict[str, Any] | str]] = []
         self._q: queue.Queue[Episode | None] = queue.Queue()

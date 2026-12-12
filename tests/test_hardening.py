@@ -116,3 +116,17 @@ def test_dashboard_refuses_foreign_host_headers(dashboard, host):
 @pytest.mark.parametrize("host", ["127.0.0.1:{port}", "localhost:{port}", "127.0.0.1:8876", "[::1]:{port}"])
 def test_dashboard_answers_loopback_and_ssh_tunnel(dashboard, host):
     assert _status(dashboard, host.format(port=dashboard)) == 200
+
+
+def test_espeak_say_is_bounded_by_a_timeout(monkeypatch):
+    calls = []
+    monkeypatch.setattr(speech.subprocess, "run", lambda argv, **kw: calls.append((argv, kw)))
+    tts = speech.EspeakTTS.__new__(speech.EspeakTTS)
+    tts.cfg, tts.bin, tts.timeout_s = speech.SpeechConfig(), "espeak-ng", 30.0
+    tts.say("hello")
+    tts.say("x" * 1000)
+    assert calls[0][1]["timeout"] == 30.0
+    assert calls[1][1]["timeout"] == 200.0
+    for bad in (0, -1, float("nan"), float("inf"), True, "30"):
+        with pytest.raises(ValueError, match="timeout_s"):
+            speech.EspeakTTS(timeout_s=bad)

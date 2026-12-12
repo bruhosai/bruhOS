@@ -40,6 +40,13 @@ def _state(obs: dict[str, Any]) -> list[float]:
 
 
 def to_lerobot_frames(ep: Episode, episode_index: int = 0, start_index: int = 0) -> list[dict[str, Any]]:
+    # episode_index/index are declared int64 in LEROBOT_FEATURES and identify
+    # the episode/frame inside a dataset: a negative, fractional, boolean or
+    # string value used to be copied into every frame (or crash on
+    # start_index + i), silently exporting a dataset no reader can align.
+    for name, value in (("episode_index", episode_index), ("start_index", start_index)):
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError(f"lerobot {name} must be a non-negative integer, got {value!r}")
     steps = [s for s in ep.steps if s.kind in {"skill", "recovery", "stop"}]
     t0 = steps[0].t if steps else 0.0
     frames = []

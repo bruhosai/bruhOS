@@ -143,3 +143,14 @@ def test_runtime_runs_on_bridge(bridge):
     assert ep.success
     assert ("action.play", {"name": "wave"}) in bridge.commands
     body.close()
+
+
+@pytest.mark.parametrize("timeout_s", [0, -1.0, float("nan"), float("inf"), True, None, "soon"])
+def test_unusable_timeout_s_is_rejected_before_dialing(timeout_s):
+    # Validation precedes _connect, so an unroutable URL is never dialed:
+    # a bad timeout would otherwise fail every _send only after the
+    # command was already sent to the robot (or raise OverflowError
+    # for inf, escaping act()/halt()).
+    cfg = {"body": {"url": "ws://127.0.0.1:1", "timeout_s": timeout_s}}
+    with pytest.raises(ValueError, match="timeout_s"):
+        ElizaBridgeBody(cfg)

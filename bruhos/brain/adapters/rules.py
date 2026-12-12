@@ -27,6 +27,29 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+_COUNTS = {"zero": 0, "one": 1, "once": 1, "twice": 2, "thrice": 3, "two": 2, "three": 3, "four": 4, "five": 5,
+           "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
+MAX_REPEATS = 10
+
+
+def _repeats(instruction: str) -> int:
+    """Explicit repetition count ("twice", "three times", "4 times"); 1 if none, 0 if unusable.
+
+    A count this planner will not perform (zero, or over MAX_REPEATS) returns 0 so the
+    caller returns no plan instead of doing the action once and reporting success.
+    """
+    text = instruction.lower()
+    m = re.search(r"\b(\d+|" + "|".join(_COUNTS) + r")\s+times\b", text)
+    if m:
+        n = int(m.group(1)) if m.group(1).isdigit() else _COUNTS[m.group(1)]
+    else:
+        m = re.search(r"\b(once|twice|thrice)\b", text)
+        if not m:
+            return 1
+        n = _COUNTS[m.group(1)]
+    return n if 1 <= n <= MAX_REPEATS else 0
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -52,13 +75,18 @@ class RulesPlanner(Planner):
 
         if has("kick"):
             foot = "left" if has("left") else "right"
+            repeats = _repeats(instruction)
+            if not repeats:
+                return []
             if has("ball"):
-                return [_c("walk_toward", target=_target(s) or "ball", stop_distance_m=0.12), _c("kick", foot=foot)]
-            return [_c("kick", foot=foot)]
+                return [_c("walk_toward", target=_target(s) or "ball", stop_distance_m=0.12),
+                        _c("kick", foot=foot)] * repeats
+            return [_c("kick", foot=foot) for _ in range(repeats)]
         if has("follow"):
             return [_c("follow_line")]
         if has("wave", "hello", "hi", "greet", "say hi"):
-            return [_c("wave")]
+            repeats = _repeats(instruction)
+            return [_c("wave") for _ in range(repeats)]
         if has("drop", "release", "let go", "open your hand"):
             return [_c("release")]
 

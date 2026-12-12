@@ -117,3 +117,23 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+@pytest.mark.parametrize("planner", [QwenVLPlanner, LFM3OmniPlanner])
+def test_local_planners_honor_api_key_env(planner, monkeypatch):
+    monkeypatch.setenv("BRUHOS_TEST_VLLM_KEY", "sekret-key")
+    assert planner(api_key_env="BRUHOS_TEST_VLLM_KEY").api_key == "sekret-key"
+
+
+@pytest.mark.parametrize("planner", [QwenVLPlanner, LFM3OmniPlanner])
+def test_local_planners_default_to_placeholder_key(planner, monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "must-not-leak-to-local-server")
+    # No key configured: placeholder, so a keyless LAN server still works and
+    # an unrelated OPENAI_API_KEY is never sent to it.
+    assert planner(base_url="http://192.168.1.50:8000/v1").api_key == "EMPTY"
+
+
+@pytest.mark.parametrize("planner", [QwenVLPlanner, LFM3OmniPlanner])
+def test_local_planners_explicit_api_key_wins_over_env(planner, monkeypatch):
+    monkeypatch.setenv("BRUHOS_TEST_VLLM_KEY", "from-env")
+    assert planner(api_key="explicit", api_key_env="BRUHOS_TEST_VLLM_KEY").api_key == "explicit"

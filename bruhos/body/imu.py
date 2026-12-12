@@ -13,6 +13,13 @@ ACCEL_SCALE = 16384.0          # LSB/g at the default +-2g range
 
 class MPU6050:
     def __init__(self, bus: int = 1, address: int = 0x68, fall_deg: float = 55.0, forward_sign: int = 1):
+        # Reject a bus/address I2C cannot use before opening anything: SMBus(-1)/SMBus(1.5)
+        # and write_byte_data(999, ...) otherwise fail deep in smbus2 with no field named,
+        # after TonyPi has already opened the camera.
+        if isinstance(bus, bool) or not isinstance(bus, int) or bus < 0:
+            raise ValueError(f"imu bus must be a non-negative integer, got {bus!r}")
+        if isinstance(address, bool) or not isinstance(address, int) or not 0x03 <= address <= 0x77:
+            raise ValueError(f"imu address must be a 7-bit I2C address (0x03-0x77), got {address!r}")
         from smbus2 import SMBus  # optional extra: pip install bruhos[imu]
 
         self.bus = SMBus(bus)

@@ -50,7 +50,13 @@ class IpfsSink(Sink):
     def emit(self, ep: Episode) -> dict[str, Any]:
         payload = canonical({"episode": ep.header(), "steps": [s.to_dict() for s in ep.steps]})
         boundary = uuid.uuid4().hex
-        body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{ep.episode_id}.json\"\r\n"
+        # The episode_id lands inside a quoted multipart header: a quote
+        # or CR/LF in it would end the filename and inject extra part
+        # headers, so only a plain filename-safe spelling is sent.
+        filename = "".join(
+            ch if ch.isalnum() or ch in "._-" else "_" for ch in ep.episode_id
+        ) or "episode"
+        body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{filename}.json\"\r\n"
                 f"Content-Type: application/json\r\n\r\n").encode() + payload + f"\r\n--{boundary}--\r\n".encode()
         req = urllib.request.Request(f"{self.api}/api/v0/add?pin=true&cid-version=1", data=body, method="POST",
                                      headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})

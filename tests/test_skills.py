@@ -66,6 +66,7 @@ class _FakeBody(Body):
     ("skill", "target"),
     [("look_at", "  "), ("walk_toward", "the"), ("detect", "---"), ("detect", ""),
     ("detect", "the one"), ("look_at", "the_one"), ("detect", "the-one")],
+)
 def test_meaningless_target_fails_without_scanning(skill: str, target: str) -> None:
     body = _FakeBody()
     outcome = run_skill(SkillContext(body=body), SkillCall(skill, {"target": target}))

@@ -21,6 +21,11 @@ SUMMARY_FIELDS = (
     'end_reason', 'recoveries', 'trace_root', 'n_steps',
 )
 TRACE_ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError)
+# The console re-loads and re-hashes the visible episodes' step histories on
+# every 2s poll. A steps.jsonl far larger than any real episode (a step is a
+# call, an outcome and two compressed observations) is corrupt or runaway;
+# skip it instead of reading and hashing it whole on each poll.
+MAX_STEPS_BYTES = 16 << 20
 
 
 def status_data(root):
@@ -41,6 +46,8 @@ def status_data(root):
             skipped += 1
     for _, directory in sorted(candidates, key=lambda item: item[0], reverse=True):
         try:
+            if (directory / 'steps.jsonl').stat().st_size > MAX_STEPS_BYTES:
+                raise ValueError('Episode steps too large')
             episode = load_episode(directory)
             header = episode.header()
             json.dumps(header, allow_nan=False)

@@ -40,6 +40,17 @@ class RulesPlanner(Planner):
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 
+        # A demonstrative ("grab that block", "kick this ball", "put that
+        # red one in the box") picks the instance the speaker is pointing
+        # at, but the target string ("block", "red_block") cannot carry
+        # that reference: planning a generic grab/kick/walk could act on a
+        # different object and report success. No plan is the honest
+        # outcome. ("the block that is red" / "this time, grab ..." do
+        # not match: the demonstrative must directly precede the noun.)
+        if re.search(r"\b(?:this|that)\s+(?:[a-z]+\s+){0,2}"
+                     r"(?:blocks?|cubes?|bricks?|box|boxes|bins?|baskets?|balls?|one)\b", s):
+            return []
+
         into_box = re.search(r"\b(in|into|inside|to)\s+(the\s+)?(box|bin|basket)\b", s)
         if has("put", "place", "drop", "bring", "move", "carry", "throw") and into_box:
             obj = _target(s[: into_box.start()])

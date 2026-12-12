@@ -87,6 +87,10 @@ class TonyPiBody(Body):
         if not group:
             return False
         with self._lock:
+            if self._halted.is_set():
+                # halt() landed while this call was queued on the lock (or preempted
+                # between the check above and acquiring it): never start moving again.
+                return False
             kw = {"path": self.action_path} if self.action_path else {}
             try:
                 self.agc.runActionGroup(group, **kw)

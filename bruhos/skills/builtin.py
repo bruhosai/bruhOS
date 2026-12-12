@@ -20,7 +20,7 @@ def _fallen(obs: Observation) -> Outcome | None:
 def _refused(ctx: SkillContext, primitive: str) -> Outcome:
     """A primitive the body would not run is never a success: report the fall or stop behind it."""
     obs = ctx.body.observe()
-    if (f:= _fallen(obs)):
+    if (f := _fallen(obs)):
         return f
     if ctx.should_stop():
         return Outcome(Status.STOPPED, "stop requested")
@@ -151,7 +151,7 @@ def follow_line(ctx: SkillContext, args: dict) -> Outcome:
             prim = "forward"
         if not ctx.body.act(prim):
             return _refused(ctx, prim)
-            if prim == "forward":
+        if prim == "forward":
             done += 1
         obs = ctx.body.observe()
         if (f := _fallen(obs)):

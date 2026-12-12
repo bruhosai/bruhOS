@@ -13,8 +13,19 @@ class TraceWriter:
         self.root = Path(root)
 
     def write(self, ep: Episode) -> Path:
-        d = self.root / ep.episode_id
+        # episode_id is data (it round-trips through episode.json), not a path: it must
+        # stay a single component under root, and no pre-planted symlink may redirect
+        # the trace files elsewhere. The dashboard already refuses linked traces on read.
+        eid = ep.episode_id
+        if not isinstance(eid, str) or eid in ("", ".", "..") or any(c in eid for c in "/\\:\0"):
+            raise ValueError(f"episode_id is not a single path component: {eid!r}")
+        d = self.root / eid
+        if d.is_symlink():
+            raise ValueError(f"refusing to write a trace through a symlink: {d}")
         d.mkdir(parents=True, exist_ok=True)
+        for name in ("steps.jsonl", "episode.json"):
+            if (d / name).is_symlink():
+                raise ValueError(f"refusing to write a trace through a symlink: {d / name}")
         with (d / "steps.jsonl").open("w") as f:
             for s in ep.steps:
                 f.write(json.dumps(s.to_dict(), sort_keys=True) + "\n")

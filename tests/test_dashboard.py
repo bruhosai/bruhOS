@@ -81,3 +81,26 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_fifo_trace_files_are_skipped_not_read(tmp_path):
+    import os
+    ep = Runtime(SimBody(), make_planner('rules')).run('Wave hello.')
+    TraceWriter(tmp_path).write(ep)
+    bad = tmp_path/'bad'
+    bad.mkdir()
+    os.mkfifo(bad/'episode.json')
+    bad2 = tmp_path/'bad2'
+    bad2.mkdir()
+    (bad2/'episode.json').write_text((tmp_path/ep.episode_id/'episode.json').read_text())
+    os.mkfifo(bad2/'steps.jsonl')
+    # A FIFO open blocks until a writer arrives; run in a thread so a
+    # regression fails the test instead of hanging the suite.
+    result = {}
+    worker = threading.Thread(target=lambda: result.setdefault('data', status_data(tmp_path)), daemon=True)
+    worker.start()
+    worker.join(10)
+    assert not worker.is_alive()
+    assert len(result['data']['episodes']) == 1
+    assert result['data']['episodes'][0]['episode_id'] == ep.episode_id
+    assert result['data']['skipped'] == 2

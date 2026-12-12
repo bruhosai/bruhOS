@@ -116,3 +116,16 @@ def test_dashboard_refuses_foreign_host_headers(dashboard, host):
 @pytest.mark.parametrize("host", ["127.0.0.1:{port}", "localhost:{port}", "127.0.0.1:8876", "[::1]:{port}"])
 def test_dashboard_answers_loopback_and_ssh_tunnel(dashboard, host):
     assert _status(dashboard, host.format(port=dashboard)) == 200
+
+
+@pytest.mark.parametrize("bad", [-1, 2.5, float("inf"), float("nan"), True, "120", None])
+def test_skill_context_rejects_unusable_step_budget(bad):
+    with pytest.raises(ValueError, match="max_steps"):
+        SkillContext(OffCenterLine(), max_steps=bad)
+
+
+def test_skill_context_rejects_non_callable_should_stop():
+    with pytest.raises(ValueError, match="should_stop"):
+        SkillContext(OffCenterLine(), should_stop="yes")
+    # Zero is a deliberately disabled budget and stays valid.
+    assert SkillContext(OffCenterLine(), max_steps=0).max_steps == 0

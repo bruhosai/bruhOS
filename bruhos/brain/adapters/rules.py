@@ -15,12 +15,23 @@ NOUNS = {"block": "block", "cube": "block", "brick": "block", "box": "box", "bin
 
 def _target(text: str) -> str | None:
     words = re.findall(r"[a-z]+", text.lower())
-    color = next((w for w in words if w in COLORS), None)
-    nouns = [NOUNS[w] for w in words if w in NOUNS]
-    noun = next((n for n in nouns if n != "box"), "box" if "box" in nouns else None)
-    if color and noun:
-        return f"{color}_{noun}"
-    return color or noun
+    noun_at = [(i, NOUNS[w]) for i, w in enumerate(words) if w in NOUNS]
+    if not noun_at:
+        return next((w for w in words if w in COLORS), None)
+    index, noun = next(
+        ((i, n) for i, n in noun_at if n != "box"),
+        noun_at[0],
+    )
+    # The colour must modify the chosen noun: taking the first colour
+    # in the sentence paired "blue box and red block" into the
+    # nonexistent blue_block. Search back a few words, stopping at
+    # another noun, so "red big block" still resolves.
+    for word in reversed(words[max(0, index - 3):index]):
+        if word in NOUNS:
+            break
+        if word in COLORS:
+            return f"{word}_{noun}"
+    return noun
 
 
 def _c(skill: str, **args: Any) -> SkillCall:

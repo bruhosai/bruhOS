@@ -27,6 +27,43 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+
+def _simple_action(text: str) -> SkillCall | None:
+    """One target-free action named exactly, or None (``wave``, ``kick with your left foot``)."""
+    words = [w for w in re.findall(r"[a-z]+", text.lower())
+             if w not in {"please", "you", "first", "then", "and"}]
+    phrase = " ".join(words)
+    if phrase in {"stand up", "get up", "standing up", "getting up"}:
+        return _c("stand_up")
+    if phrase in {"wave", "waving", "hello", "hi", "greet", "say hi", "saying hi"}:
+        return _c("wave")
+    if phrase in {"release", "releasing", "drop", "dropping", "let go", "letting go",
+                  "open your hand", "opening your hand"}:
+        return _c("release")
+    if phrase in {"follow line", "follow the line", "following line", "following the line"}:
+        return _c("follow_line")
+    if re.fullmatch(r"kick(?:ing)?(?: with)?(?: your)?(?: (left|right))?(?: foot)?", phrase):
+        return _c("kick", foot="left" if "left" in words else "right")
+    return None
+
+
+def _before_after(instruction: str) -> list[SkillCall] | None:
+    """Both actions of ``wave before you kick`` / ``kick after waving``, in the stated order.
+
+    Only when each side is exactly one target-free action; anything else falls
+    through to the single-action branches unchanged.
+    """
+    words = re.findall(r"[a-z]+", instruction.lower())
+    marks = [m for m in ("before", "after") if m in words]
+    if len(marks) != 1:
+        return None
+    i = words.index(marks[0])
+    first, second = _simple_action(" ".join(words[:i])), _simple_action(" ".join(words[i + 1:]))
+    if first is None or second is None:
+        return None
+    return [first, second] if marks[0] == "before" else [second, first]
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +74,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if (sequence := _before_after(instruction)) is not None:
+            return sequence
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

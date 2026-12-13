@@ -27,6 +27,27 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _catch(s: str) -> bool:
+    """True for a catch instruction no skill can express.
+
+    No whitelist skill intercepts a moving target: wave/walk_toward/grab/
+    kick/follow_line/stand_up take no catch argument, and grab picks up a
+    stationary target after walking to it, so planning the plain action
+    would report success for a catch that never happened. A negated marker
+    ("do not catch", "without catching", "never catch") and the idiom
+    "catch up" are not it.
+    """
+    for m in re.finditer(r"\b(?:catch|catches|catching|caught)\b", s):
+        if re.match(r"\s+up\b", s[m.end():]):
+            continue
+        before = s[max(0, m.start() - 30):m.start()]
+        if re.search(r"\b(?:not|never|no|without|don t|do not|aren t|isn t|is not|are not)"
+                     r"\s+(?:\w+\s+){0,2}$", before):
+            continue
+        return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +58,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _catch(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

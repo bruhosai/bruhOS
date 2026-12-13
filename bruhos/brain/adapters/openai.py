@@ -60,8 +60,8 @@ class OpenAICompatPlanner(Planner):
         self.base_url = (base_url or os.environ.get("BRUHOS_LLM_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
         self.model = model or os.environ.get("BRUHOS_LLM_MODEL") or "gpt-4o-mini"
         self.api_key = api_key if api_key is not None else os.environ.get(api_key_env, "")
-        if self.api_key not in PLACEHOLDER_KEYS:
-            require_secure(self.base_url, "the API key", allow_insecure)
+        require_secure(self.base_url, "the API key", allow_insecure,
+                       has_credential=self.api_key not in PLACEHOLDER_KEYS)
         self.timeout = timeout
         self.json_mode = json_mode
         self.transport = transport or http_post

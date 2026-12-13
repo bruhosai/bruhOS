@@ -100,6 +100,7 @@ class Runtime:
             return
 
         replans, i = 0, 0
+        consecutive_falls = 0
         while i < len(plan):
             call = plan[i]
             if self._stop.is_set() and call.skill != "stop":
@@ -112,9 +113,23 @@ class Runtime:
 
             if outcome.status is Status.FALLEN:
                 ep.falls += 1
+                consecutive_falls += 1
+                # _recover only spends the recovery budget while the body is
+                # still fallen. When the after-observation is already upright
+                # (a transient tilt the skill saw but the runtime did not, or
+                # telemetry that flipped between the two observes), _recover
+                # returns at once and the skill resumes: without a cap, a body
+                # rocking around the fall threshold loops here forever,
+                # appending steps without bound. Count consecutive falls
+                # against the same budget _recover enforces, so the episode
+                # ends exactly where a persistent fall would end it.
+                if consecutive_falls > self.cfg.max_recoveries:
+                    ep.end_reason = "fallen, recovery budget exhausted"
+                    return
                 if self._recover(ep, after) is None:
                     return
                 continue                     # resume the interrupted skill
+            consecutive_falls = 0
             if outcome.status is Status.STOPPED:
                 ep.end_reason = "stopped"
                 ep.success = call.skill == "stop" and plan[-1].skill == "stop"

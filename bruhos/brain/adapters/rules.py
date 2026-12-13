@@ -27,6 +27,30 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _eyes_closed(s: str) -> bool:
+    """True for an eyes-closed / blindfolded / without-looking condition.
+
+    No whitelist skill can close the robot's eyes or wear a blindfold, and
+    the perception-driven skills (walk_toward, grab, follow_line, detect)
+    actively need the camera -- planning the plain action would report
+    success for a condition that was never met, while driving blind.
+    A negated marker ("not blindfolded", "do not close your eyes",
+    "without a blindfold") is not the condition.
+    """
+    if re.search(r"\bwithout\s+(?:looking|seeing)\b", s):
+        return True
+    for m in re.finditer(
+            r"\beyes?\s+(?:are\s+|is\s+)?(?:closed|shut|covered)\b"
+            r"|\b(?:close|closing|shut|shutting)\s+(?:your\s+)?eyes?\b"
+            r"|\bblindfold(?:ed)?\b", s):
+        before = s[max(0, m.start() - 30):m.start()]
+        if re.search(r"\b(?:not|never|no|without|don t|do not|aren t|isn t|is not|are not)"
+                     r"\s+(?:\w+\s+){0,2}$", before):
+            continue
+        return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +61,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _eyes_closed(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

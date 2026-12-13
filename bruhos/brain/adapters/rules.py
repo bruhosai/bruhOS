@@ -27,6 +27,32 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+
+_BOTH_LIMBS = re.compile(
+    r"\b(?:both|two)\s+(?:of\s+your\s+|your\s+)?(feet|foot|legs|leg|hands|hand)\b"
+    r"|\b(?:left\s+and\s+right|right\s+and\s+left)\s+(feet|foot|legs|leg|hands|hand)\b")
+
+
+def _both_limbs(s: str) -> bool:
+    """True for a kick/grab asked for with both limbs at once.
+
+    kick takes a single foot (choices left/right) and grab closes the one
+    hand, so planning either would do half the instruction and report
+    success. A negated marker ("not with both feet") does not fire, and
+    standing on both feet is not a kick/grab.
+    """
+    for m in _BOTH_LIMBS.finditer(s):
+        limb = m.group(1) or m.group(2)
+        before = s[max(0, m.start() - 16):m.start()]
+        if re.search(r"\b(not|no|never)\s+(with\s+|using\s+)?$", before):
+            continue
+        if limb in ("feet", "foot", "legs", "leg"):
+            if re.search(r"\bkick\b", s):
+                return True
+        elif re.search(r"\b(grab|pick up|take|get|hold|put|place|drop|bring|move|carry|throw|release|let go)\b", s):
+            return True
+    return False
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +63,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _both_limbs(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

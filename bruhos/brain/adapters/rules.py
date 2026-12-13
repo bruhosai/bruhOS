@@ -27,6 +27,30 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _spin_dance_clap(s: str) -> bool:
+    """True for a spin/twirl/dance/clap no whitelist skill can express.
+
+    walk_toward takes only a target/stop distance, follow_line only a step
+    count, kick only a foot, and grab/wave/stand_up take no such argument --
+    planning the plain action would report success for a spin, dance, or
+    clap that never happened. A negated marker ("do not spin", "without
+    dancing", "never clap") is not the motion, and a spinning object being
+    named ("grab the spinning red block") is a descriptor, not a command.
+    """
+    for m in re.finditer(
+            r"\b(?:spin|spinning|spun|twirl|twirling|twirled|dance|dancing|danced"
+            r"|clap|clapping|clapped)\b", s):
+        before = s[max(0, m.start() - 30):m.start()]
+        if re.search(r"\b(?:not|never|no|without|don t|do not|aren t|isn t|is not|are not)"
+                     r"\s+(?:\w+\s+){0,2}$", before):
+            continue
+        if re.match(r"\s+(?:red |blue |green |yellow |black |white |orange |purple )?"
+                    r"(?:block|cube|brick|box|bin|basket|ball|top|toy)\b", s[m.end():]):
+            continue
+        return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +61,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _spin_dance_clap(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

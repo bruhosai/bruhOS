@@ -27,6 +27,23 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _cartwheel(s: str) -> bool:
+    """True for a cartwheel no skill can express.
+
+    No whitelist skill cartwheels: wave/walk_toward/grab/kick/follow_line/
+    stand_up take no cartwheel argument, so planning the plain action would
+    report success for a cartwheel that never happened. A negated marker
+    ("do not cartwheel", "without cartwheeling", "never cartwheel") is not it.
+    """
+    for m in re.finditer(r"\b(?:cartwheel|cartwheels|cartwheeling|cartwheeled)\b", s):
+        before = s[max(0, m.start() - 30):m.start()]
+        if re.search(r"\b(?:not|never|no|without|don t|do not|aren t|isn t|is not|are not)"
+                     r"\s+(?:\w+\s+){0,2}$", before):
+            continue
+        return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +54,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _cartwheel(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

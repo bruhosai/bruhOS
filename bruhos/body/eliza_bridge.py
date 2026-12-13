@@ -13,11 +13,13 @@ from __future__ import annotations
 import json
 import math
 import os
+import socket
 import threading
 import time
 import uuid
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import urlsplit
 
 from bruhos._net import require_secure
 from bruhos.body.base import PRIMITIVES, Body
@@ -91,7 +93,22 @@ class ElizaBridgeBody(Body):
         from websockets.sync.client import connect
 
         headers = {"Authorization": f"Bearer {token}"} if token else None
-        self.ws = connect(self.url, additional_headers=headers, open_timeout=self.timeout).__enter__()
+        # Dial the configured endpoint ourselves and hand websockets the socket.
+        # With a preexisting socket it cannot follow a handshake redirect (and
+        # cannot reroute the dial through an ambient proxy), so the motion
+        # channel always ends at the endpoint the operator configured, per
+        # SECURITY.md. The URI still drives TLS and the Host header.
+        u = urlsplit(self.url)
+        if u.scheme not in ("ws", "wss") or not u.hostname:
+            raise ValueError(f"bridge url must be ws:// or wss:// with a host: {self.url!r}")
+        sock = socket.create_connection(
+            (u.hostname, u.port or (443 if u.scheme == "wss" else 80)), timeout=self.timeout)
+        try:
+            self.ws = connect(self.url, sock=sock, additional_headers=headers,
+                              open_timeout=self.timeout).__enter__()
+        except Exception:
+            sock.close()
+            raise
         self._reader = threading.Thread(target=self._read, name="eliza-bridge-reader", daemon=True)
         self._reader.start()
 

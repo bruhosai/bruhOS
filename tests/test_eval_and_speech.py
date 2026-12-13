@@ -22,6 +22,24 @@ def test_rules_baseline_on_sim():
     assert r.completion_rate == 1.0, [x for x in r.results if not x.passed]
 
 
+def test_cli_eval_exit_code_reflects_failures(monkeypatch):
+    import argparse
+
+    from bruhos.cli import cmd_eval
+    from bruhos.eval.runner import EvalReport, PromptResult
+
+    def report(passed):
+        result = PromptResult("Wave hello.", passed, "completed", ["wave"], 0, 0,
+                              [] if passed else ["event:wave"])
+        return EvalReport("fake", 0.0, 0, [result])
+
+    args = argparse.Namespace(config=None, brain=None, fall_prob=0.0, seed=0)
+    monkeypatch.setattr("bruhos.eval.run_eval", lambda *a, **k: report(True))
+    assert cmd_eval(args) == 0
+    monkeypatch.setattr("bruhos.eval.run_eval", lambda *a, **k: report(False))
+    assert cmd_eval(args) == 1
+
+
 def test_recovery_reported_separately():
     r = run_eval(RulesPlanner, fall_prob=0.05, seed=1)
     s = r.summary()

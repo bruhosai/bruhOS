@@ -27,6 +27,26 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _sleep_snore(s: str) -> bool:
+    """True for a sleep/snore no skill can express.
+
+    No whitelist skill sleeps or snores: wave/walk_toward/grab/kick/
+    follow_line/stand_up take no sleep argument, so planning the plain
+    action would report success for sleep/snoring that never happened.
+    A negated marker ("do not sleep", "without snoring", "never sleep")
+    is not it.
+    """
+    for m in re.finditer(
+            r"\b(?:sleep|sleeps|sleeping|slept|asleep"
+            r"|snore|snores|snoring|snored)\b", s):
+        before = s[max(0, m.start() - 30):m.start()]
+        if re.search(r"\b(?:not|never|no|without|don t|do not|aren t|isn t|is not|are not)"
+                     r"\s+(?:\w+\s+){0,2}$", before):
+            continue
+        return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +57,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _sleep_snore(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

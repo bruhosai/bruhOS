@@ -41,11 +41,16 @@ class World:
     x: float = 0.0
     y: float = 0.0
     heading_deg: float = 0.0
-    line_m: float = 0.0                 # tape ahead of the robot, consumed by walking forward
+    line_m: float = 0.0                 # tape remaining ahead of the robot, in metres
+    line_total_m: float = 0.0           # full tape segment: (0, 0) -> (line_total_m, 0)
     holding: WorldObject | None = None
     fallen: bool = False
     fell_forward: bool | None = None
     events: list[str] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        if not self.line_total_m and self.line_m > 0:
+            self.line_total_m = self.line_m
 
     @classmethod
     def tabletop(cls, line_m: float = 0.0) -> "World":
@@ -67,6 +72,24 @@ class World:
         bearing = math.degrees(math.atan2(dy, dx)) - self.heading_deg
         bearing = (bearing + 180.0) % 360.0 - 180.0
         return dist, bearing
+
+    def line_reading(self) -> LineReading:
+        """Tape segment (0, 0) -> (line_total_m, 0), as the line camera would see it.
+
+        The tape is only visible while the robot is over (or just before) the
+        segment, close to it sideways, and facing along it: turning away from
+        the tape, standing beside it, or walking past its end loses the line
+        instead of reporting it dead ahead forever.
+        """
+        if self.fallen or self.line_total_m <= 0:
+            return LineReading(False, 0.0)
+        heading = (self.heading_deg + 180.0) % 360.0 - 180.0
+        if abs(heading) > FOV_DEG:
+            return LineReading(False, 0.0)
+        if not -FORWARD_M <= self.x < self.line_total_m or abs(self.y) > 0.15:
+            return LineReading(False, 0.0)
+        # Robot left of the tape (y > 0) sees it to the right: positive offset.
+        return LineReading(True, round(max(-1.0, min(1.0, self.y / 0.1)), 3))
 
 
 class SimBody(Body):
@@ -96,7 +119,7 @@ class SimBody(Body):
                 objs.append(Detection(o.label, o.color, round(bearing, 2), round(dist, 3)))
         imu = Imu(pitch_deg=(80.0 if w.fell_forward else -80.0) if w.fallen else 0.0,
                   fallen=w.fallen, fell_forward=w.fell_forward if w.fallen else None)
-        line = LineReading(visible=w.line_m > 0 and not w.fallen, offset=0.0)
+        line = w.line_reading()
         return Observation(t=round(self.t, 3), frame=self.frame, objects=objs, imu=imu, line=line,
                            holding=w.holding.name if w.holding else None)
 
@@ -133,7 +156,12 @@ class SimBody(Body):
         r = math.radians(w.heading_deg)
         w.x += FORWARD_M * math.cos(r)
         w.y += FORWARD_M * math.sin(r)
-        w.line_m = max(0.0, w.line_m - FORWARD_M)
+        if w.line_reading().visible or (w.line_total_m > 0 and w.x >= w.line_total_m
+                                        and abs(w.y) <= 0.15
+                                        and abs((w.heading_deg + 180.0) % 360.0 - 180.0) <= FOV_DEG):
+            # Only progress along the tape consumes it; walking away from the
+            # segment (or beside it) leaves the remaining tape untouched.
+            w.line_m = min(w.line_m, max(0.0, w.line_total_m - w.x))
         if w.holding:
             w.holding.x, w.holding.y = w.x, w.y
         return True

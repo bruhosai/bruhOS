@@ -55,9 +55,13 @@ def cmd_run(a: argparse.Namespace) -> int:
 
     cfg = _load_config(a.config)
     SpeechConfig(**cfg.get("speech", {}))
+    # Validate the brain before constructing the body: hardware bodies load
+    # SDKs / open cameras / connect sockets in __init__, and a bad --brain
+    # must fail before any of that (and must not leak an unclosed body).
+    brain = _brain(a.brain, cfg)
     body = _body(a.body, cfg, a.fall_prob, a.seed)
     sinks = SinkDispatcher([LocalSink(a.traces or cfg.get("trace", {}).get("root", "traces"))])
-    rt = Runtime(body, _brain(a.brain, cfg), sinks)
+    rt = Runtime(body, brain, sinks)
     try:
         ep = rt.run(a.instruction)
     except KeyboardInterrupt:

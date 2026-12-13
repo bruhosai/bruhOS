@@ -6,6 +6,7 @@ finishes counts as completed *and* as a recovery.
 
 from __future__ import annotations
 
+import hashlib
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -19,6 +20,19 @@ from bruhos.sim.kinematic import SimBody, World
 PROMPTS = Path(__file__).with_name("prompts_en.toml")
 NEAR_M = 0.15
 FACING_DEG = 8.0
+
+
+def _prompt_seed(seed: int, index: int) -> int:
+    """Derive one prompt's sim seed from the (eval seed, prompt index) pair.
+
+    The previous ``seed * 1000 + index`` arithmetic collides as soon as a
+    custom prompt list passes 1000 entries (seed 0 / prompt 1000 and seed 1
+    / prompt 0 both gave 1000), so two different eval configurations could
+    silently replay the identical fall sequence. Hashing the pair keeps
+    every (seed, index) on its own deterministic stream.
+    """
+    digest = hashlib.sha256(f"bruhos-eval:{seed}:{index}".encode()).digest()
+    return int.from_bytes(digest[:8], "big")
 
 
 def load_prompts(path: str | Path = PROMPTS) -> list[dict[str, Any]]:
@@ -99,7 +113,7 @@ def run_eval(make_brain: Callable[[], Planner], fall_prob: float = 0.0, seed: in
         world = World.tabletop(line_m=overrides.pop("line_m", 0.0))
         for k, v in overrides.items():
             setattr(world, k, v)
-        body = SimBody(world, fall_prob=fall_prob, seed=seed * 1000 + i)
+        body = SimBody(world, fall_prob=fall_prob, seed=_prompt_seed(seed, i))
         brain = make_brain()
         ep = Runtime(body, brain, config=RuntimeConfig()).run(p["text"])
         failed = [e for e in p["expect"] if not check(e, ep, world)]

@@ -49,8 +49,9 @@ _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.MULTILINE)
 def parse_plan(raw: Any) -> list[SkillCall]:
     """Accept ``{"plan": [...]}``, a list of ``{"skill", "args"}`` objects, or shorthand strings."""
     if isinstance(raw, (bytes, str)):
-        text = _FENCE.sub("", raw.decode() if isinstance(raw, bytes) else raw).strip()
-        raw = json.loads(text)
+        # Some servers/editors prefix JSON with a UTF-8 BOM; json.loads rejects it in str form.
+        text = raw.decode("utf-8-sig") if isinstance(raw, bytes) else raw.lstrip("\ufeff")
+        raw = json.loads(_FENCE.sub("", text).strip().lstrip("\ufeff").strip())
     guard_no_joint_actions(raw)
     items = raw.get("plan") if isinstance(raw, dict) else raw
     if not isinstance(items, list):

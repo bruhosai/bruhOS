@@ -100,4 +100,3 @@ def test_walk_toward_converges_with_coarse_turn_step():
     out = run_skill(SkillContext(body), SkillCall("walk_toward", {"target": "red_block"}))
     assert out.status is Status.OK, out
     assert body.forwards > 0
-

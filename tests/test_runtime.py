@@ -1,6 +1,7 @@
 import threading
 import time
 
+from bruhos.body.base import PRIMITIVES
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.brain.base import Planner
 from bruhos.runtime import Runtime
@@ -88,6 +89,15 @@ def test_failed_sink_does_not_crash():
     ep = Runtime(SimBody(), RulesPlanner(), d).run("Wave hello.")
     assert d.flush(2)
     assert ep.success and d.receipts[0][2].startswith("error")
+
+
+def test_sim_unknown_primitive_returns_false():
+    body = SimBody()
+    for prim in ("jump", "stand_up", "Forward", ""):
+        assert body.act(prim) is False
+    assert body.t == 0.0 and body.n_locomotion == 0 and body.world.events == []
+    for prim in PRIMITIVES:            # every registered primitive dispatches, never raises
+        assert body.act(prim) in (True, False)
 
 
 def test_out_of_scope_instruction_has_no_plan():

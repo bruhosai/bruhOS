@@ -39,7 +39,12 @@ def status_data(root):
             candidates.append((started, path.parent))
         except TRACE_ERRORS:
             skipped += 1
-    for _, directory in sorted(candidates, key=lambda item: item[0], reverse=True):
+    # Tie-break equal timestamps on the episode directory name: glob order is
+    # filesystem-dependent, so without it which tied episodes make the
+    # twelve-episode page (and their order) varies between machines.
+    for _, directory in sorted(
+        candidates, key=lambda item: (item[0], item[1].name), reverse=True
+    ):
         try:
             episode = load_episode(directory)
             header = episode.header()

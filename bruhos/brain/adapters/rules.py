@@ -27,6 +27,27 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _facial_expression(s: str) -> bool:
+    """True for a wink/smile/grin/frown no skill can express.
+
+    wave is the only expressive whitelist skill and it takes no facial
+    argument; walk_toward/grab/kick/follow_line/stand_up cannot wink,
+    smile, grin, or frown either -- planning the plain action would
+    report success for an expression that never happened. A negated
+    marker ("do not wink", "without smiling", "never grin") is not
+    the expression.
+    """
+    for m in re.finditer(
+            r"\b(?:wink|winks|winking|smile|smiles|smiling"
+            r"|grin|grins|grinning|frown|frowns|frowning)\b", s):
+        before = s[max(0, m.start() - 30):m.start()]
+        if re.search(r"\b(?:not|never|no|without|don t|do not|aren t|isn t|is not|are not)"
+                     r"\s+(?:\w+\s+){0,2}$", before):
+            continue
+        return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +58,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _facial_expression(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

@@ -142,11 +142,13 @@ class ElizaBridgeBody(Body):
             resp = self._send("profile.describe", {})
         except BridgeError:
             return {}
-        # The profile is bridge-supplied data. Only a non-negative finite number
-        # is a usable wait: anything else (a string, bool, nan, inf, a
-        # negative, a wrong-shaped profile) is dropped, so _play falls back
-        # to its default wait instead of crashing construction, returning
-        # before the action group has run, or waiting forever.
+        # The profile is bridge-supplied data. Only a wait of 0 to an hour is
+        # usable: anything else (a string, bool, nan, inf, a negative, a
+        # huge magnitude like 10**400 or 1e308, a wrong-shaped profile) is
+        # dropped, so _play falls back to its default wait instead of
+        # crashing construction, returning before the action group has run,
+        # or waiting effectively forever. The bounded comparison never
+        # converts to float first, so a huge int cannot overflow it.
         node: Any = resp.get("data", {})
         for key in ("profile", "actions", "groups"):
             node = node.get(key, {}) if isinstance(node, dict) else {}
@@ -159,7 +161,7 @@ class ElizaBridgeBody(Body):
             duration = group.get("duration_s", 1.0)
             if isinstance(duration, bool) or not isinstance(duration, (int, float)):
                 continue
-            if math.isfinite(duration) and duration >= 0:
+            if 0 <= duration <= 3600:
                 durations[name] = float(duration)
         return durations
 

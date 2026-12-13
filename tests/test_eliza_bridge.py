@@ -144,6 +144,8 @@ def test_fall_detected_from_bridge_imu():
     {"profile": {"actions": {"groups": {"wave": {"duration_s": float("inf")}}}}},
     {"profile": {"actions": {"groups": {"wave": {"duration_s": -1.0}}}}},
     {"profile": {"actions": {"groups": {"wave": {"duration_s": True}}}}},
+    {"profile": {"actions": {"groups": {"wave": {"duration_s": 10**400}}}}},
+    {"profile": {"actions": {"groups": {"wave": {"duration_s": 1e308}}}}},
     {"profile": {"actions": {"groups": []}}},
     {"profile": []},
     [],

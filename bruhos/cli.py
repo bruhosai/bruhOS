@@ -99,10 +99,22 @@ def cmd_skills(a: argparse.Namespace) -> int:
 
 
 def cmd_verify(a: argparse.Namespace) -> int:
+    from pathlib import Path
+
     from bruhos.trace import load_episode, verify_episode
 
-    ep = load_episode(a.path)
-    ok = verify_episode(ep)
+    if not Path(a.path).is_dir():
+        print(f"no trace directory: {a.path}", file=sys.stderr)
+        return 2
+    try:
+        ep = load_episode(a.path)
+        ok = verify_episode(ep)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError):
+        # A trace that cannot even be parsed (field deleted, truncated
+        # steps.jsonl, ...) is exactly what verify exists to catch: report
+        # it as TAMPERED instead of crashing with a traceback.
+        print(f"TAMPERED  unreadable trace: {a.path}")
+        return 2
     print(f"{'OK' if ok else 'TAMPERED'}  trace_root={ep.trace_root}  steps={len(ep.steps)}")
     return 0 if ok else 2
 

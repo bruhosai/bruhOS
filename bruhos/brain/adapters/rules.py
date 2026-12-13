@@ -27,6 +27,24 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _trample(s: str) -> bool:
+    """True for a trample no skill can express.
+
+    No whitelist skill tramples anything underfoot: wave/walk_toward/grab/
+    kick/follow_line/stand_up take no trample argument (kick only takes a
+    foot, for kicking a ball), so planning the plain action would report
+    success for a trample that never happened. A negated marker ("do not
+    trample", "without trampling", "never trample") is not it.
+    """
+    for m in re.finditer(r"\b(?:trample|tramples|trampling|trampled)\b", s):
+        before = s[max(0, m.start() - 30):m.start()]
+        if re.search(r"\b(?:not|never|no|without|don t|do not|aren t|isn t|is not|are not)"
+                     r"\s+(?:\w+\s+){0,2}$", before):
+            continue
+        return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +55,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _trample(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

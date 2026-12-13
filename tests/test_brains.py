@@ -103,6 +103,15 @@ def test_groot_joint_chunk_is_integration_error():
         parse_plan({"actions": chunk})
 
 
+def test_joint_chunk_beside_valid_plan_is_integration_error():
+    # A continuous chunk under "actions" is still joint output showing up, even when
+    # a valid skill list sits beside it under "plan"; the guard must not wave it through.
+    with pytest.raises(IntegrationError):
+        parse_plan({"plan": [{"skill": "wave", "args": {}}], "actions": [[0.1] * 16]})
+    with pytest.raises(IntegrationError):
+        parse_plan({"plan": ["wave"], "actions": [0.1, 0.2]})
+
+
 def test_groot_stub_without_reasoner():
     with pytest.raises(NotImplementedError):
         GR00TS2Planner().plan("Wave.", SimBody().observe(), [])

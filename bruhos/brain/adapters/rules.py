@@ -27,6 +27,37 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+_WRONG_PART = re.compile(
+    r"\b(?:with|using)\s+(?:your\s+|the\s+)?(?:left\s+|right\s+)?"
+    r"(head|knee|elbow|shoulder|mouth|teeth|chin|nose|hip|chest|hand|hands|fist|foot|feet|toe|toes|leg|legs)\b")
+_KICK_WRONG = {"head", "knee", "elbow", "shoulder", "mouth", "teeth", "chin",
+               "nose", "hip", "chest", "hand", "hands", "fist"}
+_GRAB_WRONG = {"head", "knee", "elbow", "shoulder", "mouth", "teeth", "chin",
+               "nose", "hip", "chest", "foot", "feet", "toe", "toes", "leg", "legs"}
+
+
+def _wrong_body_part(s: str) -> bool:
+    """True when the named body part is not the one the skill uses.
+
+    kick takes a single foot (choices left/right) and grab/release close
+    and open the one hand, so "kick with your head" or "grab with your
+    mouth" planning those skills would do a different action than asked
+    and report success. A negated marker ("not with your head") does not
+    fire.
+    """
+    for m in _WRONG_PART.finditer(s):
+        before = s[max(0, m.start() - 16):m.start()]
+        if re.search(r"\b(not|no|never)\s+$", before):
+            continue
+        part = m.group(1)
+        if part in _KICK_WRONG and re.search(r"\bkick\b", s):
+            return True
+        if part in _GRAB_WRONG and re.search(
+                r"\b(grab|pick up|take|get|hold|put|place|drop|bring|move|carry|throw|release|let go)\b", s):
+            return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +68,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _wrong_body_part(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

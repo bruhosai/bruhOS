@@ -26,6 +26,28 @@ def _target(text: str) -> str | None:
 def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
+def _balance_circle(s: str) -> bool:
+    """True for a balance/circle motion no whitelist skill can express.
+
+    walk_toward takes only a target/stop distance, follow_line only a step
+    count, kick only a foot, and grab/wave/stand_up take no balance or
+    circular-path argument -- planning the plain action would report
+    success for balancing on one leg or walking in a circle that never
+    happened. A negated marker ("do not balance", "without balancing",
+    "never walk in a circle") is not the motion.
+    """
+    for m in re.finditer(
+            r"\b(?:balance|balancing|balanced on|on one leg|on one foot"
+            r"|on your left leg|on your right leg|on your left foot"
+            r"|on your right foot|in a circle|in circles|in a circular (?:path|route|motion)|circular path|circular route"
+            r"|circle around|circling around|circle the|circling the)\b", s):
+        before = s[max(0, m.start() - 30):m.start()]
+        if re.search(r"\b(?:not|never|no|without|don t|do not|aren t|isn t|is not|are not)"
+                     r"\s+(?:\w+\s+){0,2}$", before):
+            continue
+        return True
+    return False
+
 
 class RulesPlanner(Planner):
     name = "rules"
@@ -37,6 +59,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _balance_circle(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

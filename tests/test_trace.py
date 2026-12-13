@@ -24,6 +24,48 @@ def test_roundtrip_and_tamper_detection(tmp_path):
     assert not verify_episode(loaded)
 
 
+def test_header_tamper_is_detected(tmp_path):
+    # The seal commits to the header, not only to the steps: flipping the
+    # recorded outcome in episode.json must verify as tampered.
+    ep = _episode()
+    assert ep.success and ep.plan
+    d = LocalSink(tmp_path).emit(ep)["path"]
+    loaded = load_episode(d)
+    assert verify_episode(loaded)
+    for field, forged in [
+        ("success", False),
+        ("end_reason", "grab failed: nothing in reach"),
+        ("falls", 99),
+        ("recoveries", 99),
+        ("plan", []),
+        ("brain_version", "forged"),
+        ("started_at", 0.0),
+    ]:
+        original = getattr(loaded, field)
+        setattr(loaded, field, forged)
+        assert not verify_episode(loaded), field
+        setattr(loaded, field, original)
+    assert verify_episode(loaded)
+
+
+def test_zero_step_episode_header_is_sealed():
+    # An episode with no steps (a brain error before any skill ran) still
+    # has a header worth committing: its root must not be the constant
+    # empty hash.
+    from bruhos.schemas import Episode
+    from bruhos.trace.hashing import seal
+
+    ep = Episode(episode_id="e1", instruction="x", brain="rules", body="sim",
+                 started_at=1.0, ended_at=2.0, success=False,
+                 end_reason="brain error: boom", skillpack_hash="sha256:abc")
+    root = seal(ep)
+    assert verify_episode(ep)
+    ep.success = True
+    ep.end_reason = "completed"
+    assert not verify_episode(ep)
+    assert root != merkle_root([])
+
+
 def test_reorder_changes_root():
     ep = _episode()
     leaves = [s.hash for s in ep.steps]

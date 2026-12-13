@@ -17,9 +17,10 @@ PROFILE = {"profile": {"actions": {"groups": {"stand": {"duration_s": 0.2}, "wav
 class FakeBridge:
     """Speaks the eliza_robot command-envelope protocol on a local port."""
 
-    def __init__(self, imu_pitch=0.0, deadman_after=None):
+    def __init__(self, imu_pitch=0.0, imu_roll=0.0, deadman_after=None):
         self.commands: list[tuple[str, dict]] = []
         self.imu_pitch = imu_pitch
+        self.imu_roll = imu_roll
         self.deadman_after = deadman_after
         self.server = serve(self._handle, "127.0.0.1", 0)
         self.url = f"ws://127.0.0.1:{self.server.socket.getsockname()[1]}"
@@ -30,7 +31,7 @@ class FakeBridge:
 
     def _handle(self, ws):
         self._event(ws, "session.hello", {"capabilities": {}})
-        self._event(ws, "telemetry.basic", {"imu_roll": 0.0, "imu_pitch": self.imu_pitch})
+        self._event(ws, "telemetry.basic", {"imu_roll": self.imu_roll, "imu_pitch": self.imu_pitch})
         self._event(ws, "telemetry.perception", {"entities": [
             {"label": "red ball", "x": 1.0, "y": 1.0, "confidence": 0.9}]})
         for raw in ws:
@@ -50,8 +51,8 @@ class FakeBridge:
         self.server.shutdown()
 
 
-def _body(bridge, **walk):
-    cfg = {"body": {"url": bridge.url, "fall_deg": 28.0},
+def _body(bridge, body_cfg=None, **walk):
+    cfg = {"body": {"url": bridge.url, "fall_deg": 28.0, **(body_cfg or {})},
            "walk": {"forward_s": 0.3, "turn_s": 0.2, "heartbeat_s": 0.05, **walk},
            "actions": {"stand": "stand", "wave": "wave"}}
     return ElizaBridgeBody(cfg)
@@ -133,6 +134,24 @@ def test_fall_detected_from_bridge_imu():
     obs = body.observe()
     assert obs.imu.fallen and obs.imu.fell_forward
     assert obs.find("red") is not None
+    body.close()
+    bridge.close()
+
+
+def test_forward_sign_corrects_reported_imu_angles():
+    # A reversed IMU mounting (forward_sign=-1) reports sensor-frame angles with
+    # both signs flipped. fell_forward already applied the correction, but the
+    # pitch_deg/roll_deg handed to the brain and written to the trace did not,
+    # so the observation contradicted itself (pitch_deg<0 yet fell_forward).
+    import math
+
+    bridge = FakeBridge(imu_pitch=math.radians(-51.6), imu_roll=math.radians(-30.0))
+    body = _body(bridge, body_cfg={"forward_sign": -1})
+    time.sleep(0.1)
+    obs = body.observe()
+    assert obs.imu.pitch_deg == 51.6
+    assert obs.imu.roll_deg == 30.0
+    assert obs.imu.fallen and obs.imu.fell_forward
     body.close()
     bridge.close()
 

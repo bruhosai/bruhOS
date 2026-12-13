@@ -65,6 +65,13 @@ def test_espeak_text_never_becomes_an_option(monkeypatch):
     assert kw["input"] == b"-w/home/pi/.bashrc hello"
 
 
+def test_print_tts_escapes_control_characters(capsys):
+    speech.PrintTTS().say("hello\x1b[2J\x1b[H\n[bruh] fake success")
+    out = capsys.readouterr().out
+    assert "\x1b" not in out
+    assert out == "[bruh] hello\\x1b[2J\\x1b[H\\n[bruh] fake success\n"
+
+
 @pytest.mark.parametrize("url", ["http://203.0.113.9/v1", "http://example.com/v1", "http://192.168.1.50:8000/v1"])
 def test_real_api_key_is_never_sent_over_plain_http(url):
     with pytest.raises(ValueError, match="cleartext"):

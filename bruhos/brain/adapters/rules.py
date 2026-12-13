@@ -27,6 +27,27 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _gasp_pant_wheeze(s: str) -> bool:
+    """True for a gasp/pant/wheeze no skill can express.
+
+    No whitelist skill gasps, pants, or wheezes: wave/walk_toward/grab/
+    kick/follow_line/stand_up take no breathing/vocalisation argument, so
+    planning the plain action would report success for gasping/panting/
+    wheezing that never happened. A negated marker ("do not gasp",
+    "without panting", "never wheeze") is not it.
+    """
+    for m in re.finditer(
+            r"\b(?:gasp|gasps|gasping|gasped"
+            r"|pant|panting|panted"
+            r"|wheeze|wheezes|wheezing|wheezed)\b", s):
+        before = s[max(0, m.start() - 30):m.start()]
+        if re.search(r"\b(?:not|never|no|without|don t|do not|aren t|isn t|is not|are not)"
+                     r"\s+(?:\w+\s+){0,2}$", before):
+            continue
+        return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +58,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _gasp_pant_wheeze(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

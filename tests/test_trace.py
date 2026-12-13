@@ -47,3 +47,26 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_header_tamper_detection(tmp_path):
+    import copy
+
+    ep = _episode()
+    d = LocalSink(tmp_path).emit(ep)["path"]
+    loaded = load_episode(d)
+    assert verify_episode(loaded)
+    for field, value in [("success", not loaded.success), ("end_reason", "forged"),
+                         ("brain", "forged"), ("falls", loaded.falls + 1),
+                         ("plan", [{"skill": "wave", "args": {}}])]:
+        forged = copy.deepcopy(loaded)
+        setattr(forged, field, value)
+        assert not verify_episode(forged), field
+
+
+def test_zero_step_header_tamper_detection():
+    ep = Runtime(SimBody(), RulesPlanner()).run("Sing a song.")
+    assert ep.steps == [] and not ep.success and verify_episode(ep)
+    ep.success = True
+    ep.end_reason = "completed"
+    assert not verify_episode(ep)

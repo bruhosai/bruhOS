@@ -37,3 +37,11 @@ def test_valid_config_still_runs(tmp_path):
     cfg.write_text('[brain]\nname = "rules"\n')
     assert main(["run", "Wave hello.", "--config", str(cfg),
                  "--traces", str(tmp_path / "traces")]) == 0
+
+
+def test_non_utf8_config_is_a_clean_error(tmp_path):
+    bad = tmp_path / "binary.toml"
+    bad.write_bytes(b"\xff\xfe[brain]\n")
+    with pytest.raises(SystemExit) as exc:
+        main(["eval", "--config", str(bad)])
+    assert str(bad) in str(exc.value)

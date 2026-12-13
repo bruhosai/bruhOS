@@ -27,6 +27,27 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _approval_gesture(s: str) -> bool:
+    """True for a thumbs-up/curtsy/high-five/fist-bump no skill can express.
+
+    wave is the only expressive whitelist skill and it takes no gesture
+    argument; walk_toward/grab/kick/follow_line/stand_up cannot give a
+    thumbs up or down, curtsy, high-five, or fist-bump either -- planning
+    the plain action would report success for a gesture that never
+    happened. A negated marker ("do not give a thumbs up", "without a
+    thumbs up", "never curtsy") is not the gesture.
+    """
+    for m in re.finditer(
+            r"\b(?:thumbs? up|thumbs? down|curtsy|curtsey|curtsying|curtseying"
+            r"|high five|high fives|fist bump|fist bumping)\b", s):
+        before = s[max(0, m.start() - 30):m.start()]
+        if re.search(r"\b(?:not|never|no|without|don t|do not|aren t|isn t|is not|are not)"
+                     r"\s+(?:\w+\s+){0,2}$", before):
+            continue
+        return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +58,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _approval_gesture(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

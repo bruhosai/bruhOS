@@ -57,6 +57,17 @@ class EspeakTTS(TTS):
         subprocess.run([self.bin, "-v", self.cfg.tts_voice, "--stdin"], input=text.encode(), check=False)
 
 
+def _terminal_safe(text: str) -> str:
+    """Escape control characters so spoken text cannot drive the terminal.
+
+    The text handed to ``say()`` can come from a brain or a transcript; printed
+    raw, an ESC in it can clear the screen, spoof a ``[bruh]`` line or set the
+    window title/clipboard. The payload stays visible, just inert.
+    """
+    return "".join(ch if ch == " " or ch.isprintable()
+                   else ch.encode("unicode_escape").decode("ascii") for ch in text)
+
+
 class PrintTTS(TTS):
     def say(self, text: str) -> None:
-        print(f"[bruh] {text}")
+        print(f"[bruh] {_terminal_safe(text)}")

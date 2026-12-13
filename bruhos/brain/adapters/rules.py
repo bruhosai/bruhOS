@@ -53,7 +53,9 @@ class RulesPlanner(Planner):
         if has("kick"):
             foot = "left" if has("left") else "right"
             if has("ball"):
-                return [_c("walk_toward", target=_target(s) or "ball", stop_distance_m=0.12), _c("kick", foot=foot)]
+                target = _target(s) or "ball"
+                return [_c("walk_toward", target=target, stop_distance_m=0.12),
+                        _c("kick", foot=foot, target=target)]
             return [_c("kick", foot=foot)]
         if has("follow"):
             return [_c("follow_line")]

@@ -58,6 +58,16 @@ def test_openai_request_shape():
     assert payload["response_format"] == {"type": "json_object"}
 
 
+def test_openai_placeholder_key_sends_no_authorization_header():
+    # "EMPTY" is the documented no-auth placeholder for local servers: it
+    # already bypasses the secure-transport check, so it must not be sent
+    # as a real bearer credential either.
+    cap = []
+    OpenAICompatPlanner(base_url="http://127.0.0.1:8080/v1", model="m", api_key="EMPTY",
+                        transport=fake_chat(cap)).plan("Wave.", SimBody().observe(), [])
+    assert "Authorization" not in cap[0][1]
+
+
 def test_qwen_vl_attaches_frame():
     cap = []
     QwenVLPlanner(transport=fake_chat(cap), frame_provider=lambda: b"\xff\xd8jpeg").plan("Wave.", SimBody().observe(), [])

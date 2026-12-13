@@ -27,6 +27,20 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+# A negator directly governing an action verb ("don't kick", "never wave", "do not
+# ever grab"): planning the verb would do the opposite of the instruction, so the
+# planner refuses instead. "not" contrasting a target ("the red block, not the blue
+# one") has no verb after it and is unaffected. Contractions arrive split by the
+# punctuation stripping in plan() ("don't" -> "don t").
+_NEGATED = re.compile(
+    r"\b(?:do not|don t|does not|doesn t|did not|didn t|can t|cannot|can not|"
+    r"won t|will not|must not|should not|shouldn t|never|not)\s+(?:ever\s+|please\s+)?"
+    r"(?:stop|halt|freeze|stand|get|put|place|drop|bring|move|carry|throw|kick|"
+    r"follow|wave|greet|say|release|let|pick|grab|take|hold|walk|go|come|"
+    r"approach|look|face|turn|find|locate|search|detect|see|scan|open)\b"
+)
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -35,6 +49,8 @@ class RulesPlanner(Planner):
         s = " " + re.sub(r"[^a-z ]+", " ", instruction.lower()) + " "
         has = lambda *ws: any(f" {w} " in s or (" " in w and w in s) for w in ws)
 
+        if _NEGATED.search(s):
+            return []
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
         if has("stand up", "get up", "get back up"):

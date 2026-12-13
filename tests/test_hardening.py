@@ -49,6 +49,14 @@ def test_non_finite_numbers_are_rejected(bad):
         validate(SkillCall("walk_toward", {"target": "box", "stop_distance_m": bad}))
 
 
+def test_negative_stop_distance_is_rejected():
+    with pytest.raises(SkillError):
+        validate(SkillCall("walk_toward", {"target": "box", "stop_distance_m": -0.1}))
+    # Zero is a legitimate "walk right up to it" distance.
+    call = validate(SkillCall("walk_toward", {"target": "box", "stop_distance_m": 0}))
+    assert call.args["stop_distance_m"] == 0
+
+
 def test_huge_int_from_float_is_rejected():
     with pytest.raises(SkillError):
         validate(SkillCall("follow_line", {"steps": float("inf")}))

@@ -71,6 +71,9 @@ def look_at(ctx: SkillContext, args: dict) -> Outcome:
     err, obs = _scan(ctx, target)
     if err:
         return err
+    # A body cannot aim finer than half a turn step: with a coarse step the fixed
+    # AIM_DEG band is unreachable and the robot oscillates across the target.
+    aim_deg = max(AIM_DEG, ctx.body.turn_step_deg / 2.0)
     for _ in range(ctx.max_steps):
         if (f := _fallen(obs)):
             return f
@@ -79,7 +82,7 @@ def look_at(ctx: SkillContext, args: dict) -> Outcome:
         d = obs.find(target)
         if d is None:
             return Outcome(Status.FAILED, f"lost {target}")
-        if abs(d.bearing_deg) <= AIM_DEG:
+        if abs(d.bearing_deg) <= aim_deg:
             return Outcome(Status.OK, f"facing {d.name}", {"bearing_deg": d.bearing_deg})
         prim = "turn_left" if d.bearing_deg > 0 else "turn_right"
         if not ctx.body.act(prim):
@@ -109,7 +112,8 @@ def walk_toward(ctx: SkillContext, args: dict) -> Outcome:
             continue
         if d.distance_m is not None and d.distance_m <= stop_at:
             return Outcome(Status.OK, f"reached {d.name}", {"distance_m": d.distance_m})
-        if abs(d.bearing_deg) > WALK_AIM_DEG:
+        # Same coarse-step guard as look_at: never demand aim finer than half a turn.
+        if abs(d.bearing_deg) > max(WALK_AIM_DEG, ctx.body.turn_step_deg / 2.0):
             prim = "turn_left" if d.bearing_deg > 0 else "turn_right"
         else:
             prim = "forward"

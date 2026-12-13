@@ -37,6 +37,21 @@ def test_shorthand_parse():
     assert parse_call("detect", pos) == SkillCall("detect", {})
 
 
+@pytest.mark.parametrize("args", [[], 0, "", False])
+def test_skill_call_rejects_non_object_args(args):
+    # Falsy non-objects used to slip through `d.get("args") or {}` and execute
+    # as a no-arg call; a malformed plan must be rejected, not run.
+    with pytest.raises(ValueError, match="args must be an object"):
+        SkillCall.from_dict({"skill": "wave", "args": args})
+
+
+def test_skill_call_rejects_unknown_keys():
+    with pytest.raises(ValueError, match="unknown keys"):
+        SkillCall.from_dict({"skill": "kick", "args": {"foot": "left"}, "foot": "right"})
+    assert SkillCall.from_dict({"skill": "wave"}) == SkillCall("wave", {})
+    assert SkillCall.from_dict({"skill": "wave", "args": None}) == SkillCall("wave", {})
+
+
 def test_catalog_hash_stable():
     assert catalog_hash() == catalog_hash()
     assert catalog_hash().startswith("sha256:")

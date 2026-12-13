@@ -19,6 +19,13 @@ from typing import Any
 from bruhos import __version__
 
 
+def _probability(text: str) -> float:
+    value = float(text)
+    if not 0.0 <= value <= 1.0:  # NaN fails both comparisons and lands here too
+        raise argparse.ArgumentTypeError(f"must be a probability in [0, 1], got {text!r}")
+    return value
+
+
 def _load_config(path: str | None) -> dict[str, Any]:
     if not path:
         return {}
@@ -133,14 +140,14 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--brain", default=None, help="rules | openai | qwen_vl | lfm3_omni | groot_s2 | lerobot_policy")
     r.add_argument("--config")
     r.add_argument("--traces")
-    r.add_argument("--fall-prob", type=float, default=0.0)
+    r.add_argument("--fall-prob", type=_probability, default=0.0)
     r.add_argument("--seed", type=int, default=0)
     r.set_defaults(fn=cmd_run)
 
     e = sub.add_parser("eval", help="run the 20-prompt English eval in the kinematic sim")
     e.add_argument("--brain", default=None)
     e.add_argument("--config")
-    e.add_argument("--fall-prob", type=float, default=0.0)
+    e.add_argument("--fall-prob", type=_probability, default=0.0)
     e.add_argument("--seed", type=int, default=0)
     e.set_defaults(fn=cmd_eval)
 

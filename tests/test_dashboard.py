@@ -81,3 +81,15 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_equal_timestamps_have_deterministic_page_order(tmp_path):
+    ep = Runtime(SimBody(), make_planner('rules')).run('Wave hello.')
+    for index in range(14):
+        ep.episode_id = f'episode-{index:02d}'
+        ep.started_at = 1000
+        TraceWriter(tmp_path).write(ep)
+    data = status_data(tmp_path)
+    assert [e['episode_id'] for e in data['episodes']] == [
+        f'episode-{index:02d}' for index in range(13, 1, -1)
+    ]

@@ -93,3 +93,31 @@ def test_failed_sink_does_not_crash():
 def test_out_of_scope_instruction_has_no_plan():
     ep = Runtime(SimBody(), RulesPlanner()).run("Do a backflip.")
     assert not ep.success and ep.end_reason == "no plan for instruction"
+
+
+def test_stop_during_failed_skill_does_not_replan():
+    """stop() promises never to wait on the brain, so a skill that fails while a
+    stop lands must end the episode instead of asking the brain for a new plan."""
+    class CountingPlanner(FixedPlanner):
+        replans = 0
+
+        def replan(self, instruction, obs, catalog, history):
+            self.replans += 1
+            return [SkillCall("wave")]
+
+    class StopOnGrab(SimBody):
+        rt = None
+
+        def act(self, primitive):
+            if primitive == "grab":
+                self.rt.stop()          # a stop lands while the skill is running
+                return False            # ...and the skill reports FAILED, not STOPPED
+            return super().act(primitive)
+
+    body = StopOnGrab()
+    brain = CountingPlanner([SkillCall("grab")])
+    rt = Runtime(body, brain)
+    body.rt = rt
+    ep = rt.run("Grab.")
+    assert brain.replans == 0
+    assert ep.end_reason == "stopped" and not ep.success

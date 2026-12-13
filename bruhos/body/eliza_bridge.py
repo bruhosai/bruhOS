@@ -39,11 +39,21 @@ def to_detection(entity: dict[str, Any]) -> Detection:
     label = "_".join(words[1:] if color else words) or "object"
     x, y = float(entity.get("x", 0.0)), float(entity.get("y", 0.0))
     dist = entity.get("distance")
+    # A negative explicit distance is not a magnitude: trusting it makes
+    # walk_toward report "reached" for an object metres away
+    # (distance_m <= stop_distance_m). Fall back to the x/y hypot, the
+    # same value used when the bridge sends no distance at all.
+    parsed_dist = float(dist) if dist is not None else None
+    distance_m = (
+        round(parsed_dist, 3)
+        if parsed_dist is not None and parsed_dist >= 0
+        else round(math.hypot(x, y), 3)
+    )
     return Detection(
         label=label,
         color=color,
         bearing_deg=round(math.degrees(math.atan2(y, x)), 1) if (x or y) else 0.0,
-        distance_m=round(float(dist), 3) if dist is not None else round(math.hypot(x, y), 3),
+        distance_m=distance_m,
         confidence=float(entity.get("confidence", 1.0)),
     )
 

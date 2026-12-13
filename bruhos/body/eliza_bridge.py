@@ -86,8 +86,8 @@ class ElizaBridgeBody(Body):
 
     def _connect(self) -> None:
         token = os.environ.get(TOKEN_ENV)
-        if token:
-            require_secure(self.url, TOKEN_ENV, self.allow_insecure)
+        require_secure(self.url, TOKEN_ENV if token else "the bridge credential in the URL",
+                       self.allow_insecure, has_credential=bool(token))
         from websockets.sync.client import connect
 
         headers = {"Authorization": f"Bearer {token}"} if token else None

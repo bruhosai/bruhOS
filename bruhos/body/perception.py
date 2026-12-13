@@ -90,7 +90,12 @@ class LineDetector:
         roi = cv2.cvtColor(frame[int(h * (1 - self.band)):, :], cv2.COLOR_BGR2GRAY)
         _, mask = cv2.threshold(roi, self.threshold, 255, cv2.THRESH_BINARY_INV)
         m = cv2.moments(mask)
-        if m["m00"] < 255 * w * 2:
+        dark_px = m["m00"] / 255
+        # A line is a strip on a light floor. If almost the whole band is dark
+        # (dark floor, shadow, light tape on a dark floor) the dark centroid is
+        # the band centre, not a line: reporting it as a centred line would
+        # drive follow_line straight ahead and call it success.
+        if dark_px < w * 2 or dark_px > 0.9 * roi.shape[0] * roi.shape[1]:
             return LineReading(False, 0.0)
         cx = m["m10"] / m["m00"]
         return LineReading(True, round((cx - w / 2) / (w / 2), 3))

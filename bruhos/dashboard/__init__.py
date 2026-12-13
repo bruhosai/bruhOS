@@ -26,6 +26,11 @@ TRACE_ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, Overfl
 def status_data(root):
     candidates, episodes = [], []
     skipped = 0
+    # A missing (or non-directory) root globbed to the same empty page as a
+    # trace directory with no episodes yet, so a mistyped --traces path read
+    # as "no robot activity". Report it instead; the console keeps polling,
+    # so a directory created later is still picked up.
+    root_missing = not Path(root).is_dir()
     # Sort small headers first; read/hash step histories only for the visible page.
     for path in Path(root).glob('*/episode.json'):
         try:
@@ -52,7 +57,8 @@ def status_data(root):
             continue
         if len(episodes) == 12:
             break
-    return {'version': __version__, 'episodes': episodes, 'skipped': skipped}
+    return {'version': __version__, 'episodes': episodes, 'skipped': skipped,
+            'root_missing': root_missing}
 
 
 class Handler(BaseHTTPRequestHandler):

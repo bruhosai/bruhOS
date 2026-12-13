@@ -9,8 +9,27 @@ from typing import Any
 from bruhos.schemas import Episode, Step
 
 
+def _normalize(obj: Any) -> Any:
+    """JSON has one number type, but Python spells 1.0 and 1 differently.
+
+    A JS round-trip (JSON.parse + JSON.stringify) rewrites integral floats as
+    ints, so hash the int spelling for both — otherwise an untouched trace
+    (every step carries 0.0/1.0 observation fields) fails verification after
+    any non-Python consumer re-serializes it. Bounded to the exactly
+    representable integer range; larger floats keep their float spelling.
+    """
+    if isinstance(obj, float) and obj.is_integer() and abs(obj) <= 2**53 - 1:
+        return int(obj)
+    if isinstance(obj, dict):
+        return {k: _normalize(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_normalize(v) for v in obj]
+    return obj
+
+
 def canonical(obj: Any) -> bytes:
-    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    return json.dumps(_normalize(obj), sort_keys=True, separators=(",", ":"),
+                      ensure_ascii=False).encode()
 
 
 def sha256_hex(b: bytes) -> str:

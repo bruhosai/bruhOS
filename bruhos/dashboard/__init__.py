@@ -61,16 +61,33 @@ class Handler(BaseHTTPRequestHandler):
         super().__init__(*args, **kwargs)
 
     def do_GET(self):
+        self._serve(head_only=False)
+
+    def do_HEAD(self):
+        # Health checks and `curl -I` probe with HEAD; answer with the same
+        # headers as GET (including Content-Length) but no body.
+        self._serve(head_only=True)
+
+    def _error(self, code, head_only):
+        if head_only:
+            # send_error writes a body, which a HEAD response must not carry.
+            self.send_response(code)
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+        else:
+            self.send_error(code)
+
+    def _serve(self, head_only):
         # A page on another site can rebind its hostname to 127.0.0.1; only answer to loopback names.
         if not is_loopback(urlsplit('//' + (self.headers.get('Host') or '')).hostname):
-            self.send_error(421)
+            self._error(421, head_only)
             return
         path = urlsplit(self.path).path
         if path == '/status':
             data, kind = json.dumps(status_data(self.root)).encode(), 'application/json'
         else:
             if path not in PUBLIC:
-                self.send_error(404)
+                self._error(404, head_only)
                 return
             data = PUBLIC[path].read_bytes()
             kind = mimetypes.guess_type(str(PUBLIC[path]))[0] or 'application/octet-stream'
@@ -81,7 +98,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Security-Policy', "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
         self.send_header('Content-Length', str(len(data)))
         self.end_headers()
-        self.wfile.write(data)
+        if not head_only:
+            self.wfile.write(data)
 
     def log_message(self, *args):
         pass

@@ -5,6 +5,7 @@ import pytest
 
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.eval import load_prompts, run_eval
+from bruhos.eval.runner import _prompt_seed
 from bruhos.speech import SpeechConfig
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,3 +45,13 @@ def test_shipped_configs_are_english(cfg):
         speech = tomllib.load(f)["speech"]
     SpeechConfig(**speech)
     assert speech["language"] == "en"
+
+
+def test_prompt_seeds_do_not_collide_across_eval_seeds():
+    # seed * 1000 + index gave 1000 for both (seed=0, prompt 1000) and
+    # (seed=1, prompt 0), replaying one fall sequence for two configs.
+    assert _prompt_seed(0, 1000) != _prompt_seed(1, 0)
+    assert _prompt_seed(-1, 1000) != _prompt_seed(0, 0)
+    # Derivation stays deterministic for a fixed (seed, index) pair.
+    assert _prompt_seed(7, 3) == _prompt_seed(7, 3)
+    assert len({_prompt_seed(0, i) for i in range(2000)}) == 2000

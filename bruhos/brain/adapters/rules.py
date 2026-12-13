@@ -35,6 +35,16 @@ class RulesPlanner(Planner):
         s = " " + re.sub(r"[^a-z ]+", " ", instruction.lower()) + " "
         has = lambda *ws: any(f" {w} " in s or (" " in w and w in s) for w in ws)
 
+        # A bare wait/pause/stay-still is a stop, not an unplannable instruction:
+        # no skill can wait, so halting is the faithful plan. Exact match only
+        # (modulo please/now) -- "wait for the red block" names a condition this
+        # planner cannot evaluate, and "pause and wave" is a compound, so
+        # neither may be hijacked into a lone stop.
+        core = [w for w in re.findall(r"[a-z]+", s) if w not in {"please", "now"}]
+        if core in (["wait"], ["pause"], ["hold", "on"], ["stay"], ["stay", "there"],
+                    ["stay", "still"], ["stand", "still"], ["hold", "still"]):
+            return [_c("stop")]
+
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
         if has("stand up", "get up", "get back up"):

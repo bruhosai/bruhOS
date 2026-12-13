@@ -33,14 +33,31 @@ def merkle_root(leaves: list[str]) -> str:
     return level[0].hex()
 
 
+def _header_commitment(ep: Episode) -> str:
+    """Hash of everything the episode header claims, trace_root itself excluded."""
+    header = ep.header()
+    header.pop("trace_root")
+    return sha256_hex(canonical(header))
+
+
 def seal(ep: Episode) -> str:
-    """Fill step hashes and the episode trace_root. Returns trace_root."""
-    prev = sha256_hex(canonical({"episode_id": ep.episode_id, "instruction": ep.instruction,
-                                 "skillpack_hash": ep.skillpack_hash}))
+    """Fill step hashes and the episode trace_root. Returns trace_root.
+
+    The header commitment seeds the step chain and is a leaf of the
+    root, so the root commits to the header's claims (success,
+    end_reason, plan, falls, brain and body identity, timing) as well
+    as to the steps. Seeding from only episode_id, instruction and
+    skillpack_hash left every other header field outside the seal:
+    editing ``success`` in episode.json still verified, and a
+    zero-step episode's root was the constant empty hash whatever its
+    header said.
+    """
+    genesis = _header_commitment(ep)
+    prev = genesis
     for s in ep.steps:
         s.hash = step_hash(s, prev)
         prev = s.hash
-    ep.trace_root = merkle_root([s.hash for s in ep.steps])
+    ep.trace_root = merkle_root([genesis] + [s.hash for s in ep.steps])
     return ep.trace_root
 
 

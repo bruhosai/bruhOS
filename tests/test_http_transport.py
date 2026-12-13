@@ -3,11 +3,15 @@
 import json
 import threading
 import urllib.error
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
+from bruhos.brain.adapters import openai as openai_adapter
 from bruhos.brain.adapters.openai import OpenAICompatPlanner, http_post
+from bruhos.schemas import Episode
+from bruhos.trace.sinks import IpfsSink
 from bruhos.sim.kinematic import SimBody
 
 TOKEN = "Bearer test-only-not-a-real-key"
@@ -17,8 +21,8 @@ CODES = [301, 302, 303, 307, 308]
 class Server:
     """Loopback HTTP server. ``location`` set: answer every request with that redirect, else 200 + a plan."""
 
-    def __init__(self, location=None, code=302):
-        self.location, self.code, self.requests = location, code, []
+    def __init__(self, location=None, code=302, body=None):
+        self.location, self.code, self.requests, self.body = location, code, [], body
         srv = self
 
         class H(BaseHTTPRequestHandler):
@@ -31,7 +35,7 @@ class Server:
                     self.send_header("Content-Length", "0")
                     self.end_headers()
                     return
-                out = json.dumps({"choices": [{"message": {"content": '{"plan": [{"skill": "wave", "args": {}}]}'}}]})
+                out = srv.body or json.dumps({"choices": [{"message": {"content": '{"plan": [{"skill": "wave", "args": {}}]}'}}]})
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(out)))
@@ -113,3 +117,35 @@ def test_planner_with_default_transport_does_not_leak(servers):
     with pytest.raises(urllib.error.HTTPError):
         planner.plan("Wave.", SimBody().observe(), [])
     assert other.requests == []
+
+
+def test_loopback_brain_call_bypasses_ambient_proxy(servers, monkeypatch):
+    # require_secure lets a key go over plain http to loopback because it stays on this
+    # machine; an ambient http_proxy must not reroute it (key in cleartext) to a proxy.
+    proxy, target = servers(), servers()
+    for var in ("no_proxy", "NO_PROXY", "all_proxy", "ALL_PROXY"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setattr(openai_adapter, "_opener", urllib.request.build_opener(
+        urllib.request.ProxyHandler({"http": proxy.url("")}), openai_adapter._NoRedirect))
+        _post(target)
+    assert proxy.requests == []
+    assert target.requests[0][2]["Authorization"] == TOKEN
+
+
+def test_remote_brain_call_still_uses_ambient_proxy(servers, monkeypatch):
+    proxy = servers()
+    monkeypatch.setattr(openai_adapter, "_opener", urllib.request.build_opener(
+        urllib.request.ProxyHandler({"http": proxy.url("")}), openai_adapter._NoRedirect))
+    http_post("http://192.0.2.1:9/v1/chat/completions", {"Authorization": TOKEN}, b"{}", 5)
+    assert [r[1] for r in proxy.requests] == ["http://192.0.2.1:9/v1/chat/completions"]
+
+
+def test_loopback_ipfs_sink_bypasses_ambient_proxy(servers, monkeypatch):
+    proxy = servers(body='{"Hash": "bafy-proxy"}')
+    target = servers(body='{"Hash": "bafy-target"}')
+    monkeypatch.setenv("http_proxy", proxy.url(""))
+    for var in ("no_proxy", "NO_PROXY", "all_proxy", "ALL_PROXY"):
+        monkeypatch.delenv(var, raising=False)
+    ep = Episode(episode_id="ep1", instruction="Wave.", brain="rules", body="sim", started_at=0.0)
+    assert IpfsSink(api=target.url("")).emit(ep) == {"cid": "bafy-target"}
+    assert proxy.requests == []

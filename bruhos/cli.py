@@ -36,6 +36,16 @@ def _brain(name: str | None, cfg: dict[str, Any]):
 
 
 def _body(name: str, cfg: dict[str, Any], fall_prob: float, seed: int):
+    if name in {"tonypi", "eliza"}:
+        # A shipped config declares its robot in [body].name (tonypi, tonypi_pro,
+        # eliza-ainex). Running the other hardware driver with it would send one
+        # robot's action groups / defaults to another robot, so refuse the pairing.
+        # Custom or absent names are just trace labels and stay allowed.
+        declared = str(cfg.get("body", {}).get("name", "")).lower()
+        family = "tonypi" if declared.startswith("tonypi") else "eliza" if declared.startswith("eliza") else None
+        if family is not None and family != name:
+            raise SystemExit(f"--body {name} does not match [body] name {declared!r} in the config; "
+                             f"pass --body {family} or the matching --config")
     if name == "sim":
         from bruhos.sim.kinematic import SimBody
         return SimBody(fall_prob=fall_prob, seed=seed)

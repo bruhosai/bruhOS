@@ -39,7 +39,8 @@ def status_data(root):
             candidates.append((started, path.parent))
         except TRACE_ERRORS:
             skipped += 1
-    for _, directory in sorted(candidates, key=lambda item: item[0], reverse=True):
+    ordered = sorted(candidates, key=lambda item: item[0], reverse=True)
+    for index, (_, directory) in enumerate(ordered):
         try:
             episode = load_episode(directory)
             header = episode.header()
@@ -51,8 +52,20 @@ def status_data(root):
             skipped += 1
             continue
         if len(episodes) == 12:
-            break
-    return {'version': __version__, 'episodes': episodes, 'skipped': skipped}
+            # Step histories past the visible page are deliberately not read,
+            # so unreadable episodes among them cannot be counted exactly.
+            return {
+                'version': __version__,
+                'episodes': episodes,
+                'skipped': skipped,
+                'skipped_is_lower_bound': index + 1 < len(ordered),
+            }
+    return {
+        'version': __version__,
+        'episodes': episodes,
+        'skipped': skipped,
+        'skipped_is_lower_bound': False,
+    }
 
 
 class Handler(BaseHTTPRequestHandler):

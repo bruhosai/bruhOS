@@ -22,8 +22,13 @@ from bruhos import __version__
 def _load_config(path: str | None) -> dict[str, Any]:
     if not path:
         return {}
-    with open(path, "rb") as f:
-        return tomllib.load(f)
+    try:
+        with open(path, "rb") as f:
+            return tomllib.load(f)
+    except (OSError, tomllib.TOMLDecodeError) as e:
+        # Operator input, not a crash: name the file in one line instead of
+        # dumping a traceback for a mistyped path or malformed TOML.
+        raise SystemExit(f"cannot load config {path!r}: {e}") from e
 
 
 def _brain(name: str | None, cfg: dict[str, Any]):

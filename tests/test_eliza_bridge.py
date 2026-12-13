@@ -17,10 +17,12 @@ PROFILE = {"profile": {"actions": {"groups": {"stand": {"duration_s": 0.2}, "wav
 class FakeBridge:
     """Speaks the eliza_robot command-envelope protocol on a local port."""
 
-    def __init__(self, imu_pitch=0.0, deadman_after=None):
+    def __init__(self, imu_pitch=0.0, deadman_after=None, drop_action_response=False):
         self.commands: list[tuple[str, dict]] = []
+        self.preempts: list[bool] = []
         self.imu_pitch = imu_pitch
         self.deadman_after = deadman_after
+        self.drop_action_response = drop_action_response
         self.server = serve(self._handle, "127.0.0.1", 0)
         self.url = f"ws://127.0.0.1:{self.server.socket.getsockname()[1]}"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -36,6 +38,9 @@ class FakeBridge:
         for raw in ws:
             msg = json.loads(raw)
             self.commands.append((msg["command"], msg["payload"]))
+            self.preempts.append(bool(msg.get("preempt")))
+            if msg["command"] == "action.play" and self.drop_action_response:
+                continue  # bridge accepted the action but its response was lost
             data = PROFILE if msg["command"] == "profile.describe" else {}
             ws.send(json.dumps({"type": "response", "request_id": msg["request_id"], "timestamp": "t",
                                 "ok": True, "backend": "fake", "message": "ok", "data": data}))
@@ -133,6 +138,20 @@ def test_fall_detected_from_bridge_imu():
     obs = body.observe()
     assert obs.imu.fallen and obs.imu.fell_forward
     assert obs.find("red") is not None
+    body.close()
+    bridge.close()
+
+
+def test_action_response_timeout_sends_preemptive_stop():
+    bridge = FakeBridge(drop_action_response=True)
+    cfg = {"body": {"url": bridge.url, "fall_deg": 28.0, "timeout_s": 0.2},
+           "actions": {"stand": "stand", "wave": "wave"}}
+    body = ElizaBridgeBody(cfg)
+    assert not body.act("wave")
+    # The bridge may have accepted and be running the group; the only stop the
+    # adapter has (the one halt() uses) must be sent before reporting failure.
+    assert bridge.commands[-1] == ("walk.command", {"action": "stop"})
+    assert bridge.preempts[-1] is True
     body.close()
     bridge.close()
 

@@ -4,6 +4,7 @@
 #   holding:<obj>     robot ends holding obj
 #   near:<obj>        episode succeeded and robot ends within 0.15 m of obj
 #   facing:<obj>      episode succeeded and obj ends within 8 degrees of heading
+#   skill:<s>         a step ran skill s successfully
 #   success           episode completed every planned skill
 #   stopped           episode ended by the stop skill
 #   no_plan           brain correctly refused (out-of-scope instruction)
@@ -50,11 +51,11 @@ expect = ["facing:box"]
 
 [[prompt]]
 text = "Find the green block."
-expect = ["success"]
+expect = ["skill:detect", "success"]
 
 [[prompt]]
 text = "What do you see?"
-expect = ["success"]
+expect = ["skill:detect", "success"]
 
 [[prompt]]
 text = "Wave hello."
@@ -74,7 +75,7 @@ expect = ["event:kicked:yellow_ball", "event:kick:left"]
 
 [[prompt]]
 text = "Follow the line."
-expect = ["success"]
+expect = ["skill:follow_line", "success"]
 world = { line_m = 0.6 }
 
 [[prompt]]

@@ -9,7 +9,25 @@ from typing import Any
 from bruhos.schemas import Episode, Step
 
 
+def _check_keys(obj: Any) -> None:
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if not isinstance(k, str):
+                raise TypeError(f"canonical JSON keys must be strings, got {k!r}")
+            _check_keys(v)
+    elif isinstance(obj, (list, tuple)):
+        for v in obj:
+            _check_keys(v)
+
+
 def canonical(obj: Any) -> bytes:
+    # json.dumps silently stringifies non-string dict keys, so {1: "a"} and
+    # {"1": "a"} (likewise True/"true", None/"null") canonicalize to the same
+    # bytes and hash identically -- two different step bodies would share a
+    # step hash, and editing a key's type would not break verification.
+    # JSON object keys are strings; refuse anything else instead of hashing
+    # an ambiguous encoding.
+    _check_keys(obj)
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
 
 

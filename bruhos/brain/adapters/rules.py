@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from typing import Any
 
 from bruhos.brain.base import Planner
@@ -32,6 +33,40 @@ class RulesPlanner(Planner):
     version = "rules-0.1"
 
     def plan(self, instruction: str, obs: Observation, catalog: list[dict[str, Any]]) -> list[SkillCall]:
+        segments = [seg.strip() for seg in re.split(r"\band\b", instruction.lower())]
+        targeted = any(set(re.findall(r"[a-z]+", seg)) & (COLORS | set(NOUNS)) for seg in segments)
+        if len(segments) > 1 and all(segments) and targeted:
+            # A compound instruction naming a target ("Pick up the red block and
+            # wave.") used to match whichever single branch fired first -- the
+            # wave -- and report success with the pickup never planned. Plan
+            # every segment in order instead, tracking the hand across segments
+            # so "pick up X and put it in the box" does not re-fetch X. A
+            # segment with no plan refuses the whole instruction rather than
+            # executing a partial compound and reporting success. Target-free
+            # compounds ("wave and kick") fall through to the branches below.
+            if len(segments) > 8:
+                return []
+            calls: list[SkillCall] = []
+            holding = obs.holding
+            for i, seg in enumerate(segments):
+                seg_calls = self._plan_one(seg, replace(obs, holding=holding))
+                if not seg_calls:
+                    return []
+                if any(c.skill == "stop" for c in seg_calls) and i != len(segments) - 1:
+                    return [_c("stop")]     # stop keeps its priority over later segments
+                target = None
+                for c in seg_calls:
+                    if c.skill == "walk_toward":
+                        target = c.args.get("target", target)
+                    elif c.skill == "grab":
+                        holding = target or holding or "object"
+                    elif c.skill == "release":
+                        holding = None
+                calls.extend(seg_calls)
+            return calls
+        return self._plan_one(instruction, obs)
+
+    def _plan_one(self, instruction: str, obs: Observation) -> list[SkillCall]:
         s = " " + re.sub(r"[^a-z ]+", " ", instruction.lower()) + " "
         has = lambda *ws: any(f" {w} " in s or (" " in w and w in s) for w in ws)
 

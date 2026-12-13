@@ -117,3 +117,16 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+def test_openai_content_text_parts_parse_as_one_plan():
+    def transport(url, headers, body, timeout):
+        content = [
+            {"type": "text", "text": '{"plan": [{"skill": "wave",'},
+            {"type": "text", "text": ' "args": {}}]}'},
+        ]
+        return json.dumps({"choices": [{"message": {"content": content}}]}).encode()
+
+    planner = OpenAICompatPlanner(base_url="https://h/v1", api_key="k", transport=transport)
+    calls = planner.plan("Wave.", SimBody().observe(), [])
+    assert [(c.skill, c.args) for c in calls] == [("wave", {})]

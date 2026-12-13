@@ -78,7 +78,12 @@ def look_at(ctx: SkillContext, args: dict) -> Outcome:
             return Outcome(Status.STOPPED, "stop requested")
         d = obs.find(target)
         if d is None:
-            return Outcome(Status.FAILED, f"lost {target}")
+            # One empty frame (perception dropout, or a coarse turn overshooting the
+            # field of view) is not proof the target is gone: rescan, like walk_toward.
+            err, obs = _scan(ctx, target)
+            if err:
+                return err
+            continue
         if abs(d.bearing_deg) <= AIM_DEG:
             return Outcome(Status.OK, f"facing {d.name}", {"bearing_deg": d.bearing_deg})
         prim = "turn_left" if d.bearing_deg > 0 else "turn_right"

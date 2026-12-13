@@ -9,6 +9,7 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+let rootMissing = false;
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -23,7 +24,9 @@ function renderEpisodes() {
         "div",
         episodes.length
           ? "No episodes match this filter."
-          : "No robot activity yet. Completed skills will appear here.",
+          : rootMissing
+            ? "Trace directory not found. Check the --traces path; this page will pick it up when it appears."
+            : "No robot activity yet. Completed skills will appear here.",
         "empty",
       ),
     );
@@ -103,13 +106,16 @@ async function update() {
     $("verified").textContent = verifiedCount;
     $("verified-label").textContent = verifiedCount === 1
       ? "trace verified" : "traces verified";
-    $("refresh").textContent = data.skipped
-      ? `UPDATED JUST NOW · ${data.skipped} UNREADABLE EPISODES SKIPPED`
-      : "LOCAL DATA · UPDATED JUST NOW";
-    const serialized = JSON.stringify(data.episodes);
+    $("refresh").textContent = data.root_missing
+      ? "TRACE DIRECTORY NOT FOUND · CHECK THE --TRACES PATH"
+      : data.skipped
+        ? `UPDATED JUST NOW · ${data.skipped} UNREADABLE EPISODES SKIPPED`
+        : "LOCAL DATA · UPDATED JUST NOW";
+    const serialized = JSON.stringify([data.episodes, data.root_missing]);
     if (serialized !== lastEpisodes) {
       lastEpisodes = serialized;
       episodes = data.episodes;
+      rootMissing = Boolean(data.root_missing);
       renderEpisodes();
     }
   } catch {

@@ -79,8 +79,19 @@ def test_reader_survives_malformed_frames():
         json.dumps([1, 2, 3]),
         json.dumps({"event": "telemetry.basic", "data": [1, 2]}),
         json.dumps({"event": "telemetry.perception", "data": {"entities": 5}}),
+        json.dumps({"event": "telemetry.perception", "data": {"entities": [5]}}),
+        json.dumps({"event": "telemetry.perception",
+                    "data": {"entities": [5, {"label": "cup", "x": 1.0, "y": 0.0}, "junk"]}}),
         json.dumps({"event": "telemetry.basic", "data": {"imu_roll": 0.5, "imu_pitch": 0.0}}),
     ]
     body._read()
     assert body._telemetry == {"imu_roll": 0.5, "imu_pitch": 0.0}
-    assert body._entities == []
+    # Non-object entries are dropped at store time; the valid entity survives and
+    # observe() (which maps entries through to_detection) cannot crash on them.
+    assert body._entities == [{"label": "cup", "x": 1.0, "y": 0.0}]
+    body.frame = 0
+    body.fall_deg = 45.0
+    body.forward_sign = 1.0
+    body.holding = None
+    obs = body.observe()
+    assert [o.label for o in obs.objects] == ["cup"]

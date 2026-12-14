@@ -24,9 +24,9 @@ class TraceWriter:
 
 def load_episode(path: str | Path) -> Episode:
     d = Path(path)
-    h = json.loads((d / "episode.json").read_text())
+    h = json.loads((d / "episode.json").read_text(encoding="utf-8-sig"))
     steps = []
-    with (d / "steps.jsonl").open() as f:
+    with (d / "steps.jsonl").open(encoding="utf-8-sig") as f:
         for line in f:
             s = json.loads(line)
             steps.append(Step(index=s["index"], t=s["t"], call=s["call"], outcome=s["outcome"],

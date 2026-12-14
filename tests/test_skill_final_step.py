@@ -19,12 +19,13 @@ class AlignBody(Body):
     name = "align"
     turn_step_deg = 20.0
 
-    def __init__(self, fall_on_act=False, align=True):
+    def __init__(self, fall_on_act=False, align=True, drift_on_forward=False):
         self.bearing = 20.0
         self.distance = 0.5
         self.fallen = False
         self.fall_on_act = fall_on_act
         self.align = align
+        self.drift_on_forward = drift_on_forward
         self.acts: list[str] = []
 
     def observe(self):
@@ -43,6 +44,8 @@ class AlignBody(Body):
             self.bearing = 0.0
         elif self.align and primitive == "forward":
             self.distance = 0.05
+            if self.drift_on_forward:
+                self.bearing = 30.0
         return True
 
     def halt(self):
@@ -64,6 +67,19 @@ def test_walk_toward_succeeds_when_the_final_step_reaches():
     assert out.status is Status.OK
     assert out.data["distance_m"] == 0.05
     assert body.acts == ["turn_left", "forward"]
+
+
+def test_walk_toward_final_step_off_axis_is_not_reached():
+    # The final forward step lands within reach but 30 deg off-axis:
+    # within stop distance is not "reached" while the target sits
+    # outside the walk aim tolerance, so the post-loop check must
+    # apply the same bearing condition the loop's aim step uses.
+    body = AlignBody(drift_on_forward=True)
+    body.bearing = 0.0
+    out = run_skill(SkillContext(body, max_steps=1), SkillCall("walk_toward", {"target": "red_block"}))
+    assert out.status is Status.FAILED
+    assert out.detail == "walk timeout"
+    assert body.acts == ["forward"]
 
 
 def test_a_fall_on_the_final_step_is_fallen_not_a_timeout():

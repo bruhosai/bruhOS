@@ -88,7 +88,11 @@ class ElizaBridgeBody(Body):
         token = os.environ.get(TOKEN_ENV)
         if token:
             require_secure(self.url, TOKEN_ENV, self.allow_insecure)
-        from websockets.sync.client import connect
+        try:
+            from websockets.sync.client import connect
+        except ModuleNotFoundError as e:
+            raise ImportError("the eliza bridge body needs websockets; "
+                              "install it with: pip install 'bruhos[eliza]'") from e
 
         headers = {"Authorization": f"Bearer {token}"} if token else None
         self.ws = connect(self.url, additional_headers=headers, open_timeout=self.timeout).__enter__()

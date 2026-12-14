@@ -196,11 +196,21 @@ class ElizaBridgeBody(Body):
         ok = True
         end = time.monotonic() + (w["forward_s"] if primitive == "forward" else w["turn_s"])
         try:
-            while time.monotonic() < end:
+            while True:
+                remaining = end - time.monotonic()
+                if remaining <= 0:
+                    break
                 if self._halted.is_set() or self._deadman.is_set():
                     ok = False
                     break
-                time.sleep(w["heartbeat_s"])
+                # Never sleep past the deadline: a full heartbeat here would keep the
+                # motors running (and re-send walk.set) long after forward_s/turn_s.
+                time.sleep(min(w["heartbeat_s"], remaining))
+                if time.monotonic() >= end:
+                    break
+                if self._halted.is_set() or self._deadman.is_set():
+                    ok = False
+                    break
                 if not self._send("walk.set", params).get("ok"):
                     ok = False
                     break

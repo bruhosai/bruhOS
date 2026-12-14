@@ -81,6 +81,18 @@ def test_forward_heartbeats_then_stops(bridge):
     body.close()
 
 
+def test_walk_does_not_overshoot_duration_by_a_heartbeat(bridge):
+    # forward_s shorter than one heartbeat: the primitive must stop at forward_s,
+    # not sleep a whole heartbeat and re-send walk.set after the deadline.
+    body = _body(bridge, forward_s=0.05, heartbeat_s=0.3)
+    start = time.monotonic()
+    assert body.act("forward")
+    assert time.monotonic() - start < 0.2
+    assert bridge.names().count("walk.set") == 1
+    assert bridge.commands[-1] == ("walk.command", {"action": "stop"})
+    body.close()
+
+
 def test_turns_use_yaw_only(bridge):
     body = _body(bridge, turn_yaw=4.0)
     assert body.act("turn_right")

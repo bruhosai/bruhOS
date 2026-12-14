@@ -41,7 +41,10 @@ class RulesPlanner(Planner):
             return [_c("stand_up")]
 
         into_box = re.search(r"\b(in|into|inside|to)\s+(the\s+)?(box|bin|basket)\b", s)
-        if has("put", "place", "drop", "bring", "move", "carry", "throw") and into_box:
+        # Bare "return to the box" names no object to fetch: it is navigation, not a delivery.
+        if into_box and has("return") and _target(s[: into_box.start()]) in (None, "line") and not has(" it "):
+            return [_c("walk_toward", target="box")]
+        if has("put", "place", "drop", "bring", "move", "carry", "throw", "return") and into_box:
             obj = _target(s[: into_box.start()])
             if obj in (None, "line") or has(" it "):
                 if obs.holding:
@@ -65,7 +68,9 @@ class RulesPlanner(Planner):
         obj = _target(s)
         if has("pick up", "grab", "take", "get", "hold") and obj:
             return [_c("walk_toward", target=obj), _c("grab")]
-        if has("walk", "go", "come", "approach", "move") and obj:
+        # "head to ..." navigates, but "turn your head to ..." is a look: the head phrases yield to "your head".
+        head_to = has("head to", "head toward", "head towards", "head back to", "head over to") and not has("your head")
+        if (has("walk", "go", "come", "approach", "move", "return to", "return back to", "proceed to") or head_to) and obj:
             return [_c("walk_toward", target=obj)]
         if has("look", "face", "turn") and obj:
             return [_c("look_at", target=obj)]

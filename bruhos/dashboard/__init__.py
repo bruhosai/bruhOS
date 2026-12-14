@@ -60,6 +60,14 @@ class Handler(BaseHTTPRequestHandler):
         self.root = root
         super().__init__(*args, **kwargs)
 
+    def send_response(self, code, message=None):
+        # Error replies (404/421, 501 for non-GET) go through send_error, not
+        # do_GET, so attach the hardening headers here to cover every reply.
+        super().send_response(code, message)
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('Content-Security-Policy', "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+
     def do_GET(self):
         # A page on another site can rebind its hostname to 127.0.0.1; only answer to loopback names.
         if not is_loopback(urlsplit('//' + (self.headers.get('Host') or '')).hostname):
@@ -76,9 +84,6 @@ class Handler(BaseHTTPRequestHandler):
             kind = mimetypes.guess_type(str(PUBLIC[path]))[0] or 'application/octet-stream'
         self.send_response(200)
         self.send_header('Content-Type', kind)
-        self.send_header('Cache-Control', 'no-store')
-        self.send_header('X-Content-Type-Options', 'nosniff')
-        self.send_header('Content-Security-Policy', "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
         self.send_header('Content-Length', str(len(data)))
         self.end_headers()
         self.wfile.write(data)

@@ -7,8 +7,9 @@ import math
 from bruhos.schemas import Imu
 
 PWR_MGMT_1 = 0x6B
+ACCEL_CONFIG = 0x1C
 ACCEL_XOUT_H = 0x3B
-ACCEL_SCALE = 16384.0          # LSB/g at the default +-2g range
+ACCEL_SCALE = 16384.0          # LSB/g at the +-2g range (AFS_SEL=0)
 
 
 class MPU6050:
@@ -20,6 +21,10 @@ class MPU6050:
         self.fall_deg = fall_deg
         self.forward_sign = forward_sign      # flip if the board is mounted reversed
         self.bus.write_byte_data(self.addr, PWR_MGMT_1, 0)
+        # Wake-up is not a reset (DEVICE_RESET is bit 7): ACCEL_CONFIG keeps
+        # whatever a previous program left in it, so establish the +-2g range
+        # ACCEL_SCALE assumes (and clear any accel self-test bits) explicitly.
+        self.bus.write_byte_data(self.addr, ACCEL_CONFIG, 0)
 
     def _word(self, reg: int) -> int:
         hi, lo = self.bus.read_i2c_block_data(self.addr, reg, 2)

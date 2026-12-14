@@ -59,4 +59,7 @@ class EspeakTTS(TTS):
 
 class PrintTTS(TTS):
     def say(self, text: str) -> None:
-        print(f"[bruh] {text}")
+        # flush: stdout is block-buffered when piped/redirected, and this
+        # line is the spoken output -- it must appear when say() is called,
+        # not when the buffer fills or the process exits.
+        print(f"[bruh] {text}", flush=True)

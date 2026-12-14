@@ -81,3 +81,36 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_head_and_unsupported_methods(tmp_path):
+    import http.client
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+
+    def request(method, path='/', host=None):
+        conn = http.client.HTTPConnection('127.0.0.1', server.server_port, timeout=5)
+        conn.request(method, path, headers={'Host': host} if host else {})
+        response = conn.getresponse()
+        body = response.read()
+        result = response.status, response.getheader('Allow'), response.getheader('Content-Length'), body
+        conn.close()
+        return result
+
+    try:
+        status, _, get_length, get_body = request('GET')
+        assert status == 200 and len(get_body) == int(get_length)
+        status, _, head_length, head_body = request('HEAD')
+        assert status == 200
+        assert head_length == get_length
+        assert head_body == b''
+        for method in ('POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'):
+            status, allow, _, _ = request(method, '/status')
+            assert status == 405
+            assert allow == 'GET, HEAD'
+        # The loopback Host check applies to every method, not just GET.
+        assert request('HEAD', host='evil.example')[0] == 421
+        assert request('POST', '/status', host='evil.example')[0] == 421
+    finally:
+        server.shutdown();server.server_close();worker.join(2)

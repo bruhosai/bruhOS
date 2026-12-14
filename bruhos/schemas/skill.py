@@ -28,7 +28,7 @@ class SkillCall:
     def from_dict(cls, d: dict[str, Any]) -> "SkillCall":
         if not isinstance(d, dict) or not isinstance(d.get("skill"), str):
             raise ValueError(f"not a skill call: {d!r}")
-        args = d.get("args") or {}
+        args = d.get("args", {})
         if not isinstance(args, dict):
             raise ValueError(f"args must be an object: {d!r}")
         return cls(skill=d["skill"], args=args)
@@ -70,8 +70,12 @@ def parse_call(text: str, positional: dict[str, str] | None = None) -> SkillCall
     positional_used = False
     if inner:
         for part in (p.strip() for p in inner.split(",")):
+            if not part:
+                raise ValueError(f"empty argument in skill call: {text!r}")
             if "=" in part:
                 k, v = (s.strip() for s in part.split("=", 1))
+                if not k:
+                    raise ValueError(f"argument without a name in skill call: {text!r}")
             else:
                 k = (positional or {}).get(name)
                 if k is None:

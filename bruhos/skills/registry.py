@@ -85,10 +85,18 @@ def validate(call: SkillCall) -> SkillCall:
                 out[k] = a.default
             continue
         v = call.args[k]
-        try:
-            v = a.type(v)
-        except (TypeError, ValueError, OverflowError) as e:
-            raise SkillError(f"{call.skill}.{k}: expected {a.type.__name__}, got {v!r}") from e
+        if a.type is bool:
+            # bool("false") is True: the shorthand/JSON string form must be
+            # read by value, or flag=false would switch the flag on.
+            if isinstance(v, str) and v.strip().lower() in {"true", "false"}:
+                v = v.strip().lower() == "true"
+            elif not isinstance(v, bool):
+                raise SkillError(f"{call.skill}.{k}: expected bool, got {v!r}")
+        else:
+            try:
+                v = a.type(v)
+            except (TypeError, ValueError, OverflowError) as e:
+                raise SkillError(f"{call.skill}.{k}: expected {a.type.__name__}, got {v!r}") from e
         if isinstance(v, float) and not math.isfinite(v):
             raise SkillError(f"{call.skill}.{k}: must be a finite number, got {v!r}")
         if a.minimum is not None and v < a.minimum:

@@ -44,3 +44,19 @@ def test_shipped_configs_are_english(cfg):
         speech = tomllib.load(f)["speech"]
     SpeechConfig(**speech)
     assert speech["language"] == "en"
+
+
+def test_run_eval_does_not_construct_an_extra_brain_for_the_report_name():
+    calls = []
+
+    def factory():
+        calls.append(1)
+        if len(calls) > 1:
+            raise RuntimeError("factory exhausted")
+        return RulesPlanner()
+
+    prompts = [{"text": "Wave hello.", "expect": ["event:wave"]}]
+    report = run_eval(factory, prompts=prompts)
+    assert report.brain == "rules"
+    assert report.completion_rate == 1.0
+    assert len(calls) == 1

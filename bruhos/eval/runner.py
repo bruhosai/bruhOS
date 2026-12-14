@@ -6,6 +6,7 @@ finishes counts as completed *and* as a recovery.
 
 from __future__ import annotations
 
+import math
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -91,10 +92,41 @@ class EvalReport:
         }
 
 
+def _validate_world_overrides(p: dict[str, Any]) -> None:
+    """Reject wrong-typed scene overrides before any episode runs.
+
+    Overrides are applied with ``setattr``, so a quoted ``fallen = "false"``
+    in a prompt file is a truthy string -- the robot starts fallen in a
+    prompt that meant upright -- and a quoted ``line_m`` only crashes inside
+    ``observe()`` mid-eval. Check the scalar scene fields by type up front.
+    """
+    world = p.get("world", {}) if isinstance(p, dict) else {}
+    if not isinstance(world, dict):
+        raise ValueError(f"eval prompt {p.get('text')!r} world overrides must be a table")
+    for k in ("x", "y", "heading_deg", "line_m"):
+        if k not in world:
+            continue
+        v = world[k]
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+            raise ValueError(f"eval prompt {p.get('text')!r} world override {k!r} "
+                             f"must be a finite number, got {v!r}")
+        if k == "line_m" and v < 0:
+            raise ValueError(f"eval prompt {p.get('text')!r} world override 'line_m' "
+                             f"must not be negative, got {v!r}")
+    for k in ("fallen", "fell_forward"):
+        if k in world and not isinstance(world[k], bool) \
+                and not (k == "fell_forward" and world[k] is None):
+            raise ValueError(f"eval prompt {p.get('text')!r} world override {k!r} "
+                             f"must be a boolean, got {world[k]!r}")
+
+
 def run_eval(make_brain: Callable[[], Planner], fall_prob: float = 0.0, seed: int = 0,
              prompts: list[dict[str, Any]] | None = None) -> EvalReport:
+    prompts = list(prompts or load_prompts())
+    for p in prompts:
+        _validate_world_overrides(p)
     results = []
-    for i, p in enumerate(prompts or load_prompts()):
+    for i, p in enumerate(prompts):
         overrides = dict(p.get("world", {}))
         world = World.tabletop(line_m=overrides.pop("line_m", 0.0))
         for k, v in overrides.items():

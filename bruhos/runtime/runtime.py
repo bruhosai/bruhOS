@@ -115,6 +115,17 @@ class Runtime:
                 if self._recover(ep, after) is None:
                     return
                 continue                     # resume the interrupted skill
+            if after.imu.fallen and outcome.status in (Status.OK, Status.FAILED):
+                # The skill finished (or failed) without seeing the fall --
+                # e.g. release() returns OK without observing after act(),
+                # or the robot fell after the skill's last observation.
+                # Recover before completing, replanning, or dispatching the
+                # next skill from the floor; the finished skill is not rerun.
+                ep.falls += 1
+                recovered = self._recover(ep, after)
+                if recovered is None:
+                    return
+                after = recovered
             if outcome.status is Status.STOPPED:
                 ep.end_reason = "stopped"
                 ep.success = call.skill == "stop" and plan[-1].skill == "stop"

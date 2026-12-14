@@ -44,10 +44,17 @@ def to_lerobot_frames(ep: Episode, episode_index: int = 0, start_index: int = 0)
     t0 = steps[0].t if steps else 0.0
     frames = []
     for i, s in enumerate(steps):
+        skill = s.call.get("skill")
+        if skill not in SKILL_INDEX:
+            raise ValueError(
+                f"cannot export step {s.index}: skill {skill!r} is not in the current "
+                "skillpack, so it has no skill_id (the trace was recorded with a "
+                "different skillpack)"
+            )
         last = i == len(steps) - 1
         frames.append({
             "observation.state": _state(s.obs_before),
-            "action": [float(SKILL_INDEX.get(s.call["skill"], -1)), float(s.outcome["status"] == "ok")],
+            "action": [float(SKILL_INDEX[skill]), float(s.outcome["status"] == "ok")],
             "timestamp": round(s.t - t0, 4),
             "frame_index": i,
             "episode_index": episode_index,

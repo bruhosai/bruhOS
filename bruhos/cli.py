@@ -48,15 +48,42 @@ def _body(name: str, cfg: dict[str, Any], fall_prob: float, seed: int):
     raise SystemExit(f"unknown body {name!r} (sim | tonypi | eliza)")
 
 
+def _trace_sinks(cfg: dict[str, Any], traces: str | None = None):
+    """Build the sinks named by ``[trace] sinks`` in the config (default: local only).
+
+    The shipped configs all declare ``sinks = ["local"]``; a user who edits that
+    list (e.g. ``["ipfs"]``, or ``[]`` for no trace at all) must get what they
+    asked for, not a silently hardcoded LocalSink.
+    """
+    from bruhos.trace import ChainSink, IpfsSink, LocalSink, SinkDispatcher
+
+    trace = cfg.get("trace", {})
+    if not isinstance(trace, dict):
+        raise SystemExit("[trace] must be a table with root / sinks keys")
+    names = trace.get("sinks", ["local"])
+    if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+        raise SystemExit("[trace] sinks must be a list of sink names (local | ipfs | chain)")
+    sinks = []
+    for name in dict.fromkeys(names):
+        if name == "local":
+            sinks.append(LocalSink(traces or trace.get("root", "traces")))
+        elif name == "ipfs":
+            sinks.append(IpfsSink(trace.get("ipfs_api", "http://127.0.0.1:5001")))
+        elif name == "chain":
+            sinks.append(ChainSink())
+        else:
+            raise SystemExit(f"unknown trace sink {name!r} (local | ipfs | chain)")
+    return SinkDispatcher(sinks)
+
+
 def cmd_run(a: argparse.Namespace) -> int:
     from bruhos.runtime import Runtime
     from bruhos.speech import SpeechConfig
-    from bruhos.trace import LocalSink, SinkDispatcher
 
     cfg = _load_config(a.config)
     SpeechConfig(**cfg.get("speech", {}))
+    sinks = _trace_sinks(cfg, a.traces)
     body = _body(a.body, cfg, a.fall_prob, a.seed)
-    sinks = SinkDispatcher([LocalSink(a.traces or cfg.get("trace", {}).get("root", "traces"))])
     rt = Runtime(body, _brain(a.brain, cfg), sinks)
     try:
         ep = rt.run(a.instruction)

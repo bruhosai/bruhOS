@@ -7,7 +7,7 @@ import pytest
 pytest.importorskip("websockets")
 from websockets.sync.server import serve  # noqa: E402
 
-from bruhos.body.eliza_bridge import ElizaBridgeBody, to_detection  # noqa: E402
+from bruhos.body.eliza_bridge import BridgeError, ElizaBridgeBody, to_detection  # noqa: E402
 from bruhos.brain import make_planner  # noqa: E402
 from bruhos.runtime import Runtime  # noqa: E402
 
@@ -143,3 +143,17 @@ def test_runtime_runs_on_bridge(bridge):
     assert ep.success
     assert ("action.play", {"name": "wave"}) in bridge.commands
     body.close()
+
+
+def test_bridge_closing_during_connect_fails_construction():
+    # Bridge accepts the websocket then hangs up before answering
+    # profile.describe: construction must fail, not return a dead body
+    # whose observe() reports an empty, upright world.
+    server = serve(lambda ws: ws.close(), "127.0.0.1", 0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        url = f"ws://127.0.0.1:{server.socket.getsockname()[1]}"
+        with pytest.raises(BridgeError, match="closed during connect|could not connect"):
+            ElizaBridgeBody({"body": {"url": url, "timeout_s": 2.0}})
+    finally:
+        server.shutdown()

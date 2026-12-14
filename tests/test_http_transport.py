@@ -3,10 +3,13 @@
 import json
 import threading
 import urllib.error
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
+from bruhos._net import LoopbackProxyHandler
+from bruhos.brain.adapters import openai as openai_adapter
 from bruhos.brain.adapters.openai import OpenAICompatPlanner, http_post
 from bruhos.sim.kinematic import SimBody
 
@@ -113,3 +116,28 @@ def test_planner_with_default_transport_does_not_leak(servers):
     with pytest.raises(urllib.error.HTTPError):
         planner.plan("Wave.", SimBody().observe(), [])
     assert other.requests == []
+
+
+def _proxied_opener(monkeypatch, proxy):
+    opener = urllib.request.build_opener(
+        LoopbackProxyHandler({"http": f"http://127.0.0.1:{proxy.port}"}), openai_adapter._NoRedirect)
+    monkeypatch.setattr(openai_adapter, "_opener", opener)
+
+
+def test_loopback_request_never_goes_through_proxy(servers, monkeypatch):
+    # require_secure allows a key over http only because loopback stays on this machine;
+    # an http_proxy env var must not reroute it (Authorization included) to the proxy host.
+    proxy, target = servers(), servers()
+    _proxied_opener(monkeypatch, proxy)
+    raw = _post(target)
+    assert json.loads(raw)["choices"][0]["message"]["content"]
+    assert proxy.requests == []
+    assert target.requests[0][2]["Authorization"] == TOKEN
+
+
+def test_external_request_still_uses_proxy(servers, monkeypatch):
+    proxy = servers()
+    _proxied_opener(monkeypatch, proxy)
+    http_post("http://203.0.113.9:8000/v1/chat/completions",
+              {"Authorization": TOKEN, "Content-Type": "application/json"}, b'{"model": "m"}', 5)
+    assert [r[1] for r in proxy.requests] == ["http://203.0.113.9:8000/v1/chat/completions"]

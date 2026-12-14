@@ -4,7 +4,7 @@ import pytest
 
 from bruhos.brain import IntegrationError, make_planner, parse_plan
 from bruhos.brain.adapters.groot_s2 import GR00TS2Planner
-from bruhos.brain.adapters.lfm3_omni import LFM3OmniPlanner, plan_schema
+from bruhos.brain.adapters.lfm3_omni import EXAMPLES, LFM3OmniPlanner, plan_schema
 from bruhos.brain.adapters.lerobot_policy import LeRobotPolicyPlanner
 from bruhos.brain.adapters.openai import OpenAICompatPlanner
 from bruhos.brain.adapters.qwen_vl import QwenVLPlanner
@@ -117,3 +117,13 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+def test_lfm3_examples_never_teach_grabbing_a_ball():
+    # The sim/body grab primitive only closes on blocks (balls are kicked);
+    # a few-shot example that grabs a ball teaches a plan that cannot succeed.
+    for _ask_text, plan_text in EXAMPLES:
+        calls = json.loads(plan_text)["plan"]
+        targets = [c["args"].get("target", "") for c in calls]
+        if any(t.endswith("_ball") for t in targets):
+            assert "grab" not in [c["skill"] for c in calls]

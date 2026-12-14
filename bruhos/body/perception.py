@@ -51,6 +51,22 @@ class ColorBlobDetector:
     size_m: float = 0.04                 # TonyPi tabletop blocks are ~4 cm
     min_area_px: int = 300
 
+    def __post_init__(self) -> None:
+        # size_m scales every reported distance: a non-positive or
+        # non-finite value makes distance() report a negative/NaN range,
+        # which walk_toward reads as already-reached (or never reaches).
+        # A NaN min_area_px disables the area gate entirely, since every
+        # ``area < nan`` comparison is False, and a blank label produces
+        # detections no target name can resolve.
+        if isinstance(self.size_m, bool) or not isinstance(self.size_m, (int, float)) \
+                or not math.isfinite(self.size_m) or self.size_m <= 0:
+            raise ValueError(f"detector size_m must be a positive number, got {self.size_m!r}")
+        if isinstance(self.min_area_px, bool) or not isinstance(self.min_area_px, int) \
+                or self.min_area_px < 0:
+            raise ValueError(f"detector min_area_px must be a non-negative int, got {self.min_area_px!r}")
+        if not isinstance(self.label, str) or not self.label.strip():
+            raise ValueError(f"detector label must be a non-empty string, got {self.label!r}")
+
     def detect(self, frame) -> list[Detection]:
         import cv2
         import numpy as np

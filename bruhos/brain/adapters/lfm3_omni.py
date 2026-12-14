@@ -31,7 +31,7 @@ _JSON_TYPES = {"str": "string", "int": "integer", "float": "number", "bool": "bo
 
 def _ask(objects: list[tuple[str, float]], instruction: str, holding: str | None = None) -> str:
     seen = [{"name": n, "distance_m": d} for n, d in objects]
-    return f"Observation: {json.dumps({'objects': seen, 'holding': holding})}\nInstruction: {instruction}"
+    return f"Observation: {json.dumps({'objects': seen, 'holding': holding}, allow_nan=False)}\nInstruction: {instruction}"
 
 
 def _plan(*calls: tuple[str, dict[str, Any]]) -> str:

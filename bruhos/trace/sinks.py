@@ -90,17 +90,32 @@ class ChainSink(Sink):
 
 
 class SinkDispatcher:
-    """Fire-and-forget fan-out to sinks on a daemon thread."""
+    """Fire-and-forget fan-out to sinks on a daemon thread.
 
-    def __init__(self, sinks: list[Sink]):
+    The pending queue is bounded (``max_pending`` episodes): a slow or hung
+    sink must not let queued episodes pile up without limit in memory.
+    ``submit`` never blocks the caller; when the queue is full the episode
+    is dropped, counted in ``dropped``, and ``submit`` returns ``False``.
+    """
+
+    def __init__(self, sinks: list[Sink], max_pending: int = 128):
+        if max_pending < 1:
+            raise ValueError(f"max_pending must be >= 1, got {max_pending}")
         self.sinks = sinks
         self.receipts: list[tuple[str, str, dict[str, Any] | str]] = []
-        self._q: queue.Queue[Episode | None] = queue.Queue()
+        self.dropped = 0
+        self._q: queue.Queue[Episode | None] = queue.Queue(maxsize=max_pending)
         self._t = threading.Thread(target=self._run, name="bruhos-sinks", daemon=True)
         self._t.start()
 
-    def submit(self, ep: Episode) -> None:
-        self._q.put(ep)
+    def submit(self, ep: Episode) -> bool:
+        try:
+            self._q.put_nowait(ep)
+        except queue.Full:
+            self.dropped += 1
+            log.warning("sink queue full; dropping episode %s", ep.episode_id)
+            return False
+        return True
 
     def _run(self) -> None:
         while (ep := self._q.get()) is not None:
@@ -118,4 +133,9 @@ class SinkDispatcher:
         return done.wait(timeout)
 
     def close(self) -> None:
-        self._q.put(None)
+        try:
+            self._q.put_nowait(None)
+        except queue.Full:
+            # Never block the caller behind a full queue / hung sink; the
+            # sentinel lands as soon as the worker drains a slot.
+            threading.Thread(target=self._q.put, args=(None,), daemon=True).start()

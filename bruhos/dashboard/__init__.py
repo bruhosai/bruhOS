@@ -31,7 +31,7 @@ def status_data(root):
         try:
             if path.parent.is_symlink() or path.is_symlink() or (path.parent / 'steps.jsonl').is_symlink():
                 raise ValueError('Linked trace')
-            header = json.loads(path.read_text())
+            header = json.loads(path.read_text(encoding="utf-8-sig"))
             started = header['started_at']
             if type(started) not in (int, float) or not math.isfinite(started):
                 raise ValueError('Invalid episode timestamp')

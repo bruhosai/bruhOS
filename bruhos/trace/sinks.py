@@ -14,7 +14,7 @@ from typing import Any, Callable
 
 from bruhos.schemas import Episode
 
-from .hashing import canonical
+from .hashing import canonical, verify_episode
 from .writer import TraceWriter
 
 log = logging.getLogger(__name__)
@@ -35,6 +35,12 @@ class LocalSink(Sink):
         self.writer = TraceWriter(root)
 
     def emit(self, ep: Episode) -> dict[str, Any]:
+        # Sinks persist sealed episodes: refuse one that was never sealed, or was
+        # mutated after sealing, instead of storing a trace that can never verify
+        # when it is retrieved again.
+        if not verify_episode(ep):
+            raise ValueError(f"refusing to store unverified episode {ep.episode_id!r}: "
+                             "seal it (and do not mutate it afterwards) before emitting")
         return {"path": str(self.writer.write(ep))}
 
 

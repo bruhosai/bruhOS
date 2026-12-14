@@ -48,7 +48,12 @@ def test_empty_root_and_http_asset_boundary(tmp_path):
                 assert response.headers['X-Content-Type-Options'] == 'nosniff'
         with urlopen(url+'/status') as response:
             assert json.load(response)['episodes'] == []
-        for path in ('/secret.txt', '/../secret.txt', '/camera.jpg'):
+        # Percent-encoded spellings of public paths are the same resource.
+        with urlopen(url+'/%73tatus') as response:
+            assert json.load(response)['episodes'] == []
+        with urlopen(url+'/%61pp.js') as response:
+            assert response.status == 200
+        for path in ('/secret.txt', '/../secret.txt', '/%2e%2e/secret.txt', '/camera.jpg'):
             with pytest.raises(HTTPError) as err:
                 urlopen(url+path)
             assert err.value.code == 404

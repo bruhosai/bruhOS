@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.runtime import Runtime
 from bruhos.sim.kinematic import SimBody
@@ -77,3 +80,26 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_load_episode_tolerates_missing_optional_fields(tmp_path):
+    # Traces written before optional header/step fields existed must still load
+    # with the dataclass defaults instead of raising KeyError.
+    ep = _episode()
+    d = Path(LocalSink(tmp_path).emit(ep)["path"])
+    header = json.loads((d / "episode.json").read_text())
+    for field in ("plan", "success", "recoveries", "falls", "ended_at", "end_reason",
+                  "skillpack_hash", "brain_version", "trace_root"):
+        header.pop(field)
+    (d / "episode.json").write_text(json.dumps(header))
+    records = [json.loads(line) for line in (d / "steps.jsonl").read_text().splitlines()]
+    for record in records:
+        for field in ("obs_after", "kind", "hash"):
+            record.pop(field)
+    (d / "steps.jsonl").write_text("".join(json.dumps(r) + "\n" for r in records))
+    loaded = load_episode(d)
+    assert loaded.episode_id == ep.episode_id and len(loaded.steps) == len(ep.steps)
+    assert loaded.plan == [] and loaded.success is False and loaded.ended_at is None
+    assert loaded.brain_version == "" and loaded.trace_root == ""
+    assert loaded.steps[0].obs_after is None and loaded.steps[0].kind == "skill"
+    assert not verify_episode(loaded)

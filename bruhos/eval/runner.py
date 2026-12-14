@@ -95,6 +95,11 @@ def run_eval(make_brain: Callable[[], Planner], fall_prob: float = 0.0, seed: in
              prompts: list[dict[str, Any]] | None = None) -> EvalReport:
     results = []
     for i, p in enumerate(prompts or load_prompts()):
+        if not p.get("expect"):
+            # A prompt with no expectations passes vacuously: `all` over an
+            # empty check list is True, so a malformed prompt set would
+            # report a completion the robot never earned.
+            raise ValueError(f"eval prompt {p.get('text')!r} has no expectations")
         overrides = dict(p.get("world", {}))
         world = World.tabletop(line_m=overrides.pop("line_m", 0.0))
         for k, v in overrides.items():

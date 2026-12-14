@@ -81,8 +81,19 @@ class ElizaBridgeBody(Body):
         self.frame = 0
         self.holding: str | None = None
         self.hello: dict[str, Any] = {}
-        self._connect()
-        self.durations = self._action_durations()
+        try:
+            self._connect()
+            self.durations = self._action_durations()
+        except BaseException:
+            # Construction failed after the socket opened: the caller never
+            # receives a body to close, so close it here instead of leaking
+            # the connection and its reader thread.
+            if hasattr(self, "ws"):
+                try:
+                    self.close()
+                except Exception:
+                    pass
+            raise
 
     def _connect(self) -> None:
         token = os.environ.get(TOKEN_ENV)

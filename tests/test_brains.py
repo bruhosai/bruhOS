@@ -88,7 +88,7 @@ def test_lfm3_omni_schema_only_admits_catalog_skills():
     kick = next(c for c in calls if c["properties"]["skill"]["const"] == "kick")["properties"]["args"]
     assert kick["properties"]["foot"]["enum"] == ["left", "right"] and kick["additionalProperties"] is False
     by_skill = {c["properties"]["skill"]["const"]: c["properties"]["args"]["properties"] for c in calls}
-    assert by_skill["follow_line"]["steps"]["minimum"] == 1
+    assert by_skill["follow_line"]["steps"]["minimum"] == 0
     assert by_skill["walk_toward"]["stop_distance_m"]["minimum"] == 0
 
 

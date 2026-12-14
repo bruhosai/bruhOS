@@ -22,7 +22,6 @@ class Arg:
     required: bool = False
     choices: tuple[Any, ...] | None = None
     default: Any = None
-    minimum: float | None = None
     doc: str = ""
     minimum: float | None = None   # inclusive lower bound for numeric args; None = unbounded
 

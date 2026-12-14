@@ -94,6 +94,17 @@ def test_eliza_token_never_sent_over_plain_ws(monkeypatch):
         ElizaBridgeBody({"body": {"url": "ws://203.0.113.9:9100"}})
 
 
+def test_eliza_cleartext_error_names_the_body_table(monkeypatch):
+    """allow_insecure for the bridge lives under [body], not [brain] as in the README brain
+    example; the refusal must say so, and a [brain] setting must not silently apply."""
+    from bruhos.body.eliza_bridge import TOKEN_ENV, ElizaBridgeBody
+
+    monkeypatch.setenv(TOKEN_ENV, "secret")
+    with pytest.raises(ValueError, match=r"allow_insecure = true under \[body\]"):
+        ElizaBridgeBody({"body": {"url": "ws://192.168.1.50:9100"},
+                         "brain": {"allow_insecure": True}})
+
+
 @pytest.fixture
 def dashboard(tmp_path):
     srv = ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, root=tmp_path))

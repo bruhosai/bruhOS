@@ -44,3 +44,10 @@ def test_shipped_configs_are_english(cfg):
         speech = tomllib.load(f)["speech"]
     SpeechConfig(**speech)
     assert speech["language"] == "en"
+
+
+def test_prompt_without_expectations_is_refused_not_passed():
+    # An empty expect list passes vacuously (no failed checks), so a
+    # malformed prompt set would report a completion never earned.
+    with pytest.raises(ValueError, match="no expectations"):
+        run_eval(RulesPlanner, prompts=[{"text": "wave hello", "expect": []}])

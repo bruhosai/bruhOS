@@ -12,6 +12,7 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any, Callable
 
+from bruhos._net import require_secure
 from bruhos.schemas import Episode
 
 from .hashing import canonical
@@ -43,7 +44,9 @@ class IpfsSink(Sink):
 
     name = "ipfs"
 
-    def __init__(self, api: str = "http://127.0.0.1:5001", timeout: float = 30.0):
+    def __init__(self, api: str = "http://127.0.0.1:5001", timeout: float = 30.0,
+                 allow_insecure: bool = False):
+        require_secure(api, "the episode trace", allow_insecure)
         self.api = api.rstrip("/")
         self.timeout = timeout
 

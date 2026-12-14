@@ -29,8 +29,10 @@ from .qwen_vl import QwenVLPlanner
 _JSON_TYPES = {"str": "string", "int": "integer", "float": "number", "bool": "boolean"}
 
 
-def _ask(objects: list[tuple[str, float]], instruction: str, holding: str | None = None) -> str:
-    seen = [{"name": n, "distance_m": d} for n, d in objects]
+def _ask(objects: list[tuple[str, float | None]], instruction: str, holding: str | None = None) -> str:
+    # A detector may not know a distance (Detection.distance_m is None then);
+    # omit the key instead of teaching the small model a null the examples never show.
+    seen = [{"name": n, **({"distance_m": d} if d is not None else {})} for n, d in objects]
     return f"Observation: {json.dumps({'objects': seen, 'holding': holding})}\nInstruction: {instruction}"
 
 

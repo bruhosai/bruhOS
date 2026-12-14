@@ -85,7 +85,9 @@ class ElizaBridgeBody(Body):
         self.durations = self._action_durations()
 
     def _connect(self) -> None:
-        token = os.environ.get(TOKEN_ENV)
+        # Env files / secret mounts often pad the value; a whitespace-only token is
+        # no credential at all, and a padded real token would fail bridge auth.
+        token = (os.environ.get(TOKEN_ENV) or "").strip()
         if token:
             require_secure(self.url, TOKEN_ENV, self.allow_insecure)
         from websockets.sync.client import connect

@@ -126,12 +126,29 @@ def test_fenced_json_parses():
     "do not stop",
     "please don't ever put the red block in the box",
     "never stand up",
+    "don't say hi",
+    "never say hello",
+    "don't really wave",
+    "do not quickly kick the ball",
+    "never again kick the ball",
 ])
 def test_rules_planner_never_executes_a_negated_command(instruction):
     # The offline planner is the default brain: reading "don't wave" as
     # "wave" does the opposite of what was asked, on hardware too.
     plan = make_planner("rules").plan(instruction, SimBody().observe(), [])
     assert plan == []
+
+
+@pytest.mark.parametrize("instruction,skills", [
+    ("say hi", ["wave"]),
+    ("really wave", ["wave"]),
+    ("quickly kick the ball", ["walk_toward", "kick"]),
+])
+def test_rules_planner_still_plans_positive_adverb_commands(instruction, skills):
+    # Adverbs alone are not negation: only a negator governing the verb
+    # (with any adverbs in between) suppresses the plan.
+    plan = make_planner("rules").plan(instruction, SimBody().observe(), [])
+    assert [c.skill for c in plan] == skills
 
 
 def test_rules_planner_still_plans_a_contrastive_not():

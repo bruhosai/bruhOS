@@ -33,13 +33,17 @@ def _c(skill: str, **args: Any) -> SkillCall:
 # Only a negation directly governing an action verb counts: a contrastive
 # "not" naming the object to skip ("the red block, not the blue one")
 # still plans. Apostrophes are already spaces in the normalized text,
-# so "don't" arrives as "don t".
+# so "don't" arrives as "don t". Adverbs may sit between the negator and
+# the verb ("don't really wave", "do not quickly kick") without lifting
+# the negation; "only" is excluded so "not only wave" stays positive.
 _NEGATED = re.compile(
     r"\b(?:do not|don t|does not|did not|never|not|no|cannot|can t|won t|"
-    r"should not|shouldn t|must not|mustn t)\s+(?:ever\s+|just\s+)?"
+    r"should not|shouldn t|must not|mustn t)\s+"
+    r"(?:ever\s+|just\s+|again\s+|please\s+|(?!only\b)\w+ly\s+)*"
     r"(?:stop|halt|freeze|stand|get|put|place|drop|bring|move|carry|throw|"
-    r"kick|follow|wave|greet|release|let|open|pick|grab|take|hold|walk|go|"
-    r"come|approach|look|face|turn|find|locate|search|detect|see|scan)\b")
+    r"kick|follow|wave|greet|say|hello|hi|release|let|open|pick|grab|take|"
+    r"hold|walk|go|come|approach|look|face|turn|find|locate|search|detect|"
+    r"see|scan|where)\b")
 
 
 class RulesPlanner(Planner):

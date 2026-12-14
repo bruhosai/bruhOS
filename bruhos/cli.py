@@ -48,6 +48,24 @@ def _body(name: str, cfg: dict[str, Any], fall_prob: float, seed: int):
     raise SystemExit(f"unknown body {name!r} (sim | tonypi | eliza)")
 
 
+def _trace_root(cfg: dict[str, Any], traces: str | None) -> str:
+    """The [trace] root, rejecting keys nothing reads.
+
+    The section is read with .get(), so a typo'd key (``roots = ...``,
+    ``sink = [...]``) used to be silently ignored and the trace went to the
+    default ``traces`` directory instead of the configured one. The shipped
+    configs declare ``root`` and ``sinks``; anything else can only be a typo.
+    """
+    trace = cfg.get("trace", {})
+    if not isinstance(trace, dict):
+        raise SystemExit("[trace] must be a table with root / sinks keys")
+    unknown = sorted(set(trace) - {"root", "sinks"})
+    if unknown:
+        raise SystemExit(f"unknown key(s) in [trace]: {unknown} (valid: root, sinks) — "
+                         "settings under a misspelled key would be silently ignored")
+    return traces or trace.get("root", "traces")
+
+
 def cmd_run(a: argparse.Namespace) -> int:
     from bruhos.runtime import Runtime
     from bruhos.speech import SpeechConfig
@@ -55,8 +73,9 @@ def cmd_run(a: argparse.Namespace) -> int:
 
     cfg = _load_config(a.config)
     SpeechConfig(**cfg.get("speech", {}))
+    root = _trace_root(cfg, a.traces)   # reject a typo'd [trace] before the body opens
     body = _body(a.body, cfg, a.fall_prob, a.seed)
-    sinks = SinkDispatcher([LocalSink(a.traces or cfg.get("trace", {}).get("root", "traces"))])
+    sinks = SinkDispatcher([LocalSink(root)])
     rt = Runtime(body, _brain(a.brain, cfg), sinks)
     try:
         ep = rt.run(a.instruction)

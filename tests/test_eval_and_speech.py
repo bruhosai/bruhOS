@@ -3,8 +3,13 @@ from pathlib import Path
 
 import pytest
 
+import dataclasses
+
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.eval import load_prompts, run_eval
+from bruhos.eval.runner import check
+from bruhos.schemas import Episode
+from bruhos.sim.kinematic import World, WorldObject
 from bruhos.speech import SpeechConfig
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,3 +49,28 @@ def test_shipped_configs_are_english(cfg):
         speech = tomllib.load(f)["speech"]
     SpeechConfig(**speech)
     assert speech["language"] == "en"
+
+
+def _failed_episode():
+    return Episode(
+        episode_id="e1",
+        instruction="Wave hello.",
+        brain="rules",
+        body="sim",
+        started_at=0.0,
+        success=False,
+        end_reason="grab failed: nothing in reach",
+    )
+
+
+def test_event_and_holding_require_episode_success():
+    world = World(
+        events=["wave"],
+        holding=WorldObject("block", "red", 0.0, 0.0),
+    )
+    failed = _failed_episode()
+    assert check("event:wave", failed, world) is False
+    assert check("holding:red_block", failed, world) is False
+    passed = dataclasses.replace(failed, success=True, end_reason="done")
+    assert check("event:wave", passed, world) is True
+    assert check("holding:red_block", passed, world) is True

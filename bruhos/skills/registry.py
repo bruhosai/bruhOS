@@ -24,6 +24,7 @@ class Arg:
     default: Any = None
     doc: str = ""
     minimum: float | None = None   # inclusive lower bound for numeric args; None = unbounded
+    maximum: float | None = None   # inclusive upper bound for numeric args; None = unbounded
 
 
 @dataclass(frozen=True)
@@ -41,6 +42,8 @@ class SkillSpec:
                 k: {"type": a.type.__name__, "required": a.required,
                     **({"choices": list(a.choices)} if a.choices else {}),
                     **({"default": a.default} if a.default is not None else {}),
+                    **({"minimum": a.minimum} if a.minimum is not None else {}),
+                    **({"maximum": a.maximum} if a.maximum is not None else {}),
                     **({"doc": a.doc} if a.doc else {})}
                 for k, a in self.args.items()
             },
@@ -93,6 +96,8 @@ def validate(call: SkillCall) -> SkillCall:
             raise SkillError(f"{call.skill}.{k}: must be a finite number, got {v!r}")
         if a.minimum is not None and v < a.minimum:
             raise SkillError(f"{call.skill}.{k}: must be >= {a.minimum}, got {v!r}")
+        if a.maximum is not None and v > a.maximum:
+            raise SkillError(f"{call.skill}.{k}: must be <= {a.maximum}, got {v!r}")
         if a.choices and v not in a.choices:
             raise SkillError(f"{call.skill}.{k}: {v!r} not in {list(a.choices)}")
         out[k] = v

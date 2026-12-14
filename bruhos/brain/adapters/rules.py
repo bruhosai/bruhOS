@@ -63,11 +63,14 @@ class RulesPlanner(Planner):
             return [_c("release")]
 
         obj = _target(s)
-        if has("pick up", "grab", "take", "get", "hold") and obj:
+        # "take a look/peek at X" is a look instruction: the idiom must not
+        # trip the pick-up branch via the verb "take".
+        if has("pick up", "grab", "take", "get", "hold") and obj \
+                and not has("take a look", "take a peek"):
             return [_c("walk_toward", target=obj), _c("grab")]
         if has("walk", "go", "come", "approach", "move") and obj:
             return [_c("walk_toward", target=obj)]
-        if has("look", "face", "turn") and obj:
+        if has("look", "peek", "face", "turn") and obj:
             return [_c("look_at", target=obj)]
         if has("find", "where", "locate", "search", "detect", "see") and obj:
             return [_c("detect", target=obj)]

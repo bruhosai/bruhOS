@@ -1,13 +1,15 @@
 """The default brain transport never follows redirects, so the API key cannot leave its origin (issue #4)."""
 
+import gzip
 import json
 import threading
+import zlib
 import urllib.error
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from bruhos.brain.adapters.openai import OpenAICompatPlanner, http_post
+from bruhos.brain.adapters.openai import MAX_RESPONSE_BYTES, OpenAICompatPlanner, http_post
 from bruhos.sim.kinematic import SimBody
 
 TOKEN = "Bearer test-only-not-a-real-key"
@@ -113,3 +115,56 @@ def test_planner_with_default_transport_does_not_leak(servers):
     with pytest.raises(urllib.error.HTTPError):
         planner.plan("Wave.", SimBody().observe(), [])
     assert other.requests == []
+
+
+def _encoded_server(encoding, body):
+    seen = {}
+
+    class H(BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            seen["accept-encoding"] = self.headers.get("Accept-Encoding")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            if encoding:
+                self.send_header("Content-Encoding", encoding)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, args=(0.02,), daemon=True).start()
+    return srv, seen
+
+
+@pytest.mark.parametrize("encoding,encode", [("gzip", gzip.compress), ("deflate", zlib.compress)])
+def test_compressed_brain_response_is_decoded(encoding, encode):
+    payload = json.dumps({"choices": [{"message": {"content": '{"plan": []}'}}]}).encode()
+    srv, seen = _encoded_server(encoding, encode(payload))
+    try:
+        raw = http_post(f"http://127.0.0.1:{srv.server_port}/v1/chat/completions", {}, b"{}", 5)
+    finally:
+        srv.shutdown()
+    assert json.loads(raw)["choices"][0]["message"]["content"] == '{"plan": []}'
+    assert "gzip" in seen["accept-encoding"]
+
+
+def test_oversized_decompressed_response_is_refused():
+    srv, _ = _encoded_server("gzip", gzip.compress(b"x" * (MAX_RESPONSE_BYTES + 1)))
+    try:
+        with pytest.raises(ValueError, match="larger than"):
+            http_post(f"http://127.0.0.1:{srv.server_port}/v1/chat/completions", {}, b"{}", 5)
+    finally:
+        srv.shutdown()
+
+
+def test_unknown_content_encoding_is_refused():
+    srv, _ = _encoded_server("br", b"not-brotli")
+    try:
+        with pytest.raises(ValueError, match="unsupported Content-Encoding"):
+            http_post(f"http://127.0.0.1:{srv.server_port}/v1/chat/completions", {}, b"{}", 5)
+    finally:
+        srv.shutdown()

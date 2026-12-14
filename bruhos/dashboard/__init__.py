@@ -22,6 +22,8 @@ SUMMARY_FIELDS = (
 )
 TRACE_ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError)
 
+__all__ = ["Handler", "serve", "status_data"]
+
 
 def status_data(root):
     candidates, episodes = [], []

@@ -7,6 +7,7 @@ finishes counts as completed *and* as a recovery.
 from __future__ import annotations
 
 import tomllib
+from copy import deepcopy
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
@@ -95,7 +96,10 @@ def run_eval(make_brain: Callable[[], Planner], fall_prob: float = 0.0, seed: in
              prompts: list[dict[str, Any]] | None = None) -> EvalReport:
     results = []
     for i, p in enumerate(prompts or load_prompts()):
-        overrides = dict(p.get("world", {}))
+        # Deep-copy: the sim mutates the objects/events it is handed (in_box,
+        # positions, the event log), and a caller reusing one prompt list to
+        # compare brains must get the same scene on every run.
+        overrides = deepcopy(p.get("world", {}))
         world = World.tabletop(line_m=overrides.pop("line_m", 0.0))
         for k, v in overrides.items():
             setattr(world, k, v)

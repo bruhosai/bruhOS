@@ -75,7 +75,9 @@ class ChainSink(Sink):
     def anchor_payload(ep: Episode) -> dict[str, Any]:
         return {
             "episode_id": ep.episode_id,
-            "trace_root": "0x" + ep.trace_root,
+            # A trace_root read back from an anchored/loaded record may already
+            # carry the 0x prefix; never emit a doubled "0x0x..." root.
+            "trace_root": "0x" + (ep.trace_root[2:] if ep.trace_root[:2].lower() == "0x" else ep.trace_root),
             "skillpack_hash": ep.skillpack_hash,
             "brain_version": ep.brain_version,
             "success": ep.success,

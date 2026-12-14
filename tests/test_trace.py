@@ -77,3 +77,12 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_lerobot_frames_do_not_alias_the_sealed_step_call():
+    ep = _episode()
+    frames = to_lerobot_frames(ep)
+    frames[0]["bruhos.call"]["skill"] = "wave"
+    frames[0]["bruhos.call"]["args"]["target"] = "blue_block"
+    assert ep.steps[0].call == {"skill": "detect", "args": {"target": "red"}}
+    assert verify_episode(ep)

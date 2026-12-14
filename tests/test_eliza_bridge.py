@@ -7,6 +7,7 @@ import pytest
 pytest.importorskip("websockets")
 from websockets.sync.server import serve  # noqa: E402
 
+import bruhos.body.eliza_bridge as eliza_bridge  # noqa: E402
 from bruhos.body.eliza_bridge import ElizaBridgeBody, to_detection  # noqa: E402
 from bruhos.brain import make_planner  # noqa: E402
 from bruhos.runtime import Runtime  # noqa: E402
@@ -143,3 +144,36 @@ def test_runtime_runs_on_bridge(bridge):
     assert ep.success
     assert ("action.play", {"name": "wave"}) in bridge.commands
     body.close()
+
+
+def test_walk_heartbeat_gap_excludes_bridge_round_trip(monkeypatch):
+    """Heartbeat beats are anchored to send time, not response time.
+
+    With heartbeat_s=0.25 and a 0.8 s bridge round-trip, sleeping a full
+    heartbeat after each response leaves 1.05 s gaps between walk.set sends,
+    past the bridge's 1 s deadman. Fixed-rate scheduling bounds the gap by
+    max(heartbeat_s, round-trip) instead.
+    """
+    clock = [0.0]
+    sends = []
+    body = object.__new__(ElizaBridgeBody)
+    body.walk = {"speed": 2, "height": 0.036, "forward_x": 0.02, "turn_yaw": 5.0,
+                 "forward_s": 3.0, "turn_s": 1.0, "heartbeat_s": 0.25}
+    body._halted = threading.Event()
+    body._deadman = threading.Event()
+    body._closed = threading.Event()
+
+    def fake_send(command, payload, preempt=False):
+        sends.append((clock[0], command))
+        clock[0] += 0.8  # bridge response latency
+        return {"ok": True}
+
+    body._send = fake_send
+    monkeypatch.setattr(eliza_bridge.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(eliza_bridge.time, "sleep",
+                        lambda s: clock.__setitem__(0, clock[0] + s))
+    assert body._walk("forward")
+    beats = [t for t, c in sends if c == "walk.set"]
+    gaps = [round(y - x, 2) for x, y in zip(beats[1:], beats[2:])]
+    assert gaps and max(gaps) <= 0.8
+    assert sends[-1][1] == "walk.command"

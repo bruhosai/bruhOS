@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import signal
 import sys
 import tomllib
 from typing import Any
@@ -48,6 +49,10 @@ def _body(name: str, cfg: dict[str, Any], fall_prob: float, seed: int):
     raise SystemExit(f"unknown body {name!r} (sim | tonypi | eliza)")
 
 
+class _Terminated(Exception):
+    """SIGTERM landed during a run; the handler already halted the body."""
+
+
 def cmd_run(a: argparse.Namespace) -> int:
     from bruhos.runtime import Runtime
     from bruhos.speech import SpeechConfig
@@ -58,14 +63,38 @@ def cmd_run(a: argparse.Namespace) -> int:
     body = _body(a.body, cfg, a.fall_prob, a.seed)
     sinks = SinkDispatcher([LocalSink(a.traces or cfg.get("trace", {}).get("root", "traces"))])
     rt = Runtime(body, _brain(a.brain, cfg), sinks)
+
+    def _on_sigterm(signum, frame):
+        # A service stop (systemd/docker) sends SIGTERM, not Ctrl-C: halt the
+        # body now instead of dying mid-motion with the trace unflushed.
+        try:
+            rt.stop()
+        except Exception:
+            pass
+        raise _Terminated
+
     try:
-        ep = rt.run(a.instruction)
-    except KeyboardInterrupt:
-        rt.stop()
-        return 130
+        previous = signal.signal(signal.SIGTERM, _on_sigterm)
+    except ValueError:  # not the main thread: no handler to install
+        previous = None
+    try:
+        try:
+            ep = rt.run(a.instruction)
+        except KeyboardInterrupt:
+            rt.stop()
+            return 130
+        except _Terminated:
+            return 143
+        finally:
+            try:
+                sinks.flush(5)
+            finally:
+                body.close()
+    except _Terminated:  # SIGTERM landed during flush/close
+        return 143
     finally:
-        sinks.flush(5)
-        body.close()
+        if previous is not None:
+            signal.signal(signal.SIGTERM, previous)
     for s in ep.steps:
         o = s.outcome
         args = ", ".join(f"{k}={v}" for k, v in s.call["args"].items())

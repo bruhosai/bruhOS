@@ -86,6 +86,15 @@ def test_insecure_opt_in():
     OpenAICompatPlanner(base_url="http://192.168.1.50:8000/v1", api_key="sk-real", allow_insecure=True)
 
 
+@pytest.mark.parametrize("url", ["http://127.0.0.1:9100", "https://127.0.0.1:9100",
+                                 "ftp://127.0.0.1:9100", "ws://", "127.0.0.1:9100"])
+def test_eliza_bridge_url_must_be_websocket(url):
+    from bruhos.body.eliza_bridge import ElizaBridgeBody
+
+    with pytest.raises(ValueError, match="ws:// or wss://"):
+        ElizaBridgeBody({"body": {"url": url}})
+
+
 def test_eliza_token_never_sent_over_plain_ws(monkeypatch):
     from bruhos.body.eliza_bridge import TOKEN_ENV, ElizaBridgeBody
 

@@ -62,6 +62,15 @@ class RulesPlanner(Planner):
         if has("drop", "release", "let go", "open your hand"):
             return [_c("release")]
 
+        # Separable phrasal verb: "Pick the red block up." names the object between
+        # "pick" and "up", so the contiguous "pick up" check below never matches.
+        separable = re.search(r"\bpick\s+(.+?)\s+up\b", s)
+        if separable:
+            inner = _target(separable.group(1))
+            if inner and inner not in ("line", "box", "ball") \
+                    and not inner.endswith(("_box", "_ball")):
+                return [_c("walk_toward", target=inner), _c("grab")]
+
         obj = _target(s)
         if has("pick up", "grab", "take", "get", "hold") and obj:
             return [_c("walk_toward", target=obj), _c("grab")]

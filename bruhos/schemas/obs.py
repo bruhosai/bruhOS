@@ -62,10 +62,45 @@ class Observation:
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "Observation":
+        """Rebuild an observation, failing with ValueError on malformed input.
+
+        Nested records used to leak TypeError (unknown keys, a dict where the
+        object list belongs, a non-dict imu/line) or KeyError (missing
+        t/frame/label), so callers catching ValueError for bad trace data
+        still crashed on exactly the malformed records this guards against.
+        """
+        if not isinstance(d, dict):
+            raise ValueError(f"observation must be an object: {d!r}")
+        if "t" not in d or "frame" not in d:
+            raise ValueError(f"observation needs t and frame: {d!r}")
+
+        def nested(value: Any, allowed: set[str], what: str) -> dict[str, Any]:
+            if not isinstance(value, dict):
+                raise ValueError(f"observation {what} must be an object: {value!r}")
+            unknown = set(value) - allowed
+            if unknown:
+                raise ValueError(f"observation {what} has unknown fields {sorted(unknown)}")
+            return value
+
+        raw_objects = d.get("objects", [])
+        if not isinstance(raw_objects, list):
+            raise ValueError(f"observation objects must be a list: {raw_objects!r}")
+        objects = []
+        for raw in raw_objects:
+            fields = nested(
+                raw,
+                {"label", "color", "bearing_deg", "distance_m", "confidence", "name"},
+                "object",
+            )
+            if "label" not in fields:
+                raise ValueError(f"observation object needs a label: {raw!r}")
+            objects.append(
+                Detection(**{k: v for k, v in fields.items() if k != "name"})
+            )
         return cls(
             t=d["t"], frame=d["frame"],
-            objects=[Detection(**{k: v for k, v in o.items() if k != "name"}) for o in d.get("objects", [])],
-            imu=Imu(**d.get("imu", {})),
-            line=LineReading(**d.get("line", {})),
+            objects=objects,
+            imu=Imu(**nested(d.get("imu", {}), {"roll_deg", "pitch_deg", "fallen", "fell_forward"}, "imu")),
+            line=LineReading(**nested(d.get("line", {}), {"visible", "offset"}, "line")),
             holding=d.get("holding"),
         )

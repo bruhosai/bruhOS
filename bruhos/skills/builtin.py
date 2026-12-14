@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 from bruhos.schemas import Observation, Outcome, Status
 
 from .registry import Arg, SkillContext, SkillSpec, skill
@@ -30,7 +32,12 @@ def _refused(ctx: SkillContext, primitive: str) -> Outcome:
 def _scan(ctx: SkillContext, target: str) -> tuple[Outcome | None, Observation]:
     """Turn in place until ``target`` is in view. One full revolution at most."""
     obs = ctx.body.observe()
-    turns = int(360 / ctx.body.turn_step_deg)
+    step = ctx.body.turn_step_deg
+    if not math.isfinite(step) or step <= 0:
+        return Outcome(Status.FAILED, f"invalid turn_step_deg: {step!r}"), obs
+    # ceil, not int: a calibrated step that does not divide 360 (e.g. 100) must
+    # still cover the final partial sector instead of ending the "full" scan early.
+    turns = math.ceil(360 / step)
     for _ in range(turns):
         if (f := _fallen(obs)):
             return f, obs

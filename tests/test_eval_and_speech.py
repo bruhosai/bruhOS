@@ -1,11 +1,12 @@
 import tomllib
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.eval import load_prompts, run_eval
-from bruhos.speech import SpeechConfig
+from bruhos.speech import SpeechConfig, WhisperASR
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -44,3 +45,12 @@ def test_shipped_configs_are_english(cfg):
         speech = tomllib.load(f)["speech"]
     SpeechConfig(**speech)
     assert speech["language"] == "en"
+
+
+def test_whisper_transcript_skips_empty_segments():
+    asr = WhisperASR.__new__(WhisperASR)
+    asr.cfg = SpeechConfig()
+    segments = [SimpleNamespace(text=" Put "), SimpleNamespace(text="  "),
+                SimpleNamespace(text="the red block ")]
+    asr.model = SimpleNamespace(transcribe=lambda *a, **kw: (segments, None))
+    assert asr.transcribe("cmd.wav") == "Put the red block"

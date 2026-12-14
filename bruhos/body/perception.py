@@ -27,6 +27,20 @@ class CameraModel:
     height: int = 480
     hfov_deg: float = 62.0
 
+    def __post_init__(self) -> None:
+        # Pinhole intrinsics from config: outside these ranges focal_px is
+        # zero/negative, which flips bearing sign and makes distance <= 0
+        # (walk_toward then reports "reached" without moving). Fail at
+        # startup instead of steering by inverted geometry.
+        for name, value in (("width", self.width), ("height", self.height)):
+            if isinstance(value, bool) or not isinstance(value, (int, float)) \
+                    or not math.isfinite(value) or value <= 0:
+                raise ValueError(f"camera {name} must be a positive number, got {value!r}")
+        if isinstance(self.hfov_deg, bool) or not isinstance(self.hfov_deg, (int, float)) \
+                or not math.isfinite(self.hfov_deg) or not 0 < self.hfov_deg < 180:
+            raise ValueError(
+                f"camera hfov_deg must be between 0 and 180 (exclusive), got {self.hfov_deg!r}")
+
     @property
     def focal_px(self) -> float:
         return (self.width / 2) / math.tan(math.radians(self.hfov_deg / 2))

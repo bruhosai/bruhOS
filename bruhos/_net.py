@@ -11,9 +11,13 @@ def is_loopback(host: str | None) -> bool:
     if host == "localhost":
         return True
     try:
-        return ipaddress.ip_address(host).is_loopback
+        ip = ipaddress.ip_address(host)
     except ValueError:
         return False
+    # The unspecified address (0.0.0.0 / ::) as a destination routes to this
+    # machine, like loopback: a local server URL spelled that way must not be
+    # treated as a foreign host.
+    return ip.is_loopback or ip.is_unspecified
 
 
 def require_secure(url: str, what: str, allow_insecure: bool = False) -> None:

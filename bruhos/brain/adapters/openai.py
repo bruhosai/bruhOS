@@ -40,6 +40,10 @@ _opener = urllib.request.build_opener(_NoRedirect)
 
 MAX_RESPONSE_BYTES = 4 << 20
 PLACEHOLDER_KEYS = ("", "EMPTY")
+# finish_reason values that mean the content is not a complete answer: it was cut off
+# (length / max_tokens), filtered, or the model answered with tool calls instead of text.
+# A plan-shaped fragment of such a reply must not be executed as if it were the whole plan.
+INCOMPLETE_FINISH_REASONS = {"length", "max_tokens", "content_filter", "tool_calls", "function_call"}
 
 
 def http_post(url: str, headers: dict[str, str], body: bytes, timeout: float) -> bytes:
@@ -91,8 +95,15 @@ class OpenAICompatPlanner(Planner):
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
         raw = self.transport(f"{self.base_url}/chat/completions", headers, json.dumps(payload).encode(), self.timeout)
-        content = json.loads(raw)["choices"][0]["message"]["content"]
-        return parse_plan(content)
+        choice = json.loads(raw)["choices"][0]
+        message = choice.get("message") or {}
+        if message.get("refusal"):
+            raise ValueError("brain refused the instruction instead of returning a plan")
+        finish_reason = choice.get("finish_reason")
+        if finish_reason in INCOMPLETE_FINISH_REASONS:
+            raise ValueError(f"brain reply is incomplete (finish_reason={finish_reason!r}); "
+                             "refusing to execute a partial plan")
+        return parse_plan(message["content"])
 
     def plan(self, instruction: str, obs: Observation, catalog: list[dict[str, Any]]) -> list[SkillCall]:
         return self._complete(self.messages(instruction, obs, catalog), catalog)

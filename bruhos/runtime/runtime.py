@@ -120,6 +120,9 @@ class Runtime:
                 ep.success = call.skill == "stop" and plan[-1].skill == "stop"
                 return
             if outcome.status is Status.FAILED:
+                if self._stop.is_set():
+                    ep.end_reason = "stopped"
+                    return
                 if replans >= self.cfg.max_replans:
                     ep.end_reason = f"{call.skill} failed: {outcome.detail}"
                     return

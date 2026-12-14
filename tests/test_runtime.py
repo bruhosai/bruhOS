@@ -93,3 +93,33 @@ def test_failed_sink_does_not_crash():
 def test_out_of_scope_instruction_has_no_plan():
     ep = Runtime(SimBody(), RulesPlanner()).run("Do a backflip.")
     assert not ep.success and ep.end_reason == "no plan for instruction"
+
+
+def test_failed_skill_after_stop_does_not_replan():
+    """Stop preempts everything: a skill that fails after stop() must not wait on the brain."""
+    class CountingPlanner(FixedPlanner):
+        def __init__(self, plan):
+            super().__init__(plan)
+            self.replans = 0
+
+        def replan(self, instruction, obs, catalog, history):
+            self.replans += 1
+            return [SkillCall("stop")]
+
+    class StopOnActBody(SimBody):
+        on_act = None
+
+        def act(self, primitive):
+            if self.on_act:
+                callback, self.on_act = self.on_act, None
+                callback()
+            return super().act(primitive)
+
+    body = StopOnActBody()
+    planner = CountingPlanner([SkillCall("grab")])  # fails: body halted by the stop
+    rt = Runtime(body, planner)
+    body.on_act = rt.stop
+    ep = rt.run("Grab it.")
+    assert planner.replans == 0
+    assert not ep.success and ep.end_reason == "stopped"
+    assert [s.call["skill"] for s in ep.steps] == ["grab"]

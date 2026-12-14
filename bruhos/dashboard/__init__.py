@@ -5,7 +5,7 @@ import json
 import mimetypes
 import math
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from bruhos import __version__
 from bruhos._net import is_loopback
@@ -65,7 +65,7 @@ class Handler(BaseHTTPRequestHandler):
         if not is_loopback(urlsplit('//' + (self.headers.get('Host') or '')).hostname):
             self.send_error(421)
             return
-        path = urlsplit(self.path).path
+        path = unquote(urlsplit(self.path).path)
         if path == '/status':
             data, kind = json.dumps(status_data(self.root)).encode(), 'application/json'
         else:

@@ -159,8 +159,13 @@ def main(argv: list[str] | None = None) -> int:
     dashboard.add_argument("--port", type=int, default=8765)
     dashboard.set_defaults(fn=cmd_dashboard)
 
-    a = p.parse_args(argv)
-    return a.fn(a)
+    try:
+        a = p.parse_args(argv)
+        return a.fn(a)
+    except KeyboardInterrupt:
+        # cmd_run already maps Ctrl-C during a run to 130; do the same for
+        # every other subcommand instead of dumping a traceback.
+        return 130
 
 
 if __name__ == "__main__":

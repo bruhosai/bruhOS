@@ -1,3 +1,8 @@
+import copy
+import math
+
+import pytest
+
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.runtime import Runtime
 from bruhos.sim.kinematic import SimBody
@@ -77,3 +82,27 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+@pytest.mark.parametrize("mutate", [
+    lambda obs: obs["imu"].update(fallen="false"),
+    lambda obs: obs["line"].update(visible="false"),
+    lambda obs: obs.update(holding=""),
+    lambda obs: obs.update(objects="red_block"),
+    lambda obs: obs["imu"].update(roll_deg="1.5"),
+    lambda obs: obs["imu"].update(roll_deg=True),
+    lambda obs: obs["imu"].update(roll_deg=math.nan),
+    lambda obs: obs["line"].update(offset=math.inf),
+    lambda obs: obs.update(imu=None),
+    lambda obs: obs.update(line=[]),
+])
+def test_lerobot_export_rejects_wrong_typed_observation_state(mutate):
+    # A trace read back from disk is untrusted: wrong-typed fields must not
+    # be silently encoded ("false" -> fallen=1.0, a string of objects ->
+    # its character count, NaN -> a non-finite float32 state feature).
+    ep = _episode()
+    obs = copy.deepcopy(ep.steps[0].obs_before)
+    mutate(obs)
+    ep.steps[0].obs_before = obs
+    with pytest.raises(ValueError, match="observation state"):
+        to_lerobot_frames(ep)

@@ -83,6 +83,16 @@ class LineDetector:
     threshold: int = 70
     band: float = 0.25
 
+    def __post_init__(self) -> None:
+        # read() thresholds grayscale with THRESH_BINARY_INV: a pixel counts as
+        # tape when it is at or below `threshold`. At 255 (or above) every pixel
+        # qualifies, so any floor reads as a centred line; below 0 none does
+        # and real tape is invisible. Reject both instead of driving on either.
+        if isinstance(self.threshold, bool) or not isinstance(self.threshold, int) \
+                or not 0 <= self.threshold < 255:
+            raise ValueError(
+                f"line threshold must be an int in [0, 255), got {self.threshold!r}")
+
     def read(self, frame) -> LineReading:
         import cv2
 

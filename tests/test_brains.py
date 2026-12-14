@@ -103,6 +103,35 @@ def test_groot_joint_chunk_is_integration_error():
         parse_plan({"actions": chunk})
 
 
+def test_groot_reasoner_receives_catalog():
+    seen = {}
+
+    def reasoner(frame, text, obs, catalog):
+        seen["catalog"] = catalog
+        return [spec["skill"] for spec in catalog]
+
+    catalog = [{"skill": "wave", "args": {}}]
+    plan = GR00TS2Planner(reasoner=reasoner).plan("Wave.", SimBody().observe(), catalog)
+    assert seen["catalog"] is catalog
+    assert [c.skill for c in plan] == ["wave"]
+
+
+def test_groot_reasoner_keyword_catalog_and_legacy_three_args():
+    seen = {}
+
+    def keyword_reasoner(frame, text, obs, *, catalog):
+        seen["catalog"] = catalog
+        return ["wave"]
+
+    catalog = [{"skill": "wave", "args": {}}]
+    GR00TS2Planner(reasoner=keyword_reasoner).plan("Wave.", SimBody().observe(), catalog)
+    assert seen["catalog"] is catalog
+    # Reasoners written against the original three-argument contract keep working.
+    plan = GR00TS2Planner(reasoner=lambda frame, text, obs: ["wave"]).plan(
+        "Wave.", SimBody().observe(), catalog)
+    assert [c.skill for c in plan] == ["wave"]
+
+
 def test_groot_stub_without_reasoner():
     with pytest.raises(NotImplementedError):
         GR00TS2Planner().plan("Wave.", SimBody().observe(), [])

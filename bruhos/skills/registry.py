@@ -6,6 +6,7 @@ import hashlib
 import json
 import math
 from dataclasses import dataclass, field
+from types import MappingProxyType
 from typing import Any, Callable
 
 from bruhos.body.base import Body
@@ -32,6 +33,13 @@ class SkillSpec:
     doc: str
     args: dict[str, Arg] = field(default_factory=dict)
     positional: str | None = None       # arg name used by shorthand like walk_toward(red_block)
+
+    def __post_init__(self) -> None:
+        # frozen=True only blocks attribute assignment; the args dict is
+        # stored by reference, so mutating the caller's dict (or spec.args
+        # itself) would silently rewrite the whitelist validate() enforces
+        # and the catalog/hash derived from it. Own an immutable copy.
+        object.__setattr__(self, "args", MappingProxyType(dict(self.args)))
 
     def describe(self) -> dict[str, Any]:
         return {

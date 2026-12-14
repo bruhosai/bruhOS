@@ -34,6 +34,7 @@ class Runtime:
         self.sinks = sinks
         self.cfg = config or RuntimeConfig()
         self._stop = threading.Event()
+        self._run_lock = threading.Lock()
         self.ctx = SkillContext(body, should_stop=self._stop.is_set, max_steps=self.cfg.max_skill_steps)
 
     # ---- control ----
@@ -49,19 +50,28 @@ class Runtime:
 
     # ---- episode ----
     def run(self, instruction: str) -> Episode:
-        ep = Episode(
-            episode_id=time.strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:6],
-            instruction=instruction, brain=self.brain.name, body=self.body.name,
-            started_at=time.time(), skillpack_hash=catalog_hash(), brain_version=self.brain.version,
-        )
+        # One body, one episode at a time: a second run() while an episode is
+        # in flight would interleave two plans' skills on the same body (and
+        # share the stop latch / skill context). Refuse it instead; stop()
+        # remains the way to preempt the running episode from another thread.
+        if not self._run_lock.acquire(blocking=False):
+            raise RuntimeError("runtime is already running an episode; call stop() to preempt it")
         try:
-            self._run(ep)
+            ep = Episode(
+                episode_id=time.strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:6],
+                instruction=instruction, brain=self.brain.name, body=self.body.name,
+                started_at=time.time(), skillpack_hash=catalog_hash(), brain_version=self.brain.version,
+            )
+            try:
+                self._run(ep)
+            finally:
+                ep.ended_at = time.time()
+                seal(ep)
+                if self.sinks:
+                    self.sinks.submit(ep)
+            return ep
         finally:
-            ep.ended_at = time.time()
-            seal(ep)
-            if self.sinks:
-                self.sinks.submit(ep)
-        return ep
+            self._run_lock.release()
 
     def _record(self, ep: Episode, kind: str, call: SkillCall, outcome: Outcome,
                 before: Observation, after: Observation | None) -> None:

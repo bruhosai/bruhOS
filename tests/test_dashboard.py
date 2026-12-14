@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import Handler, _servers, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,25 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_console_listens_on_ipv6_loopback_too(tmp_path):
+    servers = _servers(tmp_path, 0)
+    if len(servers) < 2:
+        servers[0].server_close()
+        pytest.skip('no IPv6 loopback on this machine')
+    workers = [threading.Thread(target=s.serve_forever, daemon=True) for s in servers]
+    for worker in workers:
+        worker.start()
+    port = servers[0].server_port
+    try:
+        assert servers[1].server_port == port
+        for url in (f'http://127.0.0.1:{port}/status', f'http://[::1]:{port}/status'):
+            with urlopen(url, timeout=5) as response:
+                assert response.status == 200
+                assert json.load(response)['episodes'] == []
+    finally:
+        for server in servers:
+            server.shutdown(); server.server_close()
+        for worker in workers:
+            worker.join(2)

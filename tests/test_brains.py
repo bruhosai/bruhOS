@@ -117,3 +117,7 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+def test_fenced_json_uppercase_tag_parses():
+    assert len(parse_plan("```JSON\n" + json.dumps(PLAN_JSON) + "\n```")) == 5

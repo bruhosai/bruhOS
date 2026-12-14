@@ -86,10 +86,10 @@ for (const button of document.querySelectorAll("[data-filter]")) {
 }
 async function update() {
   try {
-    const response = await fetch("/status", {
-      cache: "no-store",
-      signal: AbortSignal.timeout(5000),
-    });
+    const options = { cache: "no-store" };
+    if (typeof AbortSignal !== "undefined" && AbortSignal.timeout)
+      options.signal = AbortSignal.timeout(5000);
+    const response = await fetch("/status", options);
     if (!response.ok) throw new Error("Status unavailable");
     const data = await response.json();
     $("connection").classList.remove("offline");

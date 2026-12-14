@@ -108,6 +108,31 @@ def test_groot_stub_without_reasoner():
         GR00TS2Planner().plan("Wave.", SimBody().observe(), [])
 
 
+def test_groot_frame_provider_failure_degrades_to_no_frame():
+    seen = []
+
+    def reasoner(frame, text, obs):
+        seen.append(frame)
+        return ["wave"]
+
+    def broken_camera():
+        raise RuntimeError("camera glitch")
+
+    planner = GR00TS2Planner(reasoner=reasoner, frame_provider=broken_camera)
+    assert [c.skill for c in planner.plan("Wave.", SimBody().observe(), [])] == ["wave"]
+    assert seen == [None]
+
+
+def test_groot_non_bytes_frame_degrades_to_no_frame():
+    seen = []
+    planner = GR00TS2Planner(
+        reasoner=lambda frame, text, obs: seen.append(frame) or ["wave"],
+        frame_provider=lambda: "not-a-frame",
+    )
+    assert [c.skill for c in planner.plan("Wave.", SimBody().observe(), [])] == ["wave"]
+    assert seen == [None]
+
+
 def test_joint_chunk_rejected_by_runtime_not_executed():
     body = SimBody()
     ep = Runtime(body, GR00TS2Planner(reasoner=lambda *a: [[0.1] * 16])).run("Wave.")

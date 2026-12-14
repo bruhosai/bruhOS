@@ -37,5 +37,13 @@ class Body(ABC):
     def halt(self) -> None:
         """Stop motion immediately. Must be safe to call from any thread."""
 
+    def resume(self) -> None:
+        """Clear a previous halt() so act() can run again.
+
+        The default is a no-op for bodies whose halt does not latch. A body
+        whose halt() latches (all in-tree bodies do) must override this, or
+        Runtime.reset_stop() cannot make it move again.
+        """
+
     def close(self) -> None:
         pass

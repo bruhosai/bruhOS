@@ -94,6 +94,55 @@ def test_eliza_token_never_sent_over_plain_ws(monkeypatch):
         ElizaBridgeBody({"body": {"url": "ws://203.0.113.9:9100"}})
 
 
+def test_eliza_bridge_token_whitespace_is_not_a_credential(monkeypatch):
+    # A whitespace-only token (e.g. a blanked-out .env entry) must behave like an
+    # unset token: no cleartext refusal and no Authorization header. A padded
+    # real token is sent trimmed, not verbatim.
+    import sys
+    import types
+
+    from bruhos.body.eliza_bridge import TOKEN_ENV, ElizaBridgeBody
+
+    captured = {}
+
+    class FakeWS:
+        def __enter__(self):
+            return self
+
+        def __iter__(self):
+            return iter(())
+
+        def send(self, msg):
+            pass
+
+        def close(self):
+            pass
+
+    def fake_connect(url, additional_headers=None, open_timeout=None):
+        captured["headers"] = additional_headers
+        return FakeWS()
+
+    client = types.ModuleType("websockets.sync.client")
+    client.connect = fake_connect
+    sync = types.ModuleType("websockets.sync")
+    sync.client = client
+    root = types.ModuleType("websockets")
+    root.sync = sync
+    monkeypatch.setitem(sys.modules, "websockets", root)
+    monkeypatch.setitem(sys.modules, "websockets.sync", sync)
+    monkeypatch.setitem(sys.modules, "websockets.sync.client", client)
+
+    monkeypatch.setenv(TOKEN_ENV, "   \n")
+    body = ElizaBridgeBody({"body": {"url": "ws://203.0.113.9:9100", "timeout_s": 0.01}})
+    assert captured["headers"] is None
+    body.close()
+
+    monkeypatch.setenv(TOKEN_ENV, "  secret\n")
+    body = ElizaBridgeBody({"body": {"url": "wss://203.0.113.9:9100", "timeout_s": 0.01}})
+    assert captured["headers"] == {"Authorization": "Bearer secret"}
+    body.close()
+
+
 @pytest.fixture
 def dashboard(tmp_path):
     srv = ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, root=tmp_path))

@@ -117,3 +117,25 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+def test_rules_planner_targets_a_visible_object_outside_its_noun_vocabulary():
+    from bruhos.brain.adapters.rules import RulesPlanner
+    from bruhos.schemas import Detection, Observation
+
+    obs = Observation(
+        t=0.0,
+        frame=1,
+        objects=[Detection("cup", "red", distance_m=0.5), Detection("box", distance_m=0.9)],
+    )
+    plan = RulesPlanner().plan("Pick up the red cup.", obs, [])
+    assert [(c.skill, c.args) for c in plan] == [
+        ("walk_toward", {"target": "red_cup"}),
+        ("grab", {}),
+    ]
+    plan = RulesPlanner().plan("Put the red cup in the box.", obs, [])
+    assert [c.args.get("target") for c in plan] == ["red_cup", "red_cup", None, "box", None]
+    # An object that is not visible still resolves through the built-in
+    # vocabulary so the scan skills can go looking for it.
+    plan = RulesPlanner().plan("Pick up the red block.", obs, [])
+    assert plan[0].args == {"target": "red_block"}

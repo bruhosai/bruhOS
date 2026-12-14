@@ -81,3 +81,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_console_preserves_expanded_episode_across_polls():
+    from pathlib import Path
+
+    app = (Path(__file__).parent.parent / 'bruhos/dashboard/web/app.js').read_text()
+    assert 'detail.dataset.episodeId = ep.episode_id' in app
+    assert 'detail.open = openEpisodes.has(ep.episode_id)' in app
+    assert 'openEpisodes.add(ep.episode_id)' in app
+    assert 'openEpisodes.delete(ep.episode_id)' in app

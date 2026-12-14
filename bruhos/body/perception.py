@@ -6,6 +6,7 @@ tasks need. YOLO / MediaPipe detectors plug in by implementing ``Detector``.
 
 from __future__ import annotations
 
+import copy
 import math
 from dataclasses import dataclass, field
 from typing import Protocol
@@ -46,10 +47,17 @@ class Detector(Protocol):
 @dataclass
 class ColorBlobDetector:
     camera: CameraModel = field(default_factory=CameraModel)
-    hsv: dict = field(default_factory=lambda: dict(DEFAULT_HSV))
+    hsv: dict = field(default_factory=lambda: copy.deepcopy(DEFAULT_HSV))
     label: str = "block"
     size_m: float = 0.04                 # TonyPi tabletop blocks are ~4 cm
     min_area_px: int = 300
+
+    def __post_init__(self) -> None:
+        # Own the calibration table: a shallow copy shares the per-color
+        # range lists with DEFAULT_HSV (and with a caller-supplied config
+        # dict), so tuning one detector in place would silently retune
+        # every other detector and the module default.
+        self.hsv = copy.deepcopy(self.hsv)
 
     def detect(self, frame) -> list[Detection]:
         import cv2

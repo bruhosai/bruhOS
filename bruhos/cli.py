@@ -19,11 +19,20 @@ from typing import Any
 from bruhos import __version__
 
 
+# Every section the CLI and bodies read is a TOML table ([brain], [body], ...).
+_CONFIG_SECTIONS = ("body", "actions", "camera", "imu", "perception", "walk", "speech", "brain", "trace")
+
+
 def _load_config(path: str | None) -> dict[str, Any]:
     if not path:
         return {}
     with open(path, "rb") as f:
-        return tomllib.load(f)
+        cfg = tomllib.load(f)
+    for section in _CONFIG_SECTIONS:
+        if section in cfg and not isinstance(cfg[section], dict):
+            raise SystemExit(f"config [{section}] must be a table, got {type(cfg[section]).__name__} "
+                             f"({cfg[section]!r}); write [{section}] with key = value lines under it")
+    return cfg
 
 
 def _brain(name: str | None, cfg: dict[str, Any]):

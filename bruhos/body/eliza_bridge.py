@@ -39,11 +39,14 @@ def to_detection(entity: dict[str, Any]) -> Detection:
     label = "_".join(words[1:] if color else words) or "object"
     x, y = float(entity.get("x", 0.0)), float(entity.get("y", 0.0))
     dist = entity.get("distance")
+    planar = math.hypot(x, y)
     return Detection(
         label=label,
         color=color,
         bearing_deg=round(math.degrees(math.atan2(y, x)), 1) if (x or y) else 0.0,
-        distance_m=round(float(dist), 3) if dist is not None else round(math.hypot(x, y), 3),
+        # A range reading can exceed the planar x/y distance (e.g. 3D range), never undercut it:
+        # a smaller value contradicts the coordinates the bearing is derived from.
+        distance_m=round(max(float(dist), planar), 3) if dist is not None else round(planar, 3),
         confidence=float(entity.get("confidence", 1.0)),
     )
 

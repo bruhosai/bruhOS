@@ -114,6 +114,7 @@ class SimBody(Body):
                 w.events.append("fell")
                 if w.holding:
                     w.holding.x, w.holding.y = w.x, w.y
+                    w.events.append(f"drop:{w.holding.name}")
                     w.holding = None
                 return True
         return getattr(self, f"_p_{primitive}")()

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 import urllib.error
 import urllib.request
 from typing import Any, Callable
@@ -44,11 +45,25 @@ PLACEHOLDER_KEYS = ("", "EMPTY")
 
 def http_post(url: str, headers: dict[str, str], body: bytes, timeout: float) -> bytes:
     req = urllib.request.Request(url, data=body, headers=headers, method="POST")
+    # The socket timeout bounds each recv, not the whole response: a server
+    # trickling a byte at a time would otherwise hold the planner far past
+    # `timeout`. Enforce it as a deadline on reading the body too.
+    deadline = time.monotonic() + timeout
+    chunks: list[bytes] = []
+    total = 0
     with _opener.open(req, timeout=timeout) as r:
-        data = r.read(MAX_RESPONSE_BYTES + 1)
-    if len(data) > MAX_RESPONSE_BYTES:
-        raise ValueError(f"brain response larger than {MAX_RESPONSE_BYTES} bytes")
-    return data
+        read1 = getattr(r, "read1", r.read)
+        while True:
+            if time.monotonic() >= deadline:
+                raise TimeoutError(f"brain response not complete within {timeout} s")
+            chunk = read1(min(1 << 16, MAX_RESPONSE_BYTES + 1 - total))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            total += len(chunk)
+            if total > MAX_RESPONSE_BYTES:
+                raise ValueError(f"brain response larger than {MAX_RESPONSE_BYTES} bytes")
+    return b"".join(chunks)
 
 
 class OpenAICompatPlanner(Planner):

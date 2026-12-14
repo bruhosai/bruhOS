@@ -49,13 +49,17 @@ class ColorBlobDetector:
     hsv: dict = field(default_factory=lambda: dict(DEFAULT_HSV))
     label: str = "block"
     size_m: float = 0.04                 # TonyPi tabletop blocks are ~4 cm
-    min_area_px: int = 300
+    min_area_px: int = 300               # at the 640x480 reference frame; scaled per frame below
 
     def detect(self, frame) -> list[Detection]:
         import cv2
         import numpy as np
 
         hsv = cv2.cvtColor(cv2.GaussianBlur(frame, (5, 5), 0), cv2.COLOR_BGR2HSV)
+        # A block's pixel area scales with frame area at a fixed field of view, so an absolute
+        # threshold tuned at 640x480 misses the same block at 320x240 (a quarter of the pixels)
+        # and admits angularly tiny noise at 1280x960. Scale it to the frame actually captured.
+        min_area = self.min_area_px * (hsv.shape[0] * hsv.shape[1]) / (640 * 480)
         out = []
         for color, ranges in self.hsv.items():
             mask = np.zeros(hsv.shape[:2], np.uint8)
@@ -67,7 +71,7 @@ class ColorBlobDetector:
                 continue
             c = max(contours, key=cv2.contourArea)
             area = cv2.contourArea(c)
-            if area < self.min_area_px:
+            if area < min_area:
                 continue
             x, y, w, h = cv2.boundingRect(c)
             out.append(Detection(self.label, color, round(self.camera.bearing(x + w / 2), 2),

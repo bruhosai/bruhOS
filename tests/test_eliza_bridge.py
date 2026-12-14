@@ -17,9 +17,10 @@ PROFILE = {"profile": {"actions": {"groups": {"stand": {"duration_s": 0.2}, "wav
 class FakeBridge:
     """Speaks the eliza_robot command-envelope protocol on a local port."""
 
-    def __init__(self, imu_pitch=0.0, deadman_after=None):
+    def __init__(self, imu_pitch=0.0, imu_roll=0.0, deadman_after=None):
         self.commands: list[tuple[str, dict]] = []
         self.imu_pitch = imu_pitch
+        self.imu_roll = imu_roll
         self.deadman_after = deadman_after
         self.server = serve(self._handle, "127.0.0.1", 0)
         self.url = f"ws://127.0.0.1:{self.server.socket.getsockname()[1]}"
@@ -30,7 +31,7 @@ class FakeBridge:
 
     def _handle(self, ws):
         self._event(ws, "session.hello", {"capabilities": {}})
-        self._event(ws, "telemetry.basic", {"imu_roll": 0.0, "imu_pitch": self.imu_pitch})
+        self._event(ws, "telemetry.basic", {"imu_roll": self.imu_roll, "imu_pitch": self.imu_pitch})
         self._event(ws, "telemetry.perception", {"entities": [
             {"label": "red ball", "x": 1.0, "y": 1.0, "confidence": 0.9}]})
         for raw in ws:
@@ -143,3 +144,14 @@ def test_runtime_runs_on_bridge(bridge):
     assert ep.success
     assert ("action.play", {"name": "wave"}) in bridge.commands
     body.close()
+
+
+def test_sideways_fall_from_bridge_imu_has_no_front_back_direction():
+    bridge = FakeBridge(imu_roll=1.2, imu_pitch=0.01)
+    body = _body(bridge)
+    time.sleep(0.1)
+    obs = body.observe()
+    assert obs.imu.fallen
+    assert obs.imu.fell_forward is None
+    body.close()
+    bridge.close()

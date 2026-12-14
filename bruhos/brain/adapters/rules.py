@@ -63,6 +63,10 @@ class RulesPlanner(Planner):
             return [_c("release")]
 
         obj = _target(s)
+        # "get to/closer to X" is navigation, not a pickup: the destination
+        # must not be grabbed just because "get" is also a pickup verb.
+        if obj and re.search(r"\bget\s+(?:back\s+|closer\s+|over\s+)?to\b", s):
+            return [_c("walk_toward", target=obj)]
         if has("pick up", "grab", "take", "get", "hold") and obj:
             return [_c("walk_toward", target=obj), _c("grab")]
         if has("walk", "go", "come", "approach", "move") and obj:

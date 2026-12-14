@@ -8,6 +8,7 @@ v0.1 aligns field names and shapes with the LeRobot dataset convention
 
 from __future__ import annotations
 
+import copy
 from typing import Any
 
 from bruhos.schemas import Episode
@@ -55,7 +56,7 @@ def to_lerobot_frames(ep: Episode, episode_index: int = 0, start_index: int = 0)
             "task": ep.instruction,
             "next.done": last,
             "next.success": bool(last and ep.success),
-            "bruhos.call": s.call,
+            "bruhos.call": copy.deepcopy(s.call),
             "bruhos.step_hash": s.hash,
         })
     return frames

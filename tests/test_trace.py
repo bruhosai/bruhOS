@@ -1,8 +1,10 @@
+import threading
+
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.runtime import Runtime
 from bruhos.sim.kinematic import SimBody
-from bruhos.trace import (ChainSink, LEROBOT_FEATURES, LocalSink, load_episode, merkle_root,
-                          to_lerobot_frames, verify_episode)
+from bruhos.trace import (ChainSink, LEROBOT_FEATURES, LocalSink, Sink, SinkDispatcher,
+                          load_episode, merkle_root, to_lerobot_frames, verify_episode)
 
 
 def _episode():
@@ -77,3 +79,27 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_dispatcher_flush_polling_does_not_leak_threads():
+    entered, release = threading.Event(), threading.Event()
+
+    class HungSink(Sink):
+        name = "hung"
+
+        def emit(self, ep):
+            entered.set()
+            release.wait(10)
+            return {}
+
+    d = SinkDispatcher([HungSink()])
+    d.submit(_episode())
+    assert entered.wait(2)
+    baseline = threading.active_count()
+    for _ in range(10):
+        assert not d.flush(0.01)
+    # Each timed-out poll used to leave a helper thread blocked in queue.join().
+    assert threading.active_count() <= baseline + 1
+    release.set()
+    assert d.flush(2)
+    assert d.flush(0)

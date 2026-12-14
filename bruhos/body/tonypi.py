@@ -27,6 +27,13 @@ def _load_agc(sdk_path: str | None):
         try:
             return importlib.import_module(mod)
         except ImportError as e:
+            missing = getattr(e, "name", None)
+            if missing is None or (missing != mod and not mod.startswith(missing + ".")):
+                # The candidate was found but its own imports failed (a missing
+                # SDK dependency, say). Surface that instead of masking it as
+                # "SDK not found" or silently loading a different fallback
+                # module that happens to be on sys.path.
+                raise
             errors.append(f"{mod}: {e}")
     raise ImportError("Hiwonder ActionGroupControl not found; set [body].sdk_path. Tried: " + "; ".join(errors))
 

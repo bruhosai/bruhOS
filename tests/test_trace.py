@@ -1,8 +1,11 @@
+import pytest
+
 from bruhos.brain.adapters.rules import RulesPlanner
+from bruhos.schemas import Episode, Step
 from bruhos.runtime import Runtime
 from bruhos.sim.kinematic import SimBody
-from bruhos.trace import (ChainSink, LEROBOT_FEATURES, LocalSink, load_episode, merkle_root,
-                          to_lerobot_frames, verify_episode)
+from bruhos.trace import (ChainSink, LEROBOT_FEATURES, LocalSink, TraceWriter, load_episode,
+                          merkle_root, to_lerobot_frames, verify_episode)
 
 
 def _episode():
@@ -77,3 +80,25 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_load_episode_rejects_out_of_order_steps(tmp_path):
+    def step(index, t):
+        return Step(index=index, t=t, call={"skill": "wave", "args": {}},
+                    outcome={"status": "ok", "detail": ""}, obs_before={})
+
+    def episode(steps):
+        return Episode(episode_id="ep", instruction="wave", brain="rules", body="sim",
+                       started_at=100.0, ended_at=101.0, success=True, steps=steps)
+
+    # Index order swapped: replay would export frame 0 for step 1.
+    d = TraceWriter(tmp_path / "swapped").write(episode([step(1, 2.0), step(0, 1.0)]))
+    with pytest.raises(ValueError, match="out of order"):
+        load_episode(d)
+    # Sequential indices but decreasing t: LeRobot timestamps would go negative.
+    d = TraceWriter(tmp_path / "backwards").write(episode([step(0, 2.0), step(1, 1.0)]))
+    with pytest.raises(ValueError, match="not monotonic"):
+        load_episode(d)
+    # Equal timestamps are legitimate and still load.
+    d = TraceWriter(tmp_path / "equal").write(episode([step(0, 1.0), step(1, 1.0)]))
+    assert [s.t for s in load_episode(d).steps] == [1.0, 1.0]

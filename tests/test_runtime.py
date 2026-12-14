@@ -93,3 +93,41 @@ def test_failed_sink_does_not_crash():
 def test_out_of_scope_instruction_has_no_plan():
     ep = Runtime(SimBody(), RulesPlanner()).run("Do a backflip.")
     assert not ep.success and ep.end_reason == "no plan for instruction"
+
+
+def test_second_concurrent_run_is_refused_instead_of_interleaving_skills():
+    entered, release = threading.Event(), threading.Event()
+    calls = []
+
+    class BlockingPlanner(Planner):
+        name = "blocking"
+
+        def plan(self, instruction, obs, catalog):
+            calls.append(instruction)
+            if len(calls) == 1:
+                entered.set()
+                assert release.wait(5)
+            return [SkillCall("wave")]
+
+    body = SimBody()
+    rt = Runtime(body, BlockingPlanner())
+    first = []
+    t = threading.Thread(target=lambda: first.append(rt.run("Wave hello.")))
+    t.start()
+    try:
+        assert entered.wait(5)
+        try:
+            rt.run("Wave again.")
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("second concurrent run() was not refused")
+    finally:
+        release.set()
+        t.join(5)
+    assert not t.is_alive()
+    assert first[0].success
+    # The refused call dispatched nothing; a later sequential run still works.
+    assert body.world.events == ["wave"]
+    assert rt.run("Wave once more.").success
+    assert body.world.events == ["wave", "wave"]

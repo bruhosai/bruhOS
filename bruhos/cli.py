@@ -57,7 +57,15 @@ def cmd_run(a: argparse.Namespace) -> int:
     SpeechConfig(**cfg.get("speech", {}))
     body = _body(a.body, cfg, a.fall_prob, a.seed)
     sinks = SinkDispatcher([LocalSink(a.traces or cfg.get("trace", {}).get("root", "traces"))])
-    rt = Runtime(body, _brain(a.brain, cfg), sinks)
+    brain = _brain(a.brain, cfg)
+    # Vision brains attach frame_provider() JPEGs, but a TOML config cannot
+    # supply that callable: wire the body's camera frame in here unless the
+    # brain already has a provider.
+    if hasattr(brain, "frame_provider") and brain.frame_provider is None:
+        provider = getattr(body, "frame_jpeg", None)
+        if callable(provider):
+            brain.frame_provider = provider
+    rt = Runtime(body, brain, sinks)
     try:
         ep = rt.run(a.instruction)
     except KeyboardInterrupt:

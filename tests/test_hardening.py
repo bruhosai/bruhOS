@@ -97,15 +97,25 @@ def test_eliza_token_never_sent_over_plain_ws(monkeypatch):
 @pytest.fixture
 def dashboard(tmp_path):
     srv = ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, root=tmp_path))
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    worker = threading.Thread(target=srv.serve_forever, daemon=True)
+    worker.start()
     yield srv.server_port
+    # shutdown() only stops serve_forever; without server_close() the listening
+    # socket stays open (ResourceWarning, port still connectable after teardown).
     srv.shutdown()
+    srv.server_close()
+    worker.join(2)
 
 
 def _status(port, host):
     c = http.client.HTTPConnection("127.0.0.1", port)
-    c.request("GET", "/status", headers={"Host": host})
-    return c.getresponse().status
+    try:
+        c.request("GET", "/status", headers={"Host": host})
+        response = c.getresponse()
+        response.read()
+        return response.status
+    finally:
+        c.close()
 
 
 @pytest.mark.parametrize("host", ["evil.example", "evil.example:8765", "127.0.0.1.evil.example", ""])

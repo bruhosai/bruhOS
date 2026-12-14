@@ -6,6 +6,7 @@ import json
 import os
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit, urlunsplit
 from typing import Any, Callable
 
 from bruhos._net import require_secure
@@ -65,7 +66,27 @@ class OpenAICompatPlanner(Planner):
         self.timeout = timeout
         self.json_mode = json_mode
         self.transport = transport or http_post
-        self.version = f"{self.name}:{self.model}"
+
+    @property
+    def version(self) -> str:
+        """Provenance persisted in the episode header: planner, model and endpoint.
+
+        The endpoint matters because the same model name can be served by very
+        different weights (a local vLLM box vs a hosted API). Userinfo, query
+        and fragment are stripped so a credential embedded in the configured
+        URL never lands in the trace (or the chain anchor built from it).
+        """
+        parts = urlsplit(self.base_url)
+        host = parts.hostname or ""
+        if ":" in host and not host.startswith("["):
+            host = f"[{host}]"
+        try:
+            port = parts.port
+        except ValueError:
+            port = None
+        netloc = host + (f":{port}" if port else "")
+        endpoint = urlunsplit((parts.scheme, netloc, parts.path.rstrip("/"), "", ""))
+        return f"{self.name}:{self.model}@{endpoint}"
 
     def user_content(self, instruction: str, obs: Observation) -> Any:
         return json.dumps({"instruction": instruction, "observation": obs.to_dict()})

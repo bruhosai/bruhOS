@@ -43,6 +43,33 @@ def test_follow_line_is_bounded_by_the_step_budget():
     assert body.acts == 50
 
 
+class HaltedLine(Body):
+    """A line in view on a body that cannot act (halted)."""
+
+    name = "halted_line"
+    turn_step_deg = 15.0
+
+    def __init__(self):
+        self.acts = 0
+
+    def observe(self):
+        return Observation(t=0, frame=0, objects=[], imu=Imu(), line=LineReading(visible=True, offset=0.0))
+
+    def act(self, primitive):
+        self.acts += 1
+        return False
+
+    def halt(self):
+        pass
+
+
+def test_follow_line_fails_when_the_body_cannot_act():
+    body = HaltedLine()
+    out = run_skill(SkillContext(body, max_steps=50), SkillCall("follow_line", {"steps": 3}))
+    assert out.status is Status.FAILED
+    assert body.acts == 1
+
+
 @pytest.mark.parametrize("bad", ["nan", "inf", "-inf", float("nan")])
 def test_non_finite_numbers_are_rejected(bad):
     with pytest.raises(SkillError):

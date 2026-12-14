@@ -66,14 +66,24 @@ def parse_call(text: str, positional: dict[str, str] | None = None) -> SkillCall
     name, inner = m.group(1), (m.group(2) or "").strip()
     args: dict[str, Any] = {}
     if inner:
+        saw_positional = False
         for part in (p.strip() for p in inner.split(",")):
+            if not part:
+                raise ValueError(f"cannot parse skill call: {text!r}")
             if "=" in part:
                 k, v = (s.strip() for s in part.split("=", 1))
+                if not k or not v:
+                    raise ValueError(f"cannot parse skill call: {text!r}")
             else:
                 k = (positional or {}).get(name)
                 if k is None:
                     raise ValueError(f"{name} takes no positional argument: {text!r}")
+                if saw_positional:
+                    raise ValueError(f"{name} takes only one positional argument: {text!r}")
+                saw_positional = True
                 v = part
+            if k in args:
+                raise ValueError(f"{name} got multiple values for argument {k!r}: {text!r}")
             args[k] = _coerce(v.strip("'\""))
     return SkillCall(name, args)
 

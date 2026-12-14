@@ -8,6 +8,7 @@ v0.1 aligns field names and shapes with the LeRobot dataset convention
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from bruhos.schemas import Episode
@@ -30,12 +31,43 @@ LEROBOT_FEATURES: dict[str, dict[str, Any]] = {
 }
 
 
+def _state_number(value: Any, name: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"observation state {name} must be a finite number, got {value!r}")
+    try:
+        number = float(value)
+    except OverflowError:
+        raise ValueError(f"observation state {name} must be a finite number, got {value!r}") from None
+    if not math.isfinite(number):
+        raise ValueError(f"observation state {name} must be a finite number, got {value!r}")
+    return number
+
+
+def _state_flag(value: Any, name: str) -> float:
+    if not isinstance(value, bool):
+        raise ValueError(f"observation state {name} must be a boolean, got {value!r}")
+    return float(value)
+
+
 def _state(obs: dict[str, Any]) -> list[float]:
+    if not isinstance(obs, dict):
+        raise ValueError(f"observation state must be an object, got {obs!r}")
     imu, line = obs.get("imu", {}), obs.get("line", {})
+    if not isinstance(imu, dict) or not isinstance(line, dict):
+        raise ValueError("observation state imu/line must be objects")
+    holding = obs.get("holding")
+    if holding is not None and not (isinstance(holding, str) and holding):
+        raise ValueError(f"observation state holding must be a name or null, got {holding!r}")
+    objects = obs.get("objects", [])
+    if not isinstance(objects, list):
+        raise ValueError(f"observation state objects must be a list, got {objects!r}")
     return [
-        float(imu.get("roll_deg", 0.0)), float(imu.get("pitch_deg", 0.0)), float(bool(imu.get("fallen"))),
-        float(obs.get("holding") is not None), float(len(obs.get("objects", []))),
-        float(bool(line.get("visible"))), float(line.get("offset", 0.0)),
+        _state_number(imu.get("roll_deg", 0.0), "imu.roll_deg"),
+        _state_number(imu.get("pitch_deg", 0.0), "imu.pitch_deg"),
+        _state_flag(imu.get("fallen", False), "imu.fallen"),
+        float(holding is not None), float(len(objects)),
+        _state_flag(line.get("visible", False), "line.visible"),
+        _state_number(line.get("offset", 0.0), "line.offset"),
     ]
 
 

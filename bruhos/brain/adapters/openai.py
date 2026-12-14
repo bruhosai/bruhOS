@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import urllib.error
 import urllib.request
@@ -56,7 +57,17 @@ class OpenAICompatPlanner(Planner):
 
     def __init__(self, base_url: str | None = None, model: str | None = None, api_key: str | None = None,
                  api_key_env: str = "OPENAI_API_KEY", timeout: float = 20.0, json_mode: bool = True,
-                 transport: Transport | None = None, allow_insecure: bool = False):
+                 transport: Transport | None = None, allow_insecure: bool = False,
+                 temperature: float | None = 0.0):
+        # Reasoning models (OpenAI o-series, GPT-5) reject a non-default
+        # temperature with HTTP 400; None omits the field so those models
+        # plan at their default. The default stays 0.0: local servers and
+        # chat models rely on deterministic planning.
+        if temperature is not None and (isinstance(temperature, bool)
+                                        or not isinstance(temperature, (int, float))
+                                        or not math.isfinite(temperature) or temperature < 0):
+            raise ValueError(f"temperature must be None or a finite number >= 0, got {temperature!r}")
+        self.temperature = None if temperature is None else float(temperature)
         self.base_url = (base_url or os.environ.get("BRUHOS_LLM_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
         self.model = model or os.environ.get("BRUHOS_LLM_MODEL") or "gpt-4o-mini"
         self.api_key = api_key if api_key is not None else os.environ.get(api_key_env, "")
@@ -83,7 +94,9 @@ class OpenAICompatPlanner(Planner):
         return {}
 
     def _complete(self, msgs: list[dict[str, Any]], catalog: list[dict[str, Any]]) -> list[SkillCall]:
-        payload: dict[str, Any] = {"model": self.model, "messages": msgs, "temperature": 0}
+        payload: dict[str, Any] = {"model": self.model, "messages": msgs}
+        if self.temperature is not None:
+            payload["temperature"] = self.temperature
         if self.json_mode:
             payload["response_format"] = {"type": "json_object"}
         payload.update(self.extra_payload(catalog))

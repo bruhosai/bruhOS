@@ -58,6 +58,26 @@ def test_openai_request_shape():
     assert payload["response_format"] == {"type": "json_object"}
 
 
+def test_openai_temperature_omitted_when_none():
+    cap = []
+    calls = OpenAICompatPlanner(base_url="https://h/v1", model="o3-mini", api_key="k",
+                                transport=fake_chat(cap), temperature=None).plan("Wave.", SimBody().observe(), [])
+    assert calls and "temperature" not in cap[0][2]
+
+
+def test_openai_temperature_custom_value_sent():
+    cap = []
+    OpenAICompatPlanner(base_url="https://h/v1", model="m", api_key="k",
+                        transport=fake_chat(cap), temperature=1).plan("Wave.", SimBody().observe(), [])
+    assert cap[0][2]["temperature"] == 1.0
+
+
+@pytest.mark.parametrize("bad", [-0.1, float("nan"), float("inf"), True, "0"])
+def test_openai_temperature_rejected_at_construction(bad):
+    with pytest.raises(ValueError, match="temperature"):
+        OpenAICompatPlanner(base_url="https://h/v1", api_key="k", transport=fake_chat([]), temperature=bad)
+
+
 def test_qwen_vl_attaches_frame():
     cap = []
     QwenVLPlanner(transport=fake_chat(cap), frame_provider=lambda: b"\xff\xd8jpeg").plan("Wave.", SimBody().observe(), [])

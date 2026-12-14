@@ -6,6 +6,27 @@ from abc import ABC, abstractmethod
 
 from bruhos.schemas import Observation
 
+
+def body_config_text(section: dict, key: str, default: str | None = None) -> str | None:
+    """A ``[body]`` text setting (name, url, sdk_path, action_path) from operator config.
+
+    Wrong-typed values used to fail far from the typo, or not at all: a non-string
+    ``name`` was sealed into every trace header (and the dashboard then skipped the
+    episode as wrong-typed), a non-string ``sdk_path`` was inserted into ``sys.path``
+    and silently ignored by the import system, a non-string ``action_path`` made the
+    SDK raise ``TypeError`` so ``act()`` retried without the configured directory,
+    and a non-string/blank bridge ``url`` blew up inside ``urlsplit``/websockets.
+    Reject at load, before any SDK load or socket connect. ``None`` (absent) is
+    allowed only when there is no default, for optional paths.
+    """
+    value = section.get(key, default)
+    if value is None and default is None:
+        return None
+    if not isinstance(value, str) or not value.strip() or value != value.strip():
+        raise ValueError(f"[body] {key} must be a non-blank string, got {value!r}")
+    return value
+
+
 PRIMITIVES = (
     "stand",
     "forward",

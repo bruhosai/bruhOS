@@ -1,6 +1,7 @@
 """Regression tests for the Nov 2026 security pass."""
 
 import http.client
+import sys
 import threading
 from functools import partial
 from http.server import ThreadingHTTPServer
@@ -92,6 +93,16 @@ def test_eliza_token_never_sent_over_plain_ws(monkeypatch):
     monkeypatch.setenv(TOKEN_ENV, "secret")
     with pytest.raises(ValueError, match="cleartext"):
         ElizaBridgeBody({"body": {"url": "ws://203.0.113.9:9100"}})
+
+
+def test_eliza_bridge_names_the_missing_extra(monkeypatch):
+    from bruhos.body.eliza_bridge import TOKEN_ENV, ElizaBridgeBody
+
+    monkeypatch.delenv(TOKEN_ENV, raising=False)
+    monkeypatch.setitem(sys.modules, "websockets", None)
+    monkeypatch.setitem(sys.modules, "websockets.sync.client", None)
+    with pytest.raises(ImportError, match=r"bruhos\[eliza\]"):
+        ElizaBridgeBody({})
 
 
 @pytest.fixture

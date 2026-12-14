@@ -65,7 +65,10 @@ def cmd_run(a: argparse.Namespace) -> int:
         return 130
     finally:
         sinks.flush(5)
-        body.close()
+        try:
+            body.close()
+        except Exception as e:  # a failing close must not mask the episode result (or Ctrl-C's 130)
+            print(f"warning: body close failed: {e}", file=sys.stderr)
     for s in ep.steps:
         o = s.outcome
         args = ", ".join(f"{k}={v}" for k, v in s.call["args"].items())

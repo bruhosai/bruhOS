@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
@@ -32,11 +33,24 @@ class Imu:
     fallen: bool = False
     fell_forward: bool | None = None   # None when upright
 
+    def __post_init__(self) -> None:
+        if not self.fallen and self.fell_forward is not None:
+            raise ValueError("fell_forward must be None when the robot is upright")
+
 
 @dataclass
 class LineReading:
     visible: bool = False
     offset: float = 0.0                # -1 (far left) .. +1 (far right)
+
+    def __post_init__(self) -> None:
+        if (
+            isinstance(self.offset, bool)
+            or not isinstance(self.offset, (int, float))
+            or not math.isfinite(self.offset)
+            or not -1.0 <= self.offset <= 1.0
+        ):
+            raise ValueError("line offset must be a finite number in [-1, 1]")
 
 
 @dataclass

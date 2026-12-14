@@ -17,14 +17,21 @@ CODES = [301, 302, 303, 307, 308]
 class Server:
     """Loopback HTTP server. ``location`` set: answer every request with that redirect, else 200 + a plan."""
 
-    def __init__(self, location=None, code=302):
-        self.location, self.code, self.requests = location, code, []
+    def __init__(self, location=None, code=302, error=None):
+        self.location, self.code, self.error, self.requests = location, code, error, []
         srv = self
 
         class H(BaseHTTPRequestHandler):
             def _handle(self):
                 n = int(self.headers.get("Content-Length") or 0)
                 srv.requests.append((self.command, self.path, dict(self.headers), self.rfile.read(n)))
+                if srv.error is not None:
+                    out = srv.error.encode()
+                    self.send_response(srv.code)
+                    self.send_header("Content-Length", str(len(out)))
+                    self.end_headers()
+                    self.wfile.write(out)
+                    return
                 if srv.location and self.path == "/v1/chat/completions":
                     self.send_response(srv.code)
                     self.send_header("Location", srv.location(self))
@@ -113,3 +120,23 @@ def test_planner_with_default_transport_does_not_leak(servers):
     with pytest.raises(urllib.error.HTTPError):
         planner.plan("Wave.", SimBody().observe(), [])
     assert other.requests == []
+
+
+def test_http_error_surfaces_the_servers_reason(servers):
+    # The runtime records str(e) as the episode end_reason; "HTTP Error 404" alone
+    # hides why the brain call failed (unknown model, bad request, quota).
+    src = servers(code=404, error=json.dumps(
+        {"error": {"message": "model 'gpt-x' does not exist", "code": "model_not_found"}}))
+    with pytest.raises(urllib.error.HTTPError) as e:
+        _post(src)
+    assert e.value.code == 404
+    assert "model 'gpt-x' does not exist" in str(e.value)
+
+
+def test_http_error_plain_text_body_is_surfaced_bounded(servers):
+    src = servers(code=400, error="context length exceeded " + "x" * 5000)
+    with pytest.raises(urllib.error.HTTPError) as e:
+        _post(src)
+    assert e.value.code == 400
+    assert "context length exceeded" in str(e.value)
+    assert len(str(e.value)) < 600

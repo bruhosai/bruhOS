@@ -27,6 +27,21 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+# A negated command ("don't wave", "never kick the ball") asks for the
+# opposite of the verb it names. This planner cannot express "do anything
+# except that", so it must plan nothing rather than execute the verb.
+# Only a negation directly governing an action verb counts: a contrastive
+# "not" naming the object to skip ("the red block, not the blue one")
+# still plans. Apostrophes are already spaces in the normalized text,
+# so "don't" arrives as "don t".
+_NEGATED = re.compile(
+    r"\b(?:do not|don t|does not|did not|never|not|no|cannot|can t|won t|"
+    r"should not|shouldn t|must not|mustn t)\s+(?:ever\s+|just\s+)?"
+    r"(?:stop|halt|freeze|stand|get|put|place|drop|bring|move|carry|throw|"
+    r"kick|follow|wave|greet|release|let|open|pick|grab|take|hold|walk|go|"
+    r"come|approach|look|face|turn|find|locate|search|detect|see|scan)\b")
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -35,6 +50,8 @@ class RulesPlanner(Planner):
         s = " " + re.sub(r"[^a-z ]+", " ", instruction.lower()) + " "
         has = lambda *ws: any(f" {w} " in s or (" " in w and w in s) for w in ws)
 
+        if _NEGATED.search(s):
+            return []
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
         if has("stand up", "get up", "get back up"):

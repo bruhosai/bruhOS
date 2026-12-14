@@ -13,7 +13,7 @@ import threading
 import time
 from typing import Any
 
-from bruhos.body.base import PRIMITIVES, Body
+from bruhos.body.base import PRIMITIVES, Body, body_config_text
 from bruhos.schemas import Imu, LineReading, Observation
 
 SDK_MODULES = ("hiwonder.ActionGroupControl", "HiwonderSDK.ActionGroupControl", "ActionGroupControl")
@@ -36,11 +36,11 @@ class TonyPiBody(Body):
 
     def __init__(self, cfg: dict[str, Any]):
         body = cfg.get("body", {})
-        self.name = body.get("name", "tonypi")
+        self.name = body_config_text(body, "name", "tonypi")
         self.turn_step_deg = float(body.get("turn_step_deg", 15.0))
         self.actions: dict[str, str | None] = {p: None for p in PRIMITIVES} | cfg.get("actions", {})
-        self.agc = _load_agc(body.get("sdk_path"))
-        self.action_path = body.get("action_path")
+        self.action_path = body_config_text(body, "action_path")
+        self.agc = _load_agc(body_config_text(body, "sdk_path"))
         self._lock = threading.Lock()
         self._halted = threading.Event()
         self.frame = 0

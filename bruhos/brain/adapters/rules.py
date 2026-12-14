@@ -40,15 +40,20 @@ class RulesPlanner(Planner):
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 
-        into_box = re.search(r"\b(in|into|inside|to)\s+(the\s+)?(box|bin|basket)\b", s)
+        # Destination may carry a determiner ("a"/"that box"), a colour
+        # ("the blue box"), or "inside of"; all are the same delivery.
+        into_box = re.search(
+            r"\b(?:in|into|inside|to)(?:\s+of)?\s+(?:(?:a|an|the|that|this)\s+)?"
+            rf"(?:({'|'.join(sorted(COLORS))})\s+)?(?:box|bin|basket)\b", s)
         if has("put", "place", "drop", "bring", "move", "carry", "throw") and into_box:
+            box = f"{into_box.group(1)}_box" if into_box.group(1) else "box"
             obj = _target(s[: into_box.start()])
             if obj in (None, "line") or has(" it "):
                 if obs.holding:
-                    return [_c("walk_toward", target="box"), _c("release")]
+                    return [_c("walk_toward", target=box), _c("release")]
                 obj = obj if obj not in (None, "line") else "block"
             return [_c("detect", target=obj), _c("walk_toward", target=obj), _c("grab"),
-                    _c("walk_toward", target="box"), _c("release")]
+                    _c("walk_toward", target=box), _c("release")]
 
         if has("kick"):
             foot = "left" if has("left") else "right"

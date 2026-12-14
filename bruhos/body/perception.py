@@ -18,6 +18,11 @@ DEFAULT_HSV = {
     "green": [((40, 80, 60), (85, 255, 255))],
     "blue": [((95, 120, 60), (130, 255, 255))],
     "yellow": [((20, 120, 100), (35, 255, 255))],
+    # Orange/purple fill the hue gaps between red/yellow and blue/red; the rules
+    # planner and the eliza bridge already name these colors, so the detector
+    # must be able to emit them too.
+    "orange": [((11, 120, 70), (19, 255, 255))],
+    "purple": [((131, 80, 50), (169, 255, 255))],
 }
 
 

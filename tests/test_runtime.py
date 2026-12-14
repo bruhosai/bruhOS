@@ -93,3 +93,22 @@ def test_failed_sink_does_not_crash():
 def test_out_of_scope_instruction_has_no_plan():
     ep = Runtime(SimBody(), RulesPlanner()).run("Do a backflip.")
     assert not ep.success and ep.end_reason == "no plan for instruction"
+
+
+def test_invalid_call_after_stop_does_not_veto_the_stop():
+    body = SimBody()
+    plan = [SkillCall("wave"), SkillCall("stop"), SkillCall("moonwalk")]
+    ep = Runtime(body, FixedPlanner(plan)).run("Wave, then stop.")
+    assert ep.success, ep.end_reason
+    assert "wave" in body.world.events
+    assert [c["skill"] for c in ep.plan] == ["wave", "stop"]
+    assert not body.act("wave")  # the stop really halted the body
+
+
+def test_invalid_call_before_stop_still_halts():
+    body = SimBody()
+    plan = [SkillCall("moonwalk"), SkillCall("stop")]
+    ep = Runtime(body, FixedPlanner(plan)).run("Stop.")
+    assert ep.success, ep.end_reason
+    assert [c["skill"] for c in ep.plan] == ["stop"]
+    assert not body.act("wave")

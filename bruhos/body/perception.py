@@ -31,6 +31,12 @@ class CameraModel:
     def focal_px(self) -> float:
         return (self.width / 2) / math.tan(math.radians(self.hfov_deg / 2))
 
+def for_frame(self, width: int, height: int) -> "CameraModel":
+        """Same lens, actual frame size. ``VideoCapture.set`` is only a request the
+        driver may ignore, so geometry must follow the delivered frame, not the
+        configured width/height."""
+        return CameraModel(width, height, self.hfov_deg)
+
     def bearing(self, cx: float) -> float:
         """+ left / - right, degrees."""
         return -math.degrees(math.atan((cx - self.width / 2) / self.focal_px))
@@ -55,6 +61,8 @@ class ColorBlobDetector:
         import cv2
         import numpy as np
 
+        camera = self.camera.for_frame(frame.shape[1], frame.shape[0])
+
         hsv = cv2.cvtColor(cv2.GaussianBlur(frame, (5, 5), 0), cv2.COLOR_BGR2HSV)
         out = []
         for color, ranges in self.hsv.items():
@@ -70,8 +78,8 @@ class ColorBlobDetector:
             if area < self.min_area_px:
                 continue
             x, y, w, h = cv2.boundingRect(c)
-            out.append(Detection(self.label, color, round(self.camera.bearing(x + w / 2), 2),
-                                 self.camera.distance(max(w, h), self.size_m),
+            out.append(Detection(self.label, color, round(camera.bearing(x + w / 2), 2),
+                                 camera.distance(max(w, h), self.size_m),
                                  round(min(1.0, area / (w * h)), 3)))
         return out
 

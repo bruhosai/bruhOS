@@ -8,11 +8,14 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 from typing import Any, Callable
 
 from bruhos.schemas import Observation
 
 from .openai import OpenAICompatPlanner
+
+log = logging.getLogger(__name__)
 
 
 class QwenVLPlanner(OpenAICompatPlanner):
@@ -23,10 +26,28 @@ class QwenVLPlanner(OpenAICompatPlanner):
         super().__init__(base_url=base_url, model=model, api_key=api_key, **kw)
         self.frame_provider = frame_provider
 
+    def _frame_url(self) -> str | None:
+        """The camera frame as a data URL, or None when there is no usable frame.
+
+        The frame is context, not the control signal, so a provider that
+        raises (camera glitch, encode failure) or returns a non-bytes
+        value degrades planning to the observation alone instead of
+        failing the episode as a brain error.
+        """
+        if not self.frame_provider:
+            return None
+        try:
+            jpeg = self.frame_provider()
+            if not jpeg:
+                return None
+            return "data:image/jpeg;base64," + base64.b64encode(jpeg).decode()
+        except Exception as e:
+            log.warning("frame provider failed (%s); planning from observation only", e)
+            return None
+
     def user_content(self, instruction: str, obs: Observation) -> Any:
         text = json.dumps({"instruction": instruction, "observation": obs.to_dict()})
-        jpeg = self.frame_provider() if self.frame_provider else None
-        if not jpeg:
+        url = self._frame_url()
+        if url is None:
             return text
-        url = "data:image/jpeg;base64," + base64.b64encode(jpeg).decode()
         return [{"type": "image_url", "image_url": {"url": url}}, {"type": "text", "text": text}]

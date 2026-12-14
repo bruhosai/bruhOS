@@ -91,7 +91,16 @@ class OpenAICompatPlanner(Planner):
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
         raw = self.transport(f"{self.base_url}/chat/completions", headers, json.dumps(payload).encode(), self.timeout)
-        content = json.loads(raw)["choices"][0]["message"]["content"]
+        choice = json.loads(raw)["choices"][0]
+        # A length/content_filter finish means generation stopped before the
+        # model finished its reply. The content can still be valid JSON for
+        # the steps emitted so far, so without this check a partial plan
+        # executes and the episode reports success for work the model never
+        # finished planning. Refuse it as a rejected plan instead.
+        if choice.get("finish_reason") in ("length", "content_filter"):
+            raise ValueError(
+                f"brain response truncated ({choice['finish_reason']}); refusing to execute a partial plan")
+        content = choice["message"]["content"]
         return parse_plan(content)
 
     def plan(self, instruction: str, obs: Observation, catalog: list[dict[str, Any]]) -> list[SkillCall]:

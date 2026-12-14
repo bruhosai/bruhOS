@@ -19,7 +19,7 @@ Rules:
 - Use only skill names and args that exist in the catalog.
 - Targets are object names from the observation, e.g. "red_block", "box", "yellow_ball".
 - Keep plans short. If the instruction cannot be done with these skills, return {"plan": []}.
-- If the instruction is "stop" or similar, return exactly [{"skill": "stop", "args": {}}].
+- If the instruction is "stop" or similar, return exactly {"plan": [{"skill": "stop", "args": {}}]}.
 Skill catalog:
 """
 

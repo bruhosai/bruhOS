@@ -26,6 +26,9 @@ from bruhos.schemas import Detection, Imu, Observation
 WALK_PRIMITIVES = ("forward", "turn_left", "turn_right")
 COLORS = {"red", "green", "blue", "yellow", "orange", "purple", "black", "white", "pink"}
 TOKEN_ENV = "ELIZA_AINEX_BRIDGE_AUTH_TOKEN"
+# An observation is copied into every trace step and planner prompt, so it stays
+# compressed however many entities one perception frame carries.
+MAX_OBSERVATION_OBJECTS = 32
 
 
 class BridgeError(RuntimeError):
@@ -153,8 +156,12 @@ class ElizaBridgeBody(Body):
         fallen = abs(roll) > self.fall_deg or abs(pitch) > self.fall_deg
         imu = Imu(roll_deg=round(roll, 1), pitch_deg=round(pitch, 1), fallen=fallen,
                   fell_forward=(pitch * self.forward_sign > 0) if fallen else None)
+        objects = [to_detection(e) for e in self._entities]
+        if len(objects) > MAX_OBSERVATION_OBJECTS:
+            objects = sorted(objects, key=lambda o: o.distance_m if o.distance_m is not None else math.inf)
+            objects = objects[:MAX_OBSERVATION_OBJECTS]
         return Observation(t=round(time.monotonic(), 3), frame=self.frame,
-                           objects=[to_detection(e) for e in self._entities], imu=imu, holding=self.holding)
+                           objects=objects, imu=imu, holding=self.holding)
 
     def act(self, primitive: str) -> bool:
         if self._halted.is_set() or self._closed.is_set():

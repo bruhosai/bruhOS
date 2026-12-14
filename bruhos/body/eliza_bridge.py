@@ -121,16 +121,22 @@ class ElizaBridgeBody(Body):
             for done, _ in list(self._pending.values()):
                 done.set()
 
-    def _send(self, command: str, payload: dict[str, Any], preempt: bool = False) -> dict[str, Any]:
+    def _send(self, command: str, payload: dict[str, Any], preempt: bool = False,
+              wait: bool = True) -> dict[str, Any]:
         rid = str(uuid.uuid4())
+        frame = json.dumps({
+            "type": "command", "request_id": rid, "timestamp": datetime.now(UTC).isoformat(),
+            "command": command, "payload": payload, "preempt": preempt,
+        })
+        if not wait:
+            # Fire-and-forget: no pending slot, so the ack (if any) is ignored by _read.
+            self.ws.send(frame)
+            return {}
         done: threading.Event = threading.Event()
         box: list[dict[str, Any]] = []
         self._pending[rid] = (done, box)
         try:
-            self.ws.send(json.dumps({
-                "type": "command", "request_id": rid, "timestamp": datetime.now(UTC).isoformat(),
-                "command": command, "payload": payload, "preempt": preempt,
-            }))
+            self.ws.send(frame)
             if not done.wait(self.timeout) or not box:
                 raise BridgeError(f"{command}: no response from bridge")
             return box[0]
@@ -209,11 +215,16 @@ class ElizaBridgeBody(Body):
         return ok
 
     def halt(self) -> None:
+        # Emergency stop: latch first, then send the stop frame without waiting for the
+        # bridge to ack it. A wedged bridge must not block the caller (Runtime.stop, the
+        # stop skill, Ctrl-C) for up to timeout_s, and a socket that dies mid-halt must
+        # not raise into them either -- if the frame never lands, the bridge deadman
+        # stops motion on its own.
         self._halted.set()
         if not self._closed.is_set():
             try:
-                self._send("walk.command", {"action": "stop"}, preempt=True)
-            except BridgeError:
+                self._send("walk.command", {"action": "stop"}, preempt=True, wait=False)
+            except Exception:
                 pass
 
     def resume(self) -> None:

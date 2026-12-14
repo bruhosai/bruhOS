@@ -30,7 +30,11 @@ class MPU6050:
         ax, ay, az = (self._word(ACCEL_XOUT_H + 2 * i) / ACCEL_SCALE for i in range(3))
         roll = math.degrees(math.atan2(ay, az))
         pitch = math.degrees(math.atan2(-ax, math.hypot(ay, az))) * self.forward_sign
-        fallen = abs(pitch) > self.fall_deg or abs(roll) > self.fall_deg
+        # Total tilt from vertical, not per-axis: a diagonal tip can exceed
+        # fall_deg overall while roll and pitch each stay below it.
+        mag = math.sqrt(ax * ax + ay * ay + az * az)
+        tilt = math.degrees(math.acos(max(-1.0, min(1.0, az / mag)))) if mag else 0.0
+        fallen = tilt > self.fall_deg
         return Imu(round(roll, 2), round(pitch, 2), fallen, (pitch > 0) if fallen else None)
 
     def close(self) -> None:

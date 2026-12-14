@@ -62,3 +62,18 @@ def test_shorthand_rejects_duplicate_arg():
 def test_catalog_hash_stable():
     assert catalog_hash() == catalog_hash()
     assert catalog_hash().startswith("sha256:")
+
+def test_parse_call_rejects_empty_and_nameless_arguments():
+    pos = positional_args()
+    with pytest.raises(ValueError, match="empty argument"):
+        parse_call("walk_toward(red_block,)", pos)
+    with pytest.raises(ValueError, match="without a name"):
+        parse_call("kick(=left)", pos)
+    # well-formed calls still parse identically
+    assert parse_call("walk_toward(red_block)", pos) == SkillCall("walk_toward", {"target": "red_block"})
+
+
+def test_from_dict_rejects_non_object_args():
+    with pytest.raises(ValueError, match="args must be an object"):
+        SkillCall.from_dict({"skill": "kick", "args": []})
+    assert SkillCall.from_dict({"skill": "kick"}) == SkillCall("kick", {})

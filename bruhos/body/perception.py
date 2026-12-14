@@ -70,8 +70,12 @@ class ColorBlobDetector:
             if area < self.min_area_px:
                 continue
             x, y, w, h = cv2.boundingRect(c)
+            # Range from sqrt(area), not max(w, h): the bounding rect of a
+            # square block grows to its diagonal when the block is rotated,
+            # which would report the same block ~24% nearer. Face area is
+            # rotation-invariant and matches the side when axis-aligned.
             out.append(Detection(self.label, color, round(self.camera.bearing(x + w / 2), 2),
-                                 self.camera.distance(max(w, h), self.size_m),
+                                 self.camera.distance(math.sqrt(area), self.size_m),
                                  round(min(1.0, area / (w * h)), 3)))
         return out
 

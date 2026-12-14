@@ -10,7 +10,7 @@ from bruhos.schemas import Episode, Step
 
 class TraceWriter:
     def __init__(self, root: str | Path = "traces"):
-        self.root = Path(root)
+        self.root = Path(root).expanduser()
 
     def write(self, ep: Episode) -> Path:
         d = self.root / ep.episode_id
@@ -23,7 +23,7 @@ class TraceWriter:
 
 
 def load_episode(path: str | Path) -> Episode:
-    d = Path(path)
+    d = Path(path).expanduser()
     h = json.loads((d / "episode.json").read_text())
     steps = []
     with (d / "steps.jsonl").open() as f:

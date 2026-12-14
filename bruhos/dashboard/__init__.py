@@ -56,6 +56,17 @@ def status_data(root):
 
 
 class Handler(BaseHTTPRequestHandler):
+    # A client that connects but never finishes its request (browser preconnect,
+    # slow-loris) must not pin a handler thread forever: BaseHTTPRequestHandler
+    # inherits timeout=None, so the read below would block without bound.
+    timeout = 10
+
+    def handle(self):
+        try:
+            super().handle()
+        except TimeoutError:
+            pass  # idle/slow client dropped by the timeout above; not an error
+
     def __init__(self, *args, root, **kwargs):
         self.root = root
         super().__init__(*args, **kwargs)

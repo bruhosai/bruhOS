@@ -81,3 +81,63 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+class _GoneWfile:
+    def __init__(self, error):
+        self.error = error
+
+    def write(self, data):
+        raise self.error
+
+
+class _CapturingWfile:
+    def __init__(self):
+        self.data = b''
+
+    def write(self, data):
+        self.data += data
+        return len(data)
+
+
+def _bare_handler(tmp_path, wfile, send_error=None):
+    handler = Handler.__new__(Handler)
+    handler.root = tmp_path
+    handler.path = '/status'
+    handler.headers = {'Host': '127.0.0.1'}
+    handler.wfile = wfile
+    handler.close_connection = False
+    handler.sent_headers = {}
+    handler.send_response = lambda code: None
+    handler.send_header = handler.sent_headers.__setitem__
+    handler.end_headers = lambda: None
+    handler.send_error = send_error or (lambda code: None)
+    return handler
+
+
+@pytest.mark.parametrize('error', [BrokenPipeError('gone'), ConnectionResetError('gone'),
+                                   ConnectionAbortedError('gone')])
+def test_client_disconnect_during_body_write_does_not_raise(tmp_path, error):
+    handler = _bare_handler(tmp_path, _GoneWfile(error))
+    handler.do_GET()
+    assert handler.close_connection
+
+
+def test_client_disconnect_during_error_reply_does_not_raise(tmp_path):
+    def gone(code):
+        raise ConnectionResetError('gone')
+
+    handler = _bare_handler(tmp_path, _CapturingWfile(), send_error=gone)
+    handler.path = '/nope.txt'
+    handler.do_GET()
+    assert handler.close_connection
+
+
+def test_successful_reply_writes_exact_body_and_length(tmp_path):
+    wfile = _CapturingWfile()
+    handler = _bare_handler(tmp_path, wfile)
+    handler.do_GET()
+    assert not handler.close_connection
+    assert json.loads(wfile.data)['episodes'] == []
+    assert handler.sent_headers['Content-Length'] == str(len(wfile.data))
+    assert handler.sent_headers['Content-Type'] == 'application/json'

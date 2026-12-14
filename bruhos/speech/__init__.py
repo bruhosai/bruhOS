@@ -54,6 +54,10 @@ class EspeakTTS(TTS):
 
     def say(self, text: str) -> None:
         # Text goes in on stdin: as an argument, text starting with "-" is parsed as an option (e.g. -w <file>).
+        # Plain text only: espeak-ng reads [[...]] as phoneme mnemonics, so untrusted
+        # text could make the robot say sounds that never appear in the text or trace.
+        while "[[" in text:
+            text = text.replace("[[", "[ [")
         subprocess.run([self.bin, "-v", self.cfg.tts_voice, "--stdin"], input=text.encode(), check=False)
 
 

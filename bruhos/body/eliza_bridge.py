@@ -36,9 +36,11 @@ def _imu_axis_degrees(tel: dict[str, Any], key: str) -> float | None:
     """One IMU axis in degrees, or None when the bridge sent a value that is not a finite angle.
 
     A missing axis keeps the historical default of upright (0.0): a bridge with no IMU
-    simply never reports one. A present but unreadable axis (bool, string, null, NaN,
-    infinity, or a magnitude whose degree conversion overflows) returns None so the
-    caller can fail safe instead of crashing or trusting a NaN comparison.
+    simply never reports one. A present but unreadable axis (bool, non-numeric string,
+    null, NaN, infinity, or a magnitude whose degree conversion overflows) returns None
+    so the caller can fail safe instead of crashing or trusting a NaN comparison. A
+    numeric string (e.g. "0.5") is accepted via float(), matching JSON bridges that
+    serialise numbers as strings.
     """
     if key not in tel:
         return 0.0
@@ -139,7 +141,11 @@ class ElizaBridgeBody(Body):
                     self._telemetry = data
                 elif event == "telemetry.perception":
                     entities = data.get("entities", [])
-                    self._entities = entities if isinstance(entities, list) else []
+                    # A list can still carry non-object entries (e.g. entities: [5]);
+                    # observe() maps every stored entry through to_detection(), which
+                    # calls .get() on it, so keep only objects here.
+                    self._entities = ([e for e in entities if isinstance(e, dict)]
+                                      if isinstance(entities, list) else [])
                 elif event == "safety.deadman_triggered":
                     self._deadman.set()
         except Exception:

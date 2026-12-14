@@ -62,3 +62,24 @@ def test_shorthand_rejects_duplicate_arg():
 def test_catalog_hash_stable():
     assert catalog_hash() == catalog_hash()
     assert catalog_hash().startswith("sha256:")
+
+
+def test_wrong_typed_args_are_not_retyped():
+    # validate() is the whitelist gate: a wrong-typed JSON value must be
+    # rejected, not retyped by str()/int()/float() into a different command
+    # (target None -> "None", steps True -> 1, steps 2.9 -> 2,
+    # stop_distance_m True -> 1.0).
+    for call in (
+        SkillCall("look_at", {"target": None}),
+        SkillCall("look_at", {"target": 123}),
+        SkillCall("follow_line", {"steps": True}),
+        SkillCall("follow_line", {"steps": 2.9}),
+        SkillCall("walk_toward", {"target": "box", "stop_distance_m": True}),
+    ):
+        with pytest.raises(SkillError):
+            validate(call)
+    # Integral floats and plain numbers still coerce as before.
+    assert validate(SkillCall("follow_line", {"steps": 20.0})).args["steps"] == 20
+    assert validate(
+        SkillCall("walk_toward", {"target": "box", "stop_distance_m": 1})
+    ).args["stop_distance_m"] == 1.0

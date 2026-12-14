@@ -8,6 +8,7 @@ firmware images, so the mapping lives in ``configs/tonypi*.toml`` — check them
 from __future__ import annotations
 
 import importlib
+import os
 import sys
 import threading
 import time
@@ -39,8 +40,10 @@ class TonyPiBody(Body):
         self.name = body.get("name", "tonypi")
         self.turn_step_deg = float(body.get("turn_step_deg", 15.0))
         self.actions: dict[str, str | None] = {p: None for p in PRIMITIVES} | cfg.get("actions", {})
-        self.agc = _load_agc(body.get("sdk_path"))
-        self.action_path = body.get("action_path")
+        sdk_path = body.get("sdk_path")
+        self.agc = _load_agc(os.path.expanduser(sdk_path) if isinstance(sdk_path, str) else sdk_path)
+        action_path = body.get("action_path")
+        self.action_path = os.path.expanduser(action_path) if isinstance(action_path, str) else action_path
         self._lock = threading.Lock()
         self._halted = threading.Event()
         self.frame = 0

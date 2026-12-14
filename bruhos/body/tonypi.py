@@ -110,7 +110,9 @@ class TonyPiBody(Body):
         self._halted.clear()
 
     def close(self) -> None:
-        if self.cap is not None:
-            self.cap.release()
-        if self.imu:
-            self.imu.close()
+        try:
+            if self.cap is not None:
+                self.cap.release()
+        finally:
+            if self.imu:
+                self.imu.close()

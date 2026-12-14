@@ -26,6 +26,8 @@ class QwenVLPlanner(OpenAICompatPlanner):
     def user_content(self, instruction: str, obs: Observation) -> Any:
         text = json.dumps({"instruction": instruction, "observation": obs.to_dict()})
         jpeg = self.frame_provider() if self.frame_provider else None
+        if jpeg is not None and not isinstance(jpeg, (bytes, bytearray, memoryview)):
+            raise TypeError(f"frame_provider must return JPEG bytes or None, got {type(jpeg).__name__}")
         if not jpeg:
             return text
         url = "data:image/jpeg;base64," + base64.b64encode(jpeg).decode()

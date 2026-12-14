@@ -108,9 +108,16 @@ def cmd_verify(a: argparse.Namespace) -> int:
 
 
 def cmd_lerobot(a: argparse.Namespace) -> int:
-    from bruhos.trace import LEROBOT_FEATURES, load_episode, to_lerobot_frames
+    from bruhos.trace import LEROBOT_FEATURES, load_episode, to_lerobot_frames, verify_episode
 
     ep = load_episode(a.path)
+    if not verify_episode(ep):
+        # Never export training frames from a trace that does not re-hash to its
+        # trace_root: a truncated/tampered step log would otherwise be labelled
+        # next.done/next.success from the (unverified) header alone.
+        print(f"TAMPERED  trace_root={ep.trace_root}  steps={len(ep.steps)}; "
+              "refusing to export unverified frames", file=sys.stderr)
+        return 2
     print(json.dumps({"features": LEROBOT_FEATURES, "frames": to_lerobot_frames(ep)}, indent=2))
     return 0
 

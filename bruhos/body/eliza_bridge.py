@@ -153,8 +153,11 @@ class ElizaBridgeBody(Body):
         fallen = abs(roll) > self.fall_deg or abs(pitch) > self.fall_deg
         imu = Imu(roll_deg=round(roll, 1), pitch_deg=round(pitch, 1), fallen=fallen,
                   fell_forward=(pitch * self.forward_sign > 0) if fallen else None)
+        # Entities are in the robot frame (+x forward); one behind the robot (|bearing| > 90)
+        # cannot be in view, so reporting it would let a scan "find" a target it never faced.
+        objects = [d for e in self._entities if abs((d := to_detection(e)).bearing_deg) <= 90.0]
         return Observation(t=round(time.monotonic(), 3), frame=self.frame,
-                           objects=[to_detection(e) for e in self._entities], imu=imu, holding=self.holding)
+                           objects=objects, imu=imu, holding=self.holding)
 
     def act(self, primitive: str) -> bool:
         if self._halted.is_set() or self._closed.is_set():

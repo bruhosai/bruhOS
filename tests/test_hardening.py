@@ -116,3 +116,24 @@ def test_dashboard_refuses_foreign_host_headers(dashboard, host):
 @pytest.mark.parametrize("host", ["127.0.0.1:{port}", "localhost:{port}", "127.0.0.1:8876", "[::1]:{port}"])
 def test_dashboard_answers_loopback_and_ssh_tunnel(dashboard, host):
     assert _status(dashboard, host.format(port=dashboard)) == 200
+
+
+
+@pytest.mark.parametrize("bad", [
+    {"frame": 0},
+    {"t": 0.0},
+    {"t": 0.0, "frame": 0, "objects": {"label": "block"}},
+    {"t": 0.0, "frame": 0, "objects": [{"color": "red"}]},
+    {"t": 0.0, "frame": 0, "objects": [{"label": "block", "servo": 7}]},
+    {"t": 0.0, "frame": 0, "imu": {"fallen": True, "yaw_deg": 3}},
+    {"t": 0.0, "frame": 0, "line": [True, 0.0]},
+    "not an observation",
+])
+def test_observation_from_dict_rejects_malformed_records_as_value_error(bad):
+    with pytest.raises(ValueError):
+        Observation.from_dict(bad)
+
+
+def test_observation_from_dict_roundtrips_to_dict():
+    obs = Observation(t=1.5, frame=3, holding="red_block")
+    assert Observation.from_dict(obs.to_dict()) == obs

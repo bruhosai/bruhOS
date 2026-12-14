@@ -11,6 +11,7 @@ import uuid
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any, Callable
+from urllib.parse import urlsplit
 
 from bruhos.schemas import Episode
 
@@ -44,6 +45,21 @@ class IpfsSink(Sink):
     name = "ipfs"
 
     def __init__(self, api: str = "http://127.0.0.1:5001", timeout: float = 30.0):
+        # emit() builds the add endpoint by appending "/api/v0/add?..." to this
+        # base, so it must be an http(s) URL with a host and no query/fragment:
+        # "http://host:5001?token=x" would post to "/?token=x/api/v0/add?...",
+        # and a non-http scheme hands the trace payload to the wrong handler.
+        try:
+            parsed = urlsplit(api) if isinstance(api, str) else None
+            port = parsed.port if parsed else None
+        except ValueError:
+            parsed, port = None, -1
+        if (parsed is None or any(c.isspace() for c in api)
+                or parsed.scheme not in ("http", "https")
+                or not parsed.hostname or parsed.query or parsed.fragment or port == -1):
+            raise ValueError(
+                f"IpfsSink api must be an http(s) base URL with a host and no "
+                f"query/fragment, got {api!r}")
         self.api = api.rstrip("/")
         self.timeout = timeout
 

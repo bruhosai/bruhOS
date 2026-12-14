@@ -100,20 +100,32 @@ class Runtime:
             return
 
         replans, i = 0, 0
+        last = obs
         while i < len(plan):
             call = plan[i]
             if self._stop.is_set() and call.skill != "stop":
                 ep.end_reason = "stopped"
                 return
-            before = self.body.observe()
+            # A planned stop halts first: it needs no fresh observation, and a
+            # failing camera/IMU read must not keep the halt from dispatching.
+            before = last if call.skill == "stop" else self.body.observe()
             outcome = run_skill(self.ctx, call)
-            after = self.body.observe()
+            try:
+                after = self.body.observe()
+            except Exception:
+                if call.skill != "stop":
+                    raise
+                after = None
+            if after is not None:
+                last = after
             self._record(ep, "stop" if call.skill == "stop" else "skill", call, outcome, before, after)
 
             if outcome.status is Status.FALLEN:
                 ep.falls += 1
-                if self._recover(ep, after) is None:
+                recovered = self._recover(ep, after)
+                if recovered is None:
                     return
+                last = recovered
                 continue                     # resume the interrupted skill
             if outcome.status is Status.STOPPED:
                 ep.end_reason = "stopped"

@@ -90,6 +90,33 @@ def test_failed_sink_does_not_crash():
     assert ep.success and d.receipts[0][2].startswith("error")
 
 
+def test_sink_queue_is_bounded_and_drops_instead_of_piling_up():
+    from bruhos.schemas import Episode
+
+    gate, started = threading.Event(), threading.Event()
+
+    class BlockingSink(Sink):
+        name = "blocking"
+
+        def emit(self, ep):
+            started.set()
+            gate.wait(5)
+            return {}
+
+    def ep(i):
+        return Episode(episode_id=str(i), instruction="x", brain="b", body="b", started_at=0)
+
+    d = SinkDispatcher([BlockingSink()], max_pending=1)
+    assert d.submit(ep(0)) is True
+    assert started.wait(2)          # worker holds ep0 inside the hung sink
+    assert d.submit(ep(1)) is True  # fills the one pending slot
+    assert d.submit(ep(2)) is False  # dropped, not queued without bound
+    assert d.dropped == 1
+    gate.set()
+    assert d.flush(2)
+    assert [r[0] for r in d.receipts] == ["0", "1"]
+
+
 def test_out_of_scope_instruction_has_no_plan():
     ep = Runtime(SimBody(), RulesPlanner()).run("Do a backflip.")
     assert not ep.success and ep.end_reason == "no plan for instruction"

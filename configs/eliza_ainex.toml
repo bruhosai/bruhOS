@@ -2,11 +2,13 @@
 # Start the bridge from elizaOS/research/robot first, e.g.
 #   PYTHONPATH=. python -m eliza_robot.bridge.server --backend mock --port 9100
 # Authenticated (physical) bridges read the bearer token from ELIZA_AINEX_BRIDGE_AUTH_TOKEN.
-# The token is only sent over wss:// or to a loopback address (set allow_insecure = true to override).
+# The token is only sent over wss:// or to a loopback address. To override on a trusted
+# network, uncomment allow_insecure under [body] below (the [brain] setting does not apply here).
 
 [body]
 name = "eliza-ainex"
 url = "ws://127.0.0.1:9100"
+# allow_insecure = true                       # only for a trusted LAN bridge (see above)
 turn_step_deg = 15.0                         # calibrate: measure one turn_* primitive
 fall_deg = 28.0                              # profile safety.fall_pitch_rad = 0.5
 forward_sign = 1

@@ -17,10 +17,12 @@ PROFILE = {"profile": {"actions": {"groups": {"stand": {"duration_s": 0.2}, "wav
 class FakeBridge:
     """Speaks the eliza_robot command-envelope protocol on a local port."""
 
-    def __init__(self, imu_pitch=0.0, deadman_after=None):
+    def __init__(self, imu_pitch=0.0, deadman_after=None, entities=None):
         self.commands: list[tuple[str, dict]] = []
         self.imu_pitch = imu_pitch
         self.deadman_after = deadman_after
+        self.entities = entities if entities is not None else [
+            {"label": "red ball", "x": 1.0, "y": 1.0, "confidence": 0.9}]
         self.server = serve(self._handle, "127.0.0.1", 0)
         self.url = f"ws://127.0.0.1:{self.server.socket.getsockname()[1]}"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -31,8 +33,7 @@ class FakeBridge:
     def _handle(self, ws):
         self._event(ws, "session.hello", {"capabilities": {}})
         self._event(ws, "telemetry.basic", {"imu_roll": 0.0, "imu_pitch": self.imu_pitch})
-        self._event(ws, "telemetry.perception", {"entities": [
-            {"label": "red ball", "x": 1.0, "y": 1.0, "confidence": 0.9}]})
+        self._event(ws, "telemetry.perception", {"entities": self.entities})
         for raw in ws:
             msg = json.loads(raw)
             self.commands.append((msg["command"], msg["payload"]))
@@ -133,6 +134,21 @@ def test_fall_detected_from_bridge_imu():
     obs = body.observe()
     assert obs.imu.fallen and obs.imu.fell_forward
     assert obs.find("red") is not None
+    body.close()
+    bridge.close()
+
+
+def test_entity_behind_robot_is_not_reported_visible():
+    bridge = FakeBridge(entities=[
+        {"label": "red ball", "x": -1.0, "y": 0.0, "confidence": 0.9},    # directly behind
+        {"label": "blue block", "x": 0.0, "y": 1.0, "confidence": 0.9},   # abeam, bearing 90
+        {"label": "green block", "x": 1.0, "y": 0.0, "confidence": 0.9},  # in front
+    ])
+    body = _body(bridge)
+    time.sleep(0.1)
+    obs = body.observe()
+    assert [o.name for o in obs.objects] == ["blue_block", "green_block"]
+    assert obs.find("red_ball") is None
     body.close()
     bridge.close()
 

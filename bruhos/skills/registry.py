@@ -5,7 +5,9 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass, field
+from types import MappingProxyType
 from typing import Any, Callable
 
 from bruhos.body.base import Body
@@ -30,8 +32,13 @@ class Arg:
 class SkillSpec:
     name: str
     doc: str
-    args: dict[str, Arg] = field(default_factory=dict)
+    args: Mapping[str, Arg] = field(default_factory=dict)
     positional: str | None = None       # arg name used by shorthand like walk_toward(red_block)
+
+    def __post_init__(self) -> None:
+        # Own an immutable snapshot: mutating the caller's dict after
+        # construction/registration must not rewrite the whitelist.
+        object.__setattr__(self, "args", MappingProxyType(dict(self.args)))
 
     def describe(self) -> dict[str, Any]:
         return {

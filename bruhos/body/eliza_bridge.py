@@ -160,6 +160,11 @@ class ElizaBridgeBody(Body):
         if self._halted.is_set() or self._closed.is_set():
             return False
         with self._lock:
+            # Re-check under the lock: halt() may have landed while this call
+            # waited for a primitive already running, and dispatching now
+            # would move the robot after the stop was already sent.
+            if self._halted.is_set() or self._closed.is_set():
+                return False
             self._deadman.clear()
             try:
                 ok = self._walk(primitive) if primitive in WALK_PRIMITIVES else self._play(primitive)
@@ -191,6 +196,8 @@ class ElizaBridgeBody(Body):
         params = {"speed": w["speed"], "height": w["height"], "x": x, "y": 0.0, "yaw": yaw}
         if not self._send("walk.set", params).get("ok"):
             return False
+        if self._halted.is_set() or self._deadman.is_set():
+            return False
         if not self._send("walk.command", {"action": "start"}).get("ok"):
             return False
         ok = True
@@ -201,6 +208,11 @@ class ElizaBridgeBody(Body):
                     ok = False
                     break
                 time.sleep(w["heartbeat_s"])
+                # halt() sends its stop while we sleep; re-sending walk.set
+                # now would re-arm motion after that stop.
+                if self._halted.is_set() or self._deadman.is_set():
+                    ok = False
+                    break
                 if not self._send("walk.set", params).get("ok"):
                     ok = False
                     break

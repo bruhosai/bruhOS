@@ -40,3 +40,11 @@ def test_shorthand_parse():
 def test_catalog_hash_stable():
     assert catalog_hash() == catalog_hash()
     assert catalog_hash().startswith("sha256:")
+
+
+def test_shorthand_rejects_duplicate_and_empty_args():
+    pos = positional_args()
+    for text in ("kick(foot=left, foot=right)", "kick(foot=left,)",
+                 "kick(,foot=left)", "kick(foot=)"):
+        with pytest.raises(ValueError):
+            parse_call(text, pos)

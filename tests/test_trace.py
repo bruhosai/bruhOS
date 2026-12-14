@@ -77,3 +77,20 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_step_body_and_episode_header_do_not_alias_the_sealed_record():
+    ep = _episode()
+    n_objects = len(ep.steps[0].obs_before["objects"])
+    body = ep.steps[0].body()
+    body["call"]["skill"] = "wave"
+    body["call"]["args"]["target"] = "blue_block"
+    body["outcome"]["status"] = "failed"
+    body["obs_before"]["objects"].append({"label": "box"})
+    header = ep.header()
+    header["plan"][0]["args"]["target"] = "blue_block"
+    assert ep.steps[0].call == {"skill": "detect", "args": {"target": "red_block"}}
+    assert ep.steps[0].outcome["status"] == "ok"
+    assert len(ep.steps[0].obs_before["objects"]) == n_objects
+    assert ep.plan[0]["args"]["target"] == "red_block"
+    assert verify_episode(ep)

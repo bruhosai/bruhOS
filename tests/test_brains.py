@@ -65,6 +65,35 @@ def test_qwen_vl_attaches_frame():
     assert content[0]["type"] == "image_url" and content[0]["image_url"]["url"].startswith("data:image/jpeg;base64,")
 
 
+def _camera_gone():
+    raise RuntimeError("camera gone")
+
+
+def test_qwen_vl_plans_from_observation_when_frame_provider_fails():
+    cap = []
+    calls = QwenVLPlanner(transport=fake_chat(cap), frame_provider=_camera_gone).plan(
+        "Wave.", SimBody().observe(), [])
+    assert calls
+    assert isinstance(cap[0][2]["messages"][-1]["content"], str)
+
+
+def test_qwen_vl_plans_from_observation_when_frame_is_not_bytes():
+    cap = []
+    calls = QwenVLPlanner(transport=fake_chat(cap), frame_provider=lambda: "not-bytes").plan(
+        "Wave.", SimBody().observe(), [])
+    assert calls
+    assert isinstance(cap[0][2]["messages"][-1]["content"], str)
+
+
+def test_lfm3_omni_plans_from_observation_when_frame_provider_fails():
+    cap = []
+    calls = LFM3OmniPlanner(transport=fake_chat(cap), frame_provider=_camera_gone).plan(
+        "Wave.", SimBody().observe(), [])
+    assert calls
+    content = cap[0][2]["messages"][-1]["content"]
+    assert isinstance(content, str) and content.endswith("Instruction: Wave.")
+
+
 def test_lfm3_omni_request_shape():
     from bruhos.skills import CATALOG
 

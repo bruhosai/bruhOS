@@ -128,7 +128,9 @@ def follow_line(ctx: SkillContext, args: dict) -> Outcome:
     if not obs.line.visible:
         return Outcome(Status.FAILED, "no line in view")
     done = 0
-    for _ in range(ctx.max_steps):
+    # `steps` bounds total gait cycles (turns included), per the skill spec;
+    # counting only forwards let correction turns run up to max_steps cycles.
+    for _ in range(min(ctx.max_steps, args["steps"])):
         if done >= args["steps"]:
             break
         if ctx.should_stop():

@@ -56,8 +56,12 @@ def cmd_run(a: argparse.Namespace) -> int:
     cfg = _load_config(a.config)
     SpeechConfig(**cfg.get("speech", {}))
     body = _body(a.body, cfg, a.fall_prob, a.seed)
+    brain = _brain(a.brain, cfg)
+    frame_jpeg = getattr(body, "frame_jpeg", None)
+    if callable(frame_jpeg) and hasattr(brain, "frame_provider") and brain.frame_provider is None:
+        brain.frame_provider = frame_jpeg
     sinks = SinkDispatcher([LocalSink(a.traces or cfg.get("trace", {}).get("root", "traces"))])
-    rt = Runtime(body, _brain(a.brain, cfg), sinks)
+    rt = Runtime(body, brain, sinks)
     try:
         ep = rt.run(a.instruction)
     except KeyboardInterrupt:

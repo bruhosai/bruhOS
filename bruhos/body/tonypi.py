@@ -46,6 +46,7 @@ class TonyPiBody(Body):
         self.frame = 0
         self.holding: str | None = None
         self._last_seen: dict[str, Any] = {}
+        self._last_frame: Any = None
         self._setup_sensors(cfg)
 
     def _setup_sensors(self, cfg: dict[str, Any]) -> None:
@@ -74,11 +75,27 @@ class TonyPiBody(Body):
         if self.cap is not None:
             ok, frame = self.cap.read()
             if ok:
+                self._last_frame = frame
                 objects = self.detector.detect(frame)
                 line = self.line.read(frame)
+            else:
+                self._last_frame = None
         imu = self.imu.read() if self.imu else Imu()
         return Observation(t=round(time.monotonic(), 3), frame=self.frame, objects=objects,
                            imu=imu, line=line, holding=self.holding)
+
+    def frame_jpeg(self) -> bytes | None:
+        frame = self._last_frame
+        if frame is None:
+            return None
+        try:
+            import cv2
+            ok, buf = cv2.imencode(".jpg", frame)
+        except Exception:
+            return None
+        if not ok or buf is None:
+            return None
+        return buf.tobytes() if hasattr(buf, "tobytes") else bytes(buf)
 
     def act(self, primitive: str) -> bool:
         if self._halted.is_set():
@@ -110,6 +127,7 @@ class TonyPiBody(Body):
         self._halted.clear()
 
     def close(self) -> None:
+        self._last_frame = None
         if self.cap is not None:
             self.cap.release()
         if self.imu:

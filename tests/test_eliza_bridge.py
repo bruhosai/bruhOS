@@ -1,4 +1,5 @@
 import json
+import socket
 import threading
 import time
 
@@ -135,6 +136,35 @@ def test_fall_detected_from_bridge_imu():
     assert obs.find("red") is not None
     body.close()
     bridge.close()
+
+
+def test_bridge_redirect_is_never_followed(bridge, monkeypatch):
+    # SECURITY.md: HTTP redirects are never followed. A configured endpoint that
+    # answers the handshake with a redirect must not hand the motion-command
+    # channel (and the telemetry trust) to a different endpoint.
+    from bruhos.body.eliza_bridge import TOKEN_ENV
+
+    monkeypatch.setenv(TOKEN_ENV, "secret")
+    redirector = socket.socket()
+    redirector.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    redirector.bind(("127.0.0.1", 0))
+    redirector.listen(1)
+    port = redirector.getsockname()[1]
+
+    def redirect_once():
+        conn, _ = redirector.accept()
+        conn.recv(65536)
+        conn.sendall(f"HTTP/1.1 302 Found\r\nLocation: {bridge.url}/moved\r\n"
+                     "Content-Length: 0\r\nConnection: close\r\n\r\n".encode())
+        conn.close()
+        redirector.close()
+
+    threading.Thread(target=redirect_once, daemon=True).start()
+    cfg = {"body": {"url": f"ws://127.0.0.1:{port}", "timeout_s": 3.0}, "actions": {}}
+    with pytest.raises(Exception):
+        ElizaBridgeBody(cfg)
+    time.sleep(0.1)
+    assert bridge.commands == []  # nothing was ever sent to the redirect target
 
 
 def test_runtime_runs_on_bridge(bridge):

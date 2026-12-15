@@ -8,7 +8,9 @@ from urllib.parse import urlsplit
 
 def is_loopback(host: str | None) -> bool:
     host = (host or "").strip("[]").lower()
-    if host == "localhost":
+    # Debian/Ubuntu /etc/hosts maps ::1 to ip6-localhost / ip6-loopback
+    # alongside localhost; those names are this machine too.
+    if host in {"localhost", "ip6-localhost", "ip6-loopback"}:
         return True
     try:
         return ipaddress.ip_address(host).is_loopback

@@ -72,6 +72,48 @@ def test_latest_twelve_are_sorted_and_external_links_skipped(tmp_path):
     assert data['skipped'] == 1
 
 
+def test_status_data_does_not_reload_unchanged_episodes_on_every_poll(tmp_path):
+    # The console polls /status every 2s; unchanged traces must not be
+    # re-read and re-hashed on every poll as the trace directory grows.
+    ep = Runtime(SimBody(), make_planner('rules')).run('Wave hello.')
+    TraceWriter(tmp_path).write(ep)
+    from bruhos.dashboard import load_episode
+    with patch('bruhos.dashboard.load_episode', wraps=load_episode) as loader:
+        first = status_data(tmp_path)
+        second = status_data(tmp_path)
+    assert loader.call_count == 1
+    assert first == second
+    assert second['episodes'][0]['verified']
+
+
+def test_status_data_cache_invalidates_when_a_trace_changes(tmp_path):
+    ep = Runtime(SimBody(), make_planner('rules')).run('Wave hello.')
+    TraceWriter(tmp_path).write(ep)
+    assert status_data(tmp_path)['episodes'][0]['verified']
+    steps = tmp_path/ep.episode_id/'steps.jsonl'
+    records = steps.read_text().splitlines()
+    record = json.loads(records[0]);record['outcome']['detail'] = 'tampered after caching'
+    records[0] = json.dumps(record)
+    steps.write_text('\n'.join(records)+'\n')
+    assert not status_data(tmp_path)['episodes'][0]['verified']
+
+
+def test_status_data_cache_picks_up_a_repaired_episode(tmp_path):
+    broken = tmp_path/'episode-0'
+    broken.mkdir()
+    (broken/'episode.json').write_text('{}')
+    assert status_data(tmp_path)['skipped'] == 1
+    ep = Runtime(SimBody(), make_planner('rules')).run('Wave hello.')
+    ep.episode_id = 'episode-0'
+    from bruhos.trace.hashing import seal
+    seal(ep)  # episode_id is committed into the hash chain
+    TraceWriter(tmp_path).write(ep)
+    data = status_data(tmp_path)
+    assert data['skipped'] == 0
+    assert data['episodes'][0]['episode_id'] == 'episode-0'
+    assert data['episodes'][0]['verified']
+
+
 @pytest.mark.parametrize('timestamp', [True, float('nan'), float('inf'), 10**400])
 def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     ep = Runtime(SimBody(), make_planner('rules')).run('Wave hello.')

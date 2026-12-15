@@ -70,6 +70,15 @@ class ElizaBridgeBody(Body):
             "turn_s": float(walk.get("turn_s", 1.0)),
             "heartbeat_s": float(walk.get("heartbeat_s", 0.25)),
         }
+        # Documented walk.set ranges (configs/eliza_ainex.toml): reject gait
+        # parameters the bridge cannot execute before dialing the robot,
+        # instead of sending them and reporting the walk as started.
+        if not 0.015 <= self.walk["height"] <= 0.06:
+            raise ValueError(
+                f"walk.height must be within 0.015..0.06 m, got {self.walk['height']!r}")
+        if not 0.0 < self.walk["forward_x"] <= 0.05:
+            raise ValueError(
+                f"walk.forward_x must be within (0, 0.05], got {self.walk['forward_x']!r}")
         self.actions: dict[str, str | None] = {p: None for p in PRIMITIVES} | cfg.get("actions", {})
         self._halted = threading.Event()
         self._closed = threading.Event()

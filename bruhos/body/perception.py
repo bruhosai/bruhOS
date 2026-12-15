@@ -62,14 +62,18 @@ class ColorBlobDetector:
             for lo, hi in ranges:
                 mask |= cv2.inRange(hsv, np.array(lo), np.array(hi))
             mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
-            contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-            if not contours:
+            # Measure the blob in mask pixels, not cv2.contourArea: that is the
+            # polygon through the boundary pixel centres, so a solid 20x20 blob
+            # measures 361, not 400. Comparing it with min_area_px (a pixel
+            # count) rejects blobs that meet the threshold, and dividing it by
+            # the bounding-box pixel count understates the fill confidence.
+            n, _, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
+            if n <= 1:
                 continue
-            c = max(contours, key=cv2.contourArea)
-            area = cv2.contourArea(c)
+            label = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+            x, y, w, h, area = (int(v) for v in stats[label])
             if area < self.min_area_px:
                 continue
-            x, y, w, h = cv2.boundingRect(c)
             out.append(Detection(self.label, color, round(self.camera.bearing(x + w / 2), 2),
                                  self.camera.distance(max(w, h), self.size_m),
                                  round(min(1.0, area / (w * h)), 3)))

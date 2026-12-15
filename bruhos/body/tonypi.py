@@ -11,6 +11,7 @@ import importlib
 import sys
 import threading
 import time
+from pathlib import Path
 from typing import Any
 
 from bruhos.body.base import PRIMITIVES, Body
@@ -20,6 +21,17 @@ SDK_MODULES = ("hiwonder.ActionGroupControl", "HiwonderSDK.ActionGroupControl", 
 
 
 def _load_agc(sdk_path: str | None):
+    if sdk_path:
+        # import_module returns sys.modules hits without consulting sys.path, so a driver
+        # loaded earlier from elsewhere would silently override the configured sdk_path.
+        root = Path(sdk_path).resolve()
+        for mod in SDK_MODULES:
+            loaded = sys.modules.get(mod)
+            origin = getattr(loaded, "__file__", None)
+            if origin and not Path(origin).resolve().is_relative_to(root):
+                raise ImportError(
+                    f"{mod} is already loaded from {origin}, not from sdk_path {sdk_path}; "
+                    "refusing to drive the robot with a different SDK than configured")
     if sdk_path and sdk_path not in sys.path:
         sys.path.insert(0, sdk_path)
     errors = []

@@ -92,5 +92,13 @@ class LineDetector:
         m = cv2.moments(mask)
         if m["m00"] < 255 * w * 2:
             return LineReading(False, 0.0)
+        # Steer by where the tape is nearest the robot (bottom quarter of the
+        # band), not the whole-band centroid: a diagonal line crossing the
+        # band averages to centred even when it reaches the wheels far off
+        # to one side. Fall back to the whole band when the tape has not
+        # reached the near rows yet.
+        near = cv2.moments(mask[-max(1, len(mask) // 4):])
+        if near["m00"] >= 255 * w * 0.25:
+            m = near
         cx = m["m10"] / m["m00"]
         return LineReading(True, round((cx - w / 2) / (w / 2), 3))

@@ -19,6 +19,8 @@ from .writer import TraceWriter
 
 log = logging.getLogger(__name__)
 
+MAX_RECEIPTS = 128  # receipts are a recent-activity log, not an archive
+
 
 class Sink(ABC):
     name = "sink"
@@ -106,10 +108,15 @@ class SinkDispatcher:
         while (ep := self._q.get()) is not None:
             for s in self.sinks:
                 try:
-                    self.receipts.append((ep.episode_id, s.name, s.emit(ep)))
+                    receipt = (ep.episode_id, s.name, s.emit(ep))
                 except Exception as e:  # a failing sink must never take down the runtime
                     log.warning("sink %s failed for %s: %s", s.name, ep.episode_id, e)
-                    self.receipts.append((ep.episode_id, s.name, f"error: {e}"))
+                    receipt = (ep.episode_id, s.name, f"error: {e}")
+                self.receipts.append(receipt)
+                # A long-lived dispatcher must not retain one receipt per episode
+                # forever; keep only the most recent ones.
+                if len(self.receipts) > MAX_RECEIPTS:
+                    del self.receipts[:len(self.receipts) - MAX_RECEIPTS]
             self._q.task_done()
 
     def flush(self, timeout: float | None = None) -> bool:

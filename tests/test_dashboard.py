@@ -81,3 +81,18 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_index_explains_itself_without_javascript(tmp_path):
+    # Without JavaScript nothing polls /status, so the page must say so
+    # instead of showing a "Connecting" placeholder forever.
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    try:
+        with urlopen(f'http://127.0.0.1:{server.server_port}/') as response:
+            body = response.read().decode()
+    finally:
+        server.shutdown();server.server_close();worker.join(2)
+    assert '<noscript>' in body
+    assert 'JavaScript is disabled' in body

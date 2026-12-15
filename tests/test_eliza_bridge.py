@@ -99,6 +99,17 @@ def test_action_group_and_unmapped_primitive(bridge):
     body.close()
 
 
+def test_mapped_action_group_missing_from_profile_fails_at_load(bridge):
+    # The bridge profile only has "stand" and "wave" groups. A typo'd mapping
+    # must fail when the body is constructed, not as a failed skill mid-episode.
+    cfg = {"body": {"url": bridge.url, "fall_deg": 28.0},
+           "walk": {"forward_s": 0.3, "turn_s": 0.2, "heartbeat_s": 0.05},
+           "actions": {"stand": "stand", "wave": "wavee"}}
+    with pytest.raises(ValueError, match="wave.*wavee"):
+        ElizaBridgeBody(cfg)
+    assert "action.play" not in bridge.names()
+
+
 def test_never_sends_raw_servo_commands(bridge):
     body = _body(bridge)
     for p in ("stand", "forward", "turn_left", "wave", "grab", "kick_left"):

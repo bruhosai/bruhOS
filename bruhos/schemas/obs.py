@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import unicodedata
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
@@ -19,9 +20,18 @@ class Detection:
         return f"{self.color}_{self.label}" if self.color else self.label
 
     def matches(self, target: str) -> bool:
-        """`red_block`, `red`, `block`, `box` all resolve against label/color."""
-        tokens = {t for t in target.lower().replace("-", "_").split("_") if t and t not in {"the", "one"}}
-        have = {self.label.lower()} | ({self.color.lower()} if self.color else set())
+        """`red_block`, `red`, `block`, `box` all resolve against label/color.
+
+        Comparison is Unicode-normalized (NFKC + casefold), so canonically
+        equivalent spellings match: a composed label ("caf\u00e9") resolves
+        against a decomposed target ("cafe\u0301") and vice versa, and
+        fullwidth or sharp-s spellings fold to their plain forms.
+        """
+        def norm(text: str) -> str:
+            return unicodedata.normalize("NFKC", text).casefold()
+
+        tokens = {t for t in norm(target).replace("-", "_").split("_") if t and t not in {"the", "one"}}
+        have = {norm(self.label)} | ({norm(self.color)} if self.color else set())
         return bool(tokens) and tokens <= have
 
 

@@ -100,6 +100,8 @@ def validate(call: SkillCall) -> SkillCall:
 
 
 def run_skill(ctx: SkillContext, call: SkillCall) -> Outcome:
+    if call.skill == "stop":
+        return _IMPL["stop"](ctx, {})
     call = validate(call)
     if ctx.should_stop() and call.skill != "stop":
         return Outcome(Status.STOPPED, "stop requested")

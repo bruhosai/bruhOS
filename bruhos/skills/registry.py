@@ -69,7 +69,16 @@ def skill(spec: SkillSpec):
 
 
 def validate(call: SkillCall) -> SkillCall:
-    """Return a normalized call (defaults filled, types coerced) or raise SkillError."""
+    """Return a normalized call (defaults filled, types coerced) or raise SkillError.
+
+    ``stop`` is the one exception to strict validation: it preempts everything
+    (SECURITY.md), so a malformed stop -- extra args, or a brain emitting
+    ``STOP`` / ``" stop "`` -- must fail safe by halting, not fail open by
+    raising before ``halt()`` is ever reached. Dropping its args cannot cause
+    motion; every other skill stays strictly validated.
+    """
+    if isinstance(call.skill, str) and call.skill.strip().lower() == "stop":
+        return SkillCall("stop", {})
     spec = SKILLS.get(call.skill)
     if spec is None:
         raise SkillError(f"unregistered skill: {call.skill!r}")

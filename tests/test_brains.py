@@ -117,3 +117,13 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+def test_rules_brain_refuses_config_it_would_ignore():
+    # Every other brain rejects unknown options via its constructor; the
+    # offline rules planner takes none, so config meant for another brain
+    # (e.g. [brain] base_url/model left in the TOML after switching the
+    # CLI to --brain rules) must fail loudly instead of being dropped.
+    with pytest.raises(ValueError, match="rules brain takes no config"):
+        make_planner("rules", base_url="http://127.0.0.1:8000/v1", model="m")
+    assert make_planner("rules").name == "rules"

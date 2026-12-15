@@ -30,9 +30,12 @@ def _brain(name: str | None, cfg: dict[str, Any]):
     from bruhos.brain import make_planner
 
     bcfg = dict(cfg.get("brain", {}))
-    name = name or bcfg.pop("name", "rules")
-    bcfg.pop("name", None)
-    return make_planner(name, **bcfg)
+    cfg_name = bcfg.pop("name", None)
+    if name is not None and cfg_name is not None and name != cfg_name:
+        # --brain overrides the configured brain: its [brain] settings (endpoint,
+        # model, api_key) belong to cfg_name and must not leak into the override.
+        bcfg = {}
+    return make_planner(name or cfg_name or "rules", **bcfg)
 
 
 def _body(name: str, cfg: dict[str, Any], fall_prob: float, seed: int):

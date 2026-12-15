@@ -1,7 +1,12 @@
+import json
+from unittest.mock import MagicMock, patch
+
+import pytest
+
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.runtime import Runtime
 from bruhos.sim.kinematic import SimBody
-from bruhos.trace import (ChainSink, LEROBOT_FEATURES, LocalSink, load_episode, merkle_root,
+from bruhos.trace import (ChainSink, IpfsSink, LEROBOT_FEATURES, LocalSink, load_episode, merkle_root,
                           to_lerobot_frames, verify_episode)
 
 
@@ -77,3 +82,24 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_ipfs_sink_refuses_episode_that_does_not_verify():
+    ep = _episode()
+    ep.steps[0].outcome["status"] = "failed"  # edited after sealing
+    assert not verify_episode(ep)
+    with patch("bruhos.trace.sinks.urllib.request.urlopen") as urlopen:
+        with pytest.raises(ValueError, match="does not verify"):
+            IpfsSink().emit(ep)
+    urlopen.assert_not_called()
+
+
+def test_ipfs_sink_publishes_sealed_episode():
+    ep = _episode()
+    resp = MagicMock()
+    resp.read.return_value = json.dumps({"Hash": "bafytest"}).encode()
+    resp.__enter__ = lambda self: resp
+    resp.__exit__ = lambda *args: False
+    with patch("bruhos.trace.sinks.urllib.request.urlopen", return_value=resp) as urlopen:
+        assert IpfsSink().emit(ep) == {"cid": "bafytest"}
+    urlopen.assert_called_once()

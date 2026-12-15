@@ -38,6 +38,12 @@ def check(expect: str, ep: Episode, world: World) -> bool:
             return False
         dist, bearing = world.relative(o)
         return ep.success and (dist <= NEAR_M if kind == "near" else abs(bearing) <= FACING_DEG)
+    if kind == "skill":
+        # Only a planned skill step counts: runtime recovery steps run before/outside the
+        # brain's plan (e.g. auto-recovery from a staged fall), so crediting them would pass
+        # a brain that never planned the skill the prompt asked for.
+        return any(s.kind == "skill" and s.call.get("skill") == arg
+                   and s.outcome.get("status") == "ok" for s in ep.steps)
     if kind == "success":
         return ep.success
     if kind == "stopped":

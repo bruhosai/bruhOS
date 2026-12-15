@@ -81,3 +81,27 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_deeply_nested_episode_is_skipped(tmp_path):
+    broken = tmp_path/'nested'
+    broken.mkdir()
+    (broken/'episode.json').write_text('[' * 20000 + ']' * 20000)
+    data = status_data(tmp_path)
+    assert data['episodes'] == []
+    assert data['skipped'] == 1
+
+
+def test_deeply_nested_steps_line_is_skipped_and_good_episode_lists(tmp_path):
+    # The nesting can also hide in steps.jsonl under a valid header, where it
+    # reaches status_data through load_episode in the second loop.
+    ep = Runtime(SimBody(), make_planner('rules')).run('Wave hello.')
+    TraceWriter(tmp_path).write(ep)
+    good_id = ep.episode_id
+    ep.episode_id = 'nested-steps'
+    ep.started_at += 1
+    TraceWriter(tmp_path).write(ep)
+    (tmp_path/'nested-steps'/'steps.jsonl').write_text('[' * 100_000 + ']' * 100_000 + '\n')
+    data = status_data(tmp_path)
+    assert [e['episode_id'] for e in data['episodes']] == [good_id]
+    assert data['skipped'] == 1

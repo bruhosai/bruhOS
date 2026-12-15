@@ -117,3 +117,23 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+@pytest.mark.parametrize("raw", [
+    '{"plan": [{"skill": "look_at", "args": {"target": NaN}}]}',
+    '{"plan": [{"skill": "detect", "args": {"target": Infinity}}]}',
+    '{"plan": [{"skill": "detect", "args": {"target": -Infinity}}]}',
+    '{"plan": [{"skill": "walk_toward", "args": {"target": "box", "stop_distance_m": 1e999}}]}',
+    b'{"plan": [{"skill": "detect", "args": {"target": NaN}}]}',
+])
+def test_parse_plan_rejects_non_json_constants(raw):
+    # Python's json would otherwise accept these; validate() then coerces a NaN
+    # target to the string 'nan' and the robot scans for it instead of rejecting.
+    with pytest.raises(ValueError, match="non-JSON constant|non-finite"):
+        parse_plan(raw)
+
+
+def test_parse_plan_still_accepts_finite_floats():
+    plan = parse_plan('{"plan": [{"skill": "walk_toward", "args": '
+                      '{"target": "box", "stop_distance_m": 1.2e-1}}]}')
+    assert plan[0].args["stop_distance_m"] == 0.12

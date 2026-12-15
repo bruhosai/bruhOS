@@ -55,6 +55,8 @@ class ColorBlobDetector:
         import cv2
         import numpy as np
 
+        if frame is None or getattr(frame, "size", 0) == 0:
+            return []  # dropped/empty capture: no detections, not a cv2 assertion crash
         hsv = cv2.cvtColor(cv2.GaussianBlur(frame, (5, 5), 0), cv2.COLOR_BGR2HSV)
         out = []
         for color, ranges in self.hsv.items():
@@ -86,6 +88,8 @@ class LineDetector:
     def read(self, frame) -> LineReading:
         import cv2
 
+        if frame is None or getattr(frame, "size", 0) == 0:
+            return LineReading(False, 0.0)  # dropped/empty capture: no line, not a crash
         h, w = frame.shape[:2]
         roi = cv2.cvtColor(frame[int(h * (1 - self.band)):, :], cv2.COLOR_BGR2GRAY)
         _, mask = cv2.threshold(roi, self.threshold, 255, cv2.THRESH_BINARY_INV)

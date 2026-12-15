@@ -93,3 +93,15 @@ def test_failed_sink_does_not_crash():
 def test_out_of_scope_instruction_has_no_plan():
     ep = Runtime(SimBody(), RulesPlanner()).run("Do a backflip.")
     assert not ep.success and ep.end_reason == "no plan for instruction"
+
+
+def test_episode_duration_survives_wall_clock_step(monkeypatch):
+    import bruhos.runtime.runtime as rt
+
+    walls = iter([1_700_000_000.0, 1_700_000_000.0 - 3600])  # NTP steps back 1 h
+    monos = iter([100.0, 102.0])                              # 2 s actually elapse
+    monkeypatch.setattr(rt.time, "time", lambda: next(walls))
+    monkeypatch.setattr(rt.time, "monotonic", lambda: next(monos))
+    ep = Runtime(SimBody(), RulesPlanner()).run("Wave hello.")
+    assert ep.started_at == 1_700_000_000.0
+    assert ep.ended_at == ep.started_at + 2.0

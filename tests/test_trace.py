@@ -1,8 +1,8 @@
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.runtime import Runtime
 from bruhos.sim.kinematic import SimBody
-from bruhos.trace import (ChainSink, LEROBOT_FEATURES, LocalSink, load_episode, merkle_root,
-                          to_lerobot_frames, verify_episode)
+from bruhos.trace import (ChainSink, LEROBOT_FEATURES, LocalSink, Sink, SinkDispatcher,
+                          load_episode, merkle_root, to_lerobot_frames, verify_episode)
 
 
 def _episode():
@@ -77,3 +77,23 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_failed_sink_receipt_and_log_keep_exception_type_and_traceback(caplog):
+    class BadSink(Sink):
+        name = "bad"
+
+        def emit(self, ep):
+            raise PermissionError("denied")
+
+    d = SinkDispatcher([BadSink()])
+    try:
+        with caplog.at_level("WARNING", logger="bruhos.trace.sinks"):
+            d.submit(_episode())
+            assert d.flush(2)
+    finally:
+        d.close()
+    assert d.receipts[0][2] == "error: PermissionError: denied"
+    (record,) = caplog.records
+    assert record.exc_info is not None
+    assert record.exc_info[0] is PermissionError

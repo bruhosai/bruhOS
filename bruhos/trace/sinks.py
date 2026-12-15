@@ -108,8 +108,10 @@ class SinkDispatcher:
                 try:
                     self.receipts.append((ep.episode_id, s.name, s.emit(ep)))
                 except Exception as e:  # a failing sink must never take down the runtime
-                    log.warning("sink %s failed for %s: %s", s.name, ep.episode_id, e)
-                    self.receipts.append((ep.episode_id, s.name, f"error: {e}"))
+                    # Keep the traceback and exception type: "error: denied" alone
+                    # does not say whether the sink hit permissions, network or a bug.
+                    log.warning("sink %s failed for %s: %s", s.name, ep.episode_id, e, exc_info=e)
+                    self.receipts.append((ep.episode_id, s.name, f"error: {type(e).__name__}: {e}"))
             self._q.task_done()
 
     def flush(self, timeout: float | None = None) -> bool:

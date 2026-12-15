@@ -7,7 +7,7 @@ finishes counts as completed *and* as a recovery.
 from __future__ import annotations
 
 import tomllib
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
@@ -88,6 +88,9 @@ class EvalReport:
             "completion_rate": round(self.completion_rate, 3),
             "falls": self.falls, "recovered": self.recovered,
             "recovery_rate": None if self.recovery_rate is None else round(self.recovery_rate, 3),
+            # Per-prompt detail: the aggregate counts alone cannot say which prompt
+            # failed or why, which is the first thing a JSON consumer needs.
+            "results": [asdict(r) for r in self.results],
         }
 
 

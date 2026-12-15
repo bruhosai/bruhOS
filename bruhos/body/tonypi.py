@@ -58,6 +58,11 @@ class TonyPiBody(Body):
             self.cap = cv2.VideoCapture(cam.get("device", 0))
             self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, cam.get("width", 640))
             self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, cam.get("height", 480))
+            # observe() runs seconds apart (action groups block in between), so a
+            # driver-side frame queue would hand back the oldest buffered frame --
+            # the scene from before the last move -- instead of the current one.
+            # Keep only the newest frame; best-effort, some backends ignore this.
+            self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
             model = CameraModel(cam.get("width", 640), cam.get("height", 480), cam.get("hfov_deg", 62.0))
             hsv = cfg.get("perception", {}).get("hsv")
             self.detector = ColorBlobDetector(model, **({"hsv": hsv} if hsv else {}))

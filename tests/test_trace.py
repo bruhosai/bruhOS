@@ -1,5 +1,6 @@
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.runtime import Runtime
+from bruhos.schemas import SkillCall
 from bruhos.sim.kinematic import SimBody
 from bruhos.trace import (ChainSink, LEROBOT_FEATURES, LocalSink, load_episode, merkle_root,
                           to_lerobot_frames, verify_episode)
@@ -77,3 +78,18 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_lerobot_frames_keep_rejected_plan_step():
+    class InvalidPlanner(RulesPlanner):
+        def plan(self, instruction, obs, catalog):
+            return [SkillCall("teleport")]
+
+    ep = Runtime(SimBody(), InvalidPlanner()).run("Teleport.")
+    assert [s.kind for s in ep.steps] == ["rejected"]
+
+    frames = to_lerobot_frames(ep)
+    assert len(frames) == 1
+    assert frames[0]["action"] == [-1.0, 0.0]
+    assert frames[0]["next.done"] and not frames[0]["next.success"]
+    assert frames[0]["bruhos.call"]["skill"] == "plan"

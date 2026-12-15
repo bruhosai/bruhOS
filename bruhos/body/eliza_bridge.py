@@ -156,8 +156,20 @@ class ElizaBridgeBody(Body):
         return Observation(t=round(time.monotonic(), 3), frame=self.frame,
                            objects=[to_detection(e) for e in self._entities], imu=imu, holding=self.holding)
 
+    def _fallen(self) -> bool:
+        tel = self._telemetry
+        roll = math.degrees(float(tel.get("imu_roll", 0.0)))
+        pitch = math.degrees(float(tel.get("imu_pitch", 0.0)))
+        return abs(roll) > self.fall_deg or abs(pitch) > self.fall_deg
+
     def act(self, primitive: str) -> bool:
         if self._halted.is_set() or self._closed.is_set():
+            return False
+        # Mirror SimBody: a fallen robot only runs stand-up primitives. Sending
+        # walk.set/action.play anyway would drive motors while it is down;
+        # skills check observe() first, but a fall can land between that
+        # check and this dispatch, and direct callers may not check at all.
+        if primitive not in {"stand_up_front", "stand_up_back"} and self._fallen():
             return False
         with self._lock:
             self._deadman.clear()

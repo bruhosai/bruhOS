@@ -11,6 +11,11 @@ WALK_AIM_DEG = 12.0
 LINE_DEADBAND = 0.2
 
 
+def _count(n: int, singular: str, plural: str) -> str:
+    """English count phrase for outcome details: "1 object", but "0/2 objects"."""
+    return f"{n} {singular if n == 1 else plural}"
+
+
 def _fallen(obs: Observation) -> Outcome | None:
     if obs.imu.fallen:
         return Outcome(Status.FALLEN, "fall detected", {"fell_forward": obs.imu.fell_forward})
@@ -54,7 +59,7 @@ def detect(ctx: SkillContext, args: dict) -> Outcome:
     target = args.get("target")
     if not target:
         obs = ctx.body.observe()
-        return _fallen(obs) or Outcome(Status.OK, f"{len(obs.objects)} objects",
+        return _fallen(obs) or Outcome(Status.OK, _count(len(obs.objects), "object", "objects"),
                                        {"objects": [o.name for o in obs.objects]})
     err, obs = _scan(ctx, target)
     if err:
@@ -151,8 +156,8 @@ def follow_line(ctx: SkillContext, args: dict) -> Outcome:
                 return Outcome(Status.FAILED, "lost line", {"steps": done})
             return Outcome(Status.OK, "end of line", {"steps": done})
     if done < args["steps"]:
-        return Outcome(Status.FAILED, f"step budget used after {done} steps", {"steps": done})
-    return Outcome(Status.OK, f"followed {done} steps", {"steps": done})
+        return Outcome(Status.FAILED, f"step budget used after {_count(done, 'step', 'steps')}", {"steps": done})
+    return Outcome(Status.OK, f"followed {_count(done, 'step', 'steps')}", {"steps": done})
 
 
 @skill(SkillSpec("grab", "Close the hand on the object in reach."))

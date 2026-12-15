@@ -94,6 +94,14 @@ def test_eliza_token_never_sent_over_plain_ws(monkeypatch):
         ElizaBridgeBody({"body": {"url": "ws://203.0.113.9:9100"}})
 
 
+def test_eliza_motion_channel_never_plain_ws_without_a_token(monkeypatch):
+    from bruhos.body.eliza_bridge import TOKEN_ENV, ElizaBridgeBody
+
+    monkeypatch.delenv(TOKEN_ENV, raising=False)
+    with pytest.raises(ValueError, match="cleartext"):
+        ElizaBridgeBody({"body": {"url": "ws://203.0.113.9:9100"}})
+
+
 @pytest.fixture
 def dashboard(tmp_path):
     srv = ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, root=tmp_path))

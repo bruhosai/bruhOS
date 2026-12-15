@@ -146,12 +146,16 @@ class SimBody(Body):
         self.world.heading_deg = (self.world.heading_deg - TURN_DEG) % 360.0
         return True
 
-    def _reachable(self, reach: float, cone: float, pred) -> WorldObject | None:
+    def _reachable(self, reach: float, cone: float, pred, side: str | None = None) -> WorldObject | None:
+        # side="left"/"right" restricts to that half-plane (bearing + is left, 0 is
+        # dead ahead and reachable by either side); None keeps the symmetric cone.
         w, best = self.world, None
         for o in w.objects:
             if o.in_box or o is w.holding or not pred(o):
                 continue
             dist, bearing = w.relative(o)
+            if side is not None and bearing * (1.0 if side == "left" else -1.0) < 0:
+                continue
             if dist <= reach and abs(bearing) <= cone and (best is None or dist < best[0]):
                 best = (dist, o)
         return best[1] if best else None
@@ -185,7 +189,7 @@ class SimBody(Body):
 
     def _kick(self, foot: str) -> bool:
         w = self.world
-        ball = self._reachable(KICK_REACH_M, 30.0, lambda o: o.label == "ball")
+        ball = self._reachable(KICK_REACH_M, 30.0, lambda o: o.label == "ball", side=foot)
         w.events.append(f"kick:{foot}")
         if ball:
             r = math.radians(w.heading_deg)

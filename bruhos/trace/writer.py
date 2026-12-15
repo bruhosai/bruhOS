@@ -24,17 +24,25 @@ class TraceWriter:
 
 def load_episode(path: str | Path) -> Episode:
     d = Path(path)
-    h = json.loads((d / "episode.json").read_text())
-    steps = []
-    with (d / "steps.jsonl").open() as f:
-        for line in f:
-            s = json.loads(line)
-            steps.append(Step(index=s["index"], t=s["t"], call=s["call"], outcome=s["outcome"],
-                              obs_before=s["obs_before"], obs_after=s["obs_after"],
-                              kind=s["kind"], hash=s["hash"]))
-    return Episode(
-        episode_id=h["episode_id"], instruction=h["instruction"], brain=h["brain"], body=h["body"],
-        started_at=h["started_at"], plan=h["plan"], steps=steps, success=h["success"],
-        recoveries=h["recoveries"], falls=h["falls"], ended_at=h["ended_at"], end_reason=h["end_reason"],
-        skillpack_hash=h["skillpack_hash"], brain_version=h["brain_version"], trace_root=h["trace_root"],
-    )
+    try:
+        h = json.loads((d / "episode.json").read_text())
+        steps = []
+        with (d / "steps.jsonl").open() as f:
+            for n, line in enumerate(f, 1):
+                if not line.strip():
+                    continue
+                try:
+                    s = json.loads(line)
+                except json.JSONDecodeError as e:
+                    raise ValueError(f"{d}/steps.jsonl line {n}: {e}") from e
+                steps.append(Step(index=s["index"], t=s["t"], call=s["call"], outcome=s["outcome"],
+                                  obs_before=s["obs_before"], obs_after=s["obs_after"],
+                                  kind=s["kind"], hash=s["hash"]))
+        return Episode(
+            episode_id=h["episode_id"], instruction=h["instruction"], brain=h["brain"], body=h["body"],
+            started_at=h["started_at"], plan=h["plan"], steps=steps, success=h["success"],
+            recoveries=h["recoveries"], falls=h["falls"], ended_at=h["ended_at"], end_reason=h["end_reason"],
+            skillpack_hash=h["skillpack_hash"], brain_version=h["brain_version"], trace_root=h["trace_root"],
+        )
+    except (json.JSONDecodeError, KeyError, TypeError) as e:
+        raise ValueError(f"unreadable trace at {d}: {e!r}") from e

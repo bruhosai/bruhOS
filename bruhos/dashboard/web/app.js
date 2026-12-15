@@ -21,7 +21,7 @@ function renderEpisodes() {
     list.append(
       node(
         "div",
-        episodes.length
+        selected !== "all" || episodes.length
           ? "No episodes match this filter."
           : "No robot activity yet. Completed skills will appear here.",
         "empty",
@@ -82,24 +82,28 @@ for (const button of document.querySelectorAll("[data-filter]")) {
     for (const other of document.querySelectorAll("[data-filter]"))
       other.setAttribute("aria-pressed", String(other === button));
     renderEpisodes();
+    update();
   });
 }
+let statusRequest = 0;
 async function update() {
+  const request = ++statusRequest;
   try {
-    const response = await fetch("/status", {
+    const response = await fetch(`/status?filter=${encodeURIComponent(selected)}`, {
       cache: "no-store",
       signal: AbortSignal.timeout(5000),
     });
     if (!response.ok) throw new Error("Status unavailable");
     const data = await response.json();
+    if (request !== statusRequest) return; // a newer filter/poll superseded this reply
     $("connection").classList.remove("offline");
     $("connection").lastElementChild.textContent = "Trace console connected";
     $("mode").textContent = "SAVED EPISODES · READ ONLY";
     $("version").textContent = `bruhOS ${data.version}`;
-    $("total").textContent = data.episodes.length;
+    $("total").textContent = data.recent_total;
     $("episode-label").textContent =
-      data.episodes.length === 1 ? "recent episode" : "recent episodes";
-    const verifiedCount = data.episodes.filter((ep) => ep.verified).length;
+      data.recent_total === 1 ? "recent episode" : "recent episodes";
+    const verifiedCount = data.recent_verified;
     $("verified").textContent = verifiedCount;
     $("verified-label").textContent = verifiedCount === 1
       ? "trace verified" : "traces verified";
@@ -113,6 +117,7 @@ async function update() {
       renderEpisodes();
     }
   } catch {
+    if (request !== statusRequest) return;
     $("connection").classList.add("offline");
     $("connection").lastElementChild.textContent = "Trace console disconnected";
     $("refresh").textContent = episodes.length

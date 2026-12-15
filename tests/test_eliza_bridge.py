@@ -17,10 +17,11 @@ PROFILE = {"profile": {"actions": {"groups": {"stand": {"duration_s": 0.2}, "wav
 class FakeBridge:
     """Speaks the eliza_robot command-envelope protocol on a local port."""
 
-    def __init__(self, imu_pitch=0.0, deadman_after=None):
+    def __init__(self, imu_pitch=0.0, deadman_after=None, profile_ok=True):
         self.commands: list[tuple[str, dict]] = []
         self.imu_pitch = imu_pitch
         self.deadman_after = deadman_after
+        self.profile_ok = profile_ok
         self.server = serve(self._handle, "127.0.0.1", 0)
         self.url = f"ws://127.0.0.1:{self.server.socket.getsockname()[1]}"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -37,8 +38,9 @@ class FakeBridge:
             msg = json.loads(raw)
             self.commands.append((msg["command"], msg["payload"]))
             data = PROFILE if msg["command"] == "profile.describe" else {}
+            ok = self.profile_ok if msg["command"] == "profile.describe" else True
             ws.send(json.dumps({"type": "response", "request_id": msg["request_id"], "timestamp": "t",
-                                "ok": True, "backend": "fake", "message": "ok", "data": data}))
+                                "ok": ok, "backend": "fake", "message": "ok", "data": data}))
             if msg["command"] == "action.play" and self.deadman_after is not None:
                 time.sleep(self.deadman_after)
                 self._event(ws, "safety.deadman_triggered", {"age_sec": 1.0})
@@ -143,3 +145,13 @@ def test_runtime_runs_on_bridge(bridge):
     assert ep.success
     assert ("action.play", {"name": "wave"}) in bridge.commands
     body.close()
+
+
+def test_failed_profile_describe_supplies_no_durations():
+    # The bridge rejects profile.describe but still carries a profile payload;
+    # act() must fall back to the default duration, not wait on the rejected data.
+    bridge = FakeBridge(profile_ok=False)
+    body = _body(bridge)
+    assert body.durations == {}
+    body.close()
+    bridge.close()

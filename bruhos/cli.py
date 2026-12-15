@@ -50,6 +50,7 @@ def _body(name: str, cfg: dict[str, Any], fall_prob: float, seed: int):
 
 def cmd_run(a: argparse.Namespace) -> int:
     from bruhos.runtime import Runtime
+    from bruhos.schemas import SkillCall
     from bruhos.speech import SpeechConfig
     from bruhos.trace import LocalSink, SinkDispatcher
 
@@ -68,8 +69,8 @@ def cmd_run(a: argparse.Namespace) -> int:
         body.close()
     for s in ep.steps:
         o = s.outcome
-        args = ", ".join(f"{k}={v}" for k, v in s.call["args"].items())
-        print(f"  {s.index:>2} {s.kind:<8} {s.call['skill']}({args}) -> {o['status']}  {o['detail']}")
+        call = SkillCall(s.call["skill"], s.call["args"])
+        print(f"  {s.index:>2} {s.kind:<8} {call} -> {o['status']}  {o['detail']}")
     print(json.dumps({"episode_id": ep.episode_id, "success": ep.success, "end_reason": ep.end_reason,
                       "falls": ep.falls, "recoveries": ep.recoveries, "trace_root": ep.trace_root}, indent=2))
     for _, sink, receipt in sinks.receipts:

@@ -1,8 +1,9 @@
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.runtime import Runtime
+from bruhos.schemas import Episode
 from bruhos.sim.kinematic import SimBody
-from bruhos.trace import (ChainSink, LEROBOT_FEATURES, LocalSink, load_episode, merkle_root,
-                          to_lerobot_frames, verify_episode)
+from bruhos.trace import (ChainSink, LEROBOT_FEATURES, LocalSink, Sink, SinkDispatcher,
+                          load_episode, merkle_root, to_lerobot_frames, verify_episode)
 
 
 def _episode():
@@ -77,3 +78,23 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_dispatcher_receipts_are_bounded():
+    class FastSink(Sink):
+        name = "fast"
+
+        def emit(self, ep):
+            return {"path": ep.episode_id}
+
+    dispatcher = SinkDispatcher([FastSink()])
+    try:
+        for i in range(200):
+            dispatcher.submit(Episode(episode_id=f"ep-{i}", instruction="wave",
+                                      brain="rules", body="sim", started_at=0.0))
+        assert dispatcher.flush(10)
+    finally:
+        dispatcher.close()
+    assert len(dispatcher.receipts) == 128
+    assert dispatcher.receipts[0][0] == "ep-72"
+    assert dispatcher.receipts[-1][0] == "ep-199"

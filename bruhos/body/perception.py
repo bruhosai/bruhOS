@@ -43,6 +43,31 @@ class Detector(Protocol):
     def detect(self, frame) -> list[Detection]: ...
 
 
+def _contour_filled_px(contour) -> float:
+    """Filled pixel count of a contour, not its polygon area.
+
+    ``cv2.contourArea`` measures the polygon through the boundary pixel
+    *centres*, so a solid 18x18 blob reports 289, not 324 pixels. Comparing
+    that against ``min_area_px`` rejects blobs that meet the pixel minimum,
+    and dividing it by the bounding-rect area caps a solid blob's confidence
+    below 1.0 (0.951 for a solid 40x40). Pick's theorem recovers the lattice
+    points the filled contour covers: area + boundary/2 + 1, where the
+    boundary count of each edge is gcd(|dx|, |dy|). Contour points arrive as
+    ``[[x, y], ...]`` (OpenCV shape ``(n, 1, 2)``); plain pairs work too.
+    """
+    pts = []
+    for point in contour:
+        xy = point[0] if len(point) == 1 else point
+        pts.append((int(xy[0]), int(xy[1])))
+    if not pts:
+        return 0.0
+    twice_area = boundary = 0
+    for (x1, y1), (x2, y2) in zip(pts, pts[1:] + pts[:1]):
+        twice_area += x1 * y2 - x2 * y1
+        boundary += math.gcd(abs(x2 - x1), abs(y2 - y1))
+    return abs(twice_area) / 2 + boundary / 2 + 1
+
+
 @dataclass
 class ColorBlobDetector:
     camera: CameraModel = field(default_factory=CameraModel)
@@ -65,8 +90,8 @@ class ColorBlobDetector:
             contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
             if not contours:
                 continue
-            c = max(contours, key=cv2.contourArea)
-            area = cv2.contourArea(c)
+            c = max(contours, key=_contour_filled_px)
+            area = _contour_filled_px(c)
             if area < self.min_area_px:
                 continue
             x, y, w, h = cv2.boundingRect(c)

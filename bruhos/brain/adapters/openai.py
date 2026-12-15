@@ -59,6 +59,15 @@ class OpenAICompatPlanner(Planner):
                  transport: Transport | None = None, allow_insecure: bool = False):
         self.base_url = (base_url or os.environ.get("BRUHOS_LLM_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
         self.model = model or os.environ.get("BRUHOS_LLM_MODEL") or "gpt-4o-mini"
+        if api_key is None and isinstance(api_key_env, str):
+            # Config values are hand-typed: padding around the variable name must not
+            # silently read as "no key", and a name with inner whitespace or "=" can
+            # never name a variable (e.g. a pasted "OPENAI_API_KEY=sk-..." assignment).
+            api_key_env = api_key_env.strip()
+            if any(c.isspace() or c == "=" for c in api_key_env):
+                # Do not echo the value: a pasted assignment would leak the key itself.
+                raise ValueError("api_key_env must be a bare environment variable name "
+                                 "(no whitespace or '='); check the [brain] config")
         self.api_key = api_key if api_key is not None else os.environ.get(api_key_env, "")
         if self.api_key not in PLACEHOLDER_KEYS:
             require_secure(self.base_url, "the API key", allow_insecure)

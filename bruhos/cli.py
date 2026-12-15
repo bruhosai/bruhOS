@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import sys
 import tomllib
 from typing import Any
@@ -24,6 +25,31 @@ def _load_config(path: str | None) -> dict[str, Any]:
         return {}
     with open(path, "rb") as f:
         return tomllib.load(f)
+
+
+LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
+
+
+def _configure_logging(cfg: dict[str, Any], override: str | None = None) -> int:
+    """Apply ``[logging] level`` (or ``--log-level``); reject unknown levels at startup.
+
+    Previously a ``[logging]`` section was silently ignored: a misspelled level
+    ran to completion at the default level, and there was no way to quiet the
+    sink/runtime warnings or turn on debug output.
+    """
+    section = cfg.get("logging", {})
+    if not isinstance(section, dict):
+        raise SystemExit(f"invalid [logging] config {section!r}: expected a table")
+    raw = override if override is not None else section.get("level", "WARNING")
+    if not isinstance(raw, str) or raw.strip().upper() not in LOG_LEVELS:
+        raise SystemExit(
+            f"invalid logging level {raw!r} ({' | '.join(LOG_LEVELS)})")
+    level = getattr(logging, raw.strip().upper())
+    logging.basicConfig(level=level, format="%(levelname)s %(name)s: %(message)s")
+    # basicConfig is a no-op once handlers exist; set the package logger
+    # explicitly so the configured level always takes effect.
+    logging.getLogger("bruhos").setLevel(level)
+    return level
 
 
 def _brain(name: str | None, cfg: dict[str, Any]):
@@ -54,6 +80,7 @@ def cmd_run(a: argparse.Namespace) -> int:
     from bruhos.trace import LocalSink, SinkDispatcher
 
     cfg = _load_config(a.config)
+    _configure_logging(cfg, a.log_level)
     SpeechConfig(**cfg.get("speech", {}))
     body = _body(a.body, cfg, a.fall_prob, a.seed)
     sinks = SinkDispatcher([LocalSink(a.traces or cfg.get("trace", {}).get("root", "traces"))])
@@ -81,6 +108,7 @@ def cmd_eval(a: argparse.Namespace) -> int:
     from bruhos.eval import run_eval
 
     cfg = _load_config(a.config)
+    _configure_logging(cfg, a.log_level)
     report = run_eval(lambda: _brain(a.brain, cfg), fall_prob=a.fall_prob, seed=a.seed)
     for r in report.results:
         mark = "PASS" if r.passed else "FAIL"
@@ -135,6 +163,8 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--traces")
     r.add_argument("--fall-prob", type=float, default=0.0)
     r.add_argument("--seed", type=int, default=0)
+    r.add_argument("--log-level", type=str.upper, choices=LOG_LEVELS, default=None,
+                   help="logging level (overrides [logging] level in --config)")
     r.set_defaults(fn=cmd_run)
 
     e = sub.add_parser("eval", help="run the 20-prompt English eval in the kinematic sim")
@@ -142,6 +172,8 @@ def main(argv: list[str] | None = None) -> int:
     e.add_argument("--config")
     e.add_argument("--fall-prob", type=float, default=0.0)
     e.add_argument("--seed", type=int, default=0)
+    e.add_argument("--log-level", type=str.upper, choices=LOG_LEVELS, default=None,
+                   help="logging level (overrides [logging] level in --config)")
     e.set_defaults(fn=cmd_eval)
 
     sub.add_parser("skills", help="print the skill whitelist").set_defaults(fn=cmd_skills)

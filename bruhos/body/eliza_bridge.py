@@ -56,6 +56,7 @@ class ElizaBridgeBody(Body):
         self.name = body.get("name", "eliza_bridge")
         self.url = body.get("url", "ws://127.0.0.1:9100")
         self.turn_step_deg = float(body.get("turn_step_deg", 15.0))
+        self.forward_step_m = float(body.get("forward_step_m", 0.05))
         self.timeout = float(body.get("timeout_s", 5.0))
         self.fall_deg = float(body.get("fall_deg", 55.0))
         self.forward_sign = int(body.get("forward_sign", 1))

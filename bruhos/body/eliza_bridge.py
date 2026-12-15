@@ -39,6 +39,8 @@ def to_detection(entity: dict[str, Any]) -> Detection:
     label = "_".join(words[1:] if color else words) or "object"
     x, y = float(entity.get("x", 0.0)), float(entity.get("y", 0.0))
     dist = entity.get("distance")
+    if isinstance(dist, bool):  # JSON true/false is not a range reading; fall back to x/y
+        dist = None
     return Detection(
         label=label,
         color=color,

@@ -178,11 +178,13 @@ class ElizaBridgeBody(Body):
         if not self._send("action.play", {"name": group}).get("ok"):
             return False
         end = time.monotonic() + self.durations.get(group, 1.0)
-        while time.monotonic() < end:
+        while (remaining := end - time.monotonic()) > 0:
             if self._halted.is_set() or self._deadman.is_set():
                 return False
-            time.sleep(0.05)
-        return True
+            # Cap the poll at the deadline: a full 50 ms sleep overshoots short
+            # actions and can sleep past a halt/deadman, then report success.
+            time.sleep(min(0.05, remaining))
+        return not (self._halted.is_set() or self._deadman.is_set())
 
     def _walk(self, primitive: str) -> bool:
         w = self.walk

@@ -62,3 +62,14 @@ def test_shorthand_rejects_duplicate_arg():
 def test_catalog_hash_stable():
     assert catalog_hash() == catalog_hash()
     assert catalog_hash().startswith("sha256:")
+
+
+def test_skill_call_str_quotes_ambiguous_strings_and_round_trips():
+    """A target containing ", stop_distance_m=0" used to print as a second arg in run
+    output and could not be parsed back; plain names stay bare (README format)."""
+    pos = positional_args()
+    assert str(SkillCall("walk_toward", {"target": "red_block", "stop_distance_m": 0.1})) == \
+        "walk_toward(target=red_block, stop_distance_m=0.1)"
+    for target in ("red, stop_distance_m=0", "123", "red block", 'say "hi"', ""):
+        call = SkillCall("walk_toward", {"target": target, "stop_distance_m": 0.1})
+        assert parse_call(str(call), pos) == call

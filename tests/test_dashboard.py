@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import WEB, Handler, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,14 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dynamic_trace_text_uses_dir_auto():
+    # Episode instructions/results come from saved traces, whose language is
+    # not known to the (English) console: an RTL instruction must not be
+    # forced LTR by the page direction. The title and each detail value opt
+    # into per-element direction detection; static labels stay LTR.
+    app = (WEB / "app.js").read_text(encoding="utf-8")
+    assert app.count('dir = "auto"') == 2
+    assert "instruction.dir" in app
+    assert "valueNode.dir" in app

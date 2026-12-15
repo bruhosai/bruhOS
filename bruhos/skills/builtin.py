@@ -128,17 +128,26 @@ def follow_line(ctx: SkillContext, args: dict) -> Outcome:
     if not obs.line.visible:
         return Outcome(Status.FAILED, "no line in view")
     done = 0
+    last_correction = 0
     for _ in range(ctx.max_steps):
         if done >= args["steps"]:
             break
         if ctx.should_stop():
             return Outcome(Status.STOPPED, "stop requested")
         if obs.line.offset > LINE_DEADBAND:
-            prim = "turn_right"
+            prim, correction = "turn_right", 1
         elif obs.line.offset < -LINE_DEADBAND:
-            prim = "turn_left"
+            prim, correction = "turn_left", -1
         else:
-            prim = "forward"
+            prim, correction = "forward", 0
+        if correction and last_correction == -correction:
+            # The previous correction turn crossed the line: the offset flipped
+            # sign without entering the deadband, so turning back would undo it
+            # and oscillate in place (a 15-degree turn overshoots the deadband
+            # whenever the line sits just outside it). Walk one gait along the
+            # line and re-evaluate instead of reversing immediately.
+            prim, correction = "forward", 0
+        last_correction = correction
         if not ctx.body.act(prim):
             return _refused(ctx, prim)
         if prim == "forward":

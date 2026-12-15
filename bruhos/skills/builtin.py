@@ -208,5 +208,12 @@ def stand_up(ctx: SkillContext, args: dict) -> Outcome:
 
 @skill(SkillSpec("stop", "Halt all motion now."))
 def stop(ctx: SkillContext, args: dict) -> Outcome:
-    ctx.body.halt()
+    try:
+        ctx.body.halt()
+    except Exception as e:
+        # Stop is the fail-safe skill: a halt that raises (bridge socket
+        # already closed, SDK stop failed) must still end the episode as
+        # stopped instead of crashing the control loop with no end_reason.
+        # The failure is recorded so the episode is not certified a success.
+        return Outcome(Status.STOPPED, f"halt failed: {e}", {"halt_failed": True})
     return Outcome(Status.STOPPED, "halted")

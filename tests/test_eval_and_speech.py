@@ -44,3 +44,8 @@ def test_shipped_configs_are_english(cfg):
         speech = tomllib.load(f)["speech"]
     SpeechConfig(**speech)
     assert speech["language"] == "en"
+
+
+def test_english_language_tag_spellings_are_english():
+    for tag in ("EN", "en-US", "en_GB"):
+        assert SpeechConfig(language=tag).language == "en"

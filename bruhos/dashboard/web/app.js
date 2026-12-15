@@ -96,9 +96,14 @@ async function update() {
     $("connection").lastElementChild.textContent = "Trace console connected";
     $("mode").textContent = "SAVED EPISODES · READ ONLY";
     $("version").textContent = `bruhOS ${data.version}`;
-    $("total").textContent = data.episodes.length;
+    const total = data.total ?? data.episodes.length;
+    $("total").textContent = total;
     $("episode-label").textContent =
-      data.episodes.length === 1 ? "recent episode" : "recent episodes";
+      total === 1
+        ? "recent episode"
+        : data.episodes.length < total
+          ? "recent episodes shown"
+          : "recent episodes";
     const verifiedCount = data.episodes.filter((ep) => ep.verified).length;
     $("verified").textContent = verifiedCount;
     $("verified-label").textContent = verifiedCount === 1

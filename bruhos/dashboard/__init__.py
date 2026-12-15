@@ -26,6 +26,7 @@ TRACE_ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, Overfl
 def status_data(root):
     candidates, episodes = [], []
     skipped = 0
+    header_skipped = 0
     # Sort small headers first; read/hash step histories only for the visible page.
     for path in Path(root).glob('*/episode.json'):
         try:
@@ -39,6 +40,7 @@ def status_data(root):
             candidates.append((started, path.parent))
         except TRACE_ERRORS:
             skipped += 1
+            header_skipped += 1
     for _, directory in sorted(candidates, key=lambda item: item[0], reverse=True):
         try:
             episode = load_episode(directory)
@@ -52,7 +54,8 @@ def status_data(root):
             continue
         if len(episodes) == 12:
             break
-    return {'version': __version__, 'episodes': episodes, 'skipped': skipped}
+    return {'version': __version__, 'episodes': episodes, 'skipped': skipped,
+            'total': len(candidates) + header_skipped}
 
 
 class Handler(BaseHTTPRequestHandler):

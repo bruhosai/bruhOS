@@ -91,7 +91,12 @@ class ElizaBridgeBody(Body):
         from websockets.sync.client import connect
 
         headers = {"Authorization": f"Bearer {token}"} if token else None
-        self.ws = connect(self.url, additional_headers=headers, open_timeout=self.timeout).__enter__()
+        # Bound keepalive by the command timeout (floored/capped): the websockets
+        # defaults (20 s ping + 20 s pong wait) leave a half-open bridge looking
+        # alive for up to ~40 s, serving stale telemetry the whole time.
+        ping = max(1.0, min(5.0, self.timeout))
+        self.ws = connect(self.url, additional_headers=headers, open_timeout=self.timeout,
+                          ping_interval=ping, ping_timeout=ping).__enter__()
         self._reader = threading.Thread(target=self._read, name="eliza-bridge-reader", daemon=True)
         self._reader.start()
 

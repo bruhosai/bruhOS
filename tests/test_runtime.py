@@ -93,3 +93,37 @@ def test_failed_sink_does_not_crash():
 def test_out_of_scope_instruction_has_no_plan():
     ep = Runtime(SimBody(), RulesPlanner()).run("Do a backflip.")
     assert not ep.success and ep.end_reason == "no plan for instruction"
+
+
+def test_completed_one_shot_skill_not_repeated_after_fall():
+    # wave runs to completion, then the robot tips over: recovery must not wave again.
+    from bruhos.body.base import Body
+    from bruhos.schemas import Imu, Observation
+
+    class TipAfterWave(Body):
+        name = "tip"
+
+        def __init__(self):
+            self.fallen = False
+            self.acts = []
+
+        def observe(self):
+            return Observation(t=0.0, frame=1,
+                               imu=Imu(fallen=self.fallen,
+                                       fell_forward=True if self.fallen else None))
+
+        def act(self, primitive):
+            self.acts.append(primitive)
+            if primitive == "wave":
+                self.fallen = True
+            if primitive == "stand_up_front":
+                self.fallen = False
+            return True
+
+        def halt(self):
+            pass
+
+    body = TipAfterWave()
+    ep = Runtime(body, FixedPlanner([SkillCall("wave")])).run("Wave hello.")
+    assert body.acts == ["wave", "stand_up_front"]
+    assert ep.success and ep.falls == 1 and ep.recoveries == 1

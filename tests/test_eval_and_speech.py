@@ -29,6 +29,20 @@ def test_recovery_reported_separately():
     assert 0 <= s["completion_rate"] <= 1
 
 
+def test_summary_names_the_brain_that_ran_without_an_extra_factory_call():
+    calls = []
+
+    def make_brain():
+        brain = RulesPlanner()
+        brain.name = f"brain-{len(calls)}"
+        calls.append(brain.name)
+        return brain
+
+    report = run_eval(make_brain, prompts=[{"text": "Wave hello.", "expect": ["success"]}])
+    assert calls == ["brain-0"]
+    assert report.summary()["brain"] == "brain-0"
+
+
 def test_english_is_default():
     assert SpeechConfig().language == "en"
 

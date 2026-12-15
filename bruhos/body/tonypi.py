@@ -11,6 +11,7 @@ import importlib
 import sys
 import threading
 import time
+from pathlib import Path
 from typing import Any
 
 from bruhos.body.base import PRIMITIVES, Body
@@ -20,14 +21,30 @@ SDK_MODULES = ("hiwonder.ActionGroupControl", "HiwonderSDK.ActionGroupControl", 
 
 
 def _load_agc(sdk_path: str | None):
-    if sdk_path and sdk_path not in sys.path:
-        sys.path.insert(0, sdk_path)
+    inserted = None
+    if sdk_path:
+        # Resolve before putting it on sys.path: a relative entry stays there for the
+        # life of the process and is re-interpreted against whatever the working
+        # directory is when a later lazy import (an SDK sibling module, cv2, smbus2)
+        # happens, so it can silently point at a different directory than the SDK
+        # that was loaded.
+        resolved = str(Path(sdk_path).resolve())
+        if resolved not in sys.path:
+            sys.path.insert(0, resolved)
+            inserted = resolved
     errors = []
     for mod in SDK_MODULES:
         try:
             return importlib.import_module(mod)
         except ImportError as e:
             errors.append(f"{mod}: {e}")
+    if inserted is not None:
+        # A failed load must not leave its directory at the front of sys.path,
+        # where it would shadow imports for the rest of the process.
+        try:
+            sys.path.remove(inserted)
+        except ValueError:
+            pass
     raise ImportError("Hiwonder ActionGroupControl not found; set [body].sdk_path. Tried: " + "; ".join(errors))
 
 

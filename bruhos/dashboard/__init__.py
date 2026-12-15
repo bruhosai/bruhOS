@@ -72,7 +72,13 @@ class Handler(BaseHTTPRequestHandler):
             if path not in PUBLIC:
                 self.send_error(404)
                 return
-            data = PUBLIC[path].read_bytes()
+            try:
+                data = PUBLIC[path].read_bytes()
+            except OSError:
+                # PUBLIC is built at import; an asset removed or made unreadable
+                # since then is a 404, not a dropped connection.
+                self.send_error(404)
+                return
             kind = mimetypes.guess_type(str(PUBLIC[path]))[0] or 'application/octet-stream'
         self.send_response(200)
         self.send_header('Content-Type', kind)

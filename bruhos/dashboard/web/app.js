@@ -59,8 +59,12 @@ function renderEpisodes() {
     summary.append(icon, title, result);
     const body = node("div", "", "detail");
     const dl = node("dl", "");
+    const started = Number.isFinite(ep.started_at)
+      ? new Date(ep.started_at * 1000).toLocaleString()
+      : "unknown";
     for (const [label, value] of [
       ["Episode", ep.episode_id],
+      ["Started", started],
       ["Brain", ep.brain],
       ["Result", ep.end_reason],
       ["Recoveries", String(ep.recoveries)],

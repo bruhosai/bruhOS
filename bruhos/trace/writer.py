@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 from bruhos.schemas import Episode, Step
@@ -15,11 +16,22 @@ class TraceWriter:
     def write(self, ep: Episode) -> Path:
         d = self.root / ep.episode_id
         d.mkdir(parents=True, exist_ok=True)
-        with (d / "steps.jsonl").open("w") as f:
+        # Traces hold the user's instruction and home observations; the dashboard
+        # is loopback-only, so the files must not be readable by other local users.
+        os.chmod(d, 0o700)
+        with os.fdopen(_open_private(d / "steps.jsonl"), "w") as f:
             for s in ep.steps:
                 f.write(json.dumps(s.to_dict(), sort_keys=True) + "\n")
-        (d / "episode.json").write_text(json.dumps(ep.header(), indent=2, sort_keys=True) + "\n")
+        with os.fdopen(_open_private(d / "episode.json"), "w") as f:
+            f.write(json.dumps(ep.header(), indent=2, sort_keys=True) + "\n")
         return d
+
+
+def _open_private(path: Path) -> int:
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
+    fd = os.open(path, flags, 0o600)
+    os.fchmod(fd, 0o600)  # also tighten a pre-existing file created with a loose umask
+    return fd
 
 
 def load_episode(path: str | Path) -> Episode:

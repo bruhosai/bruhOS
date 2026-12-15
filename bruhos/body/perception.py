@@ -90,7 +90,11 @@ class LineDetector:
         roi = cv2.cvtColor(frame[int(h * (1 - self.band)):, :], cv2.COLOR_BGR2GRAY)
         _, mask = cv2.threshold(roi, self.threshold, 255, cv2.THRESH_BINARY_INV)
         m = cv2.moments(mask)
-        if m["m00"] < 255 * w * 2:
+        # A tape line running ahead is a narrow vertical strip: its dark-pixel count scales
+        # with the band height, not the frame width, so the two-full-rows floor alone rejects
+        # it (an 8 px strip in a 640x480 frame). Accept a strip spanning most of the band too.
+        spans_band = mask.shape[0] > 0 and int((mask > 0).sum(axis=0).max()) * 2 >= mask.shape[0]
+        if m["m00"] == 0 or (m["m00"] < 255 * w * 2 and not spans_band):
             return LineReading(False, 0.0)
         cx = m["m10"] / m["m00"]
         return LineReading(True, round((cx - w / 2) / (w / 2), 3))

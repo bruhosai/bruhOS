@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import urllib.error
@@ -39,7 +40,22 @@ _opener = urllib.request.build_opener(_NoRedirect)
 
 
 MAX_RESPONSE_BYTES = 4 << 20
+MAX_FRAME_BYTES = 4 << 20
 PLACEHOLDER_KEYS = ("", "EMPTY")
+
+
+def frame_data_url(jpeg: bytes) -> str:
+    """Base64 data URL for a camera frame, bounded like the response body.
+
+    Without a cap a misconfigured frame_provider (e.g. a full-resolution
+    capture wired in without resizing) is base64-inflated into an unbounded
+    request payload, copying tens of megabytes on the robot before the
+    server rejects it. Reject before encoding instead.
+    """
+    if len(jpeg) > MAX_FRAME_BYTES:
+        raise ValueError(f"camera frame of {len(jpeg)} bytes exceeds the {MAX_FRAME_BYTES}-byte limit; "
+                         "resize or recompress it in frame_provider")
+    return "data:image/jpeg;base64," + base64.b64encode(jpeg).decode()
 
 
 def http_post(url: str, headers: dict[str, str], body: bytes, timeout: float) -> bytes:

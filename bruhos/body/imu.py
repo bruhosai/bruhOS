@@ -31,7 +31,12 @@ class MPU6050:
         roll = math.degrees(math.atan2(ay, az))
         pitch = math.degrees(math.atan2(-ax, math.hypot(ay, az))) * self.forward_sign
         fallen = abs(pitch) > self.fall_deg or abs(roll) > self.fall_deg
-        return Imu(round(roll, 2), round(pitch, 2), fallen, (pitch > 0) if fallen else None)
+        # Front/back direction is only meaningful when pitch dominates. A roll-dominant
+        # (sideways) fall has no front/back direction: report None (unknown) instead of
+        # False, which would claim the robot fell backward and send stand_up to the
+        # back recovery first.
+        fell_forward = (pitch > 0) if fallen and abs(pitch) >= abs(roll) else None
+        return Imu(round(roll, 2), round(pitch, 2), fallen, fell_forward)
 
     def close(self) -> None:
         self.bus.close()

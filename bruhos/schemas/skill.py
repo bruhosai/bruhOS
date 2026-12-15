@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import asdict, dataclass, field
 from enum import Enum
@@ -34,7 +35,7 @@ class SkillCall:
         return cls(skill=d["skill"], args=args)
 
     def __str__(self) -> str:
-        inner = ", ".join(f"{k}={v}" for k, v in self.args.items())
+        inner = ", ".join(f"{k}={_format_value(v)}" for k, v in self.args.items())
         return f"{self.skill}({inner})"
 
 
@@ -50,6 +51,41 @@ class Outcome:
 
     def to_dict(self) -> dict[str, Any]:
         return {"status": self.status.value, "detail": self.detail, "data": self.data}
+
+
+_BARE = re.compile(r"^[A-Za-z_][A-Za-z0-9_.-]*$")
+
+
+def _format_value(v: Any) -> str:
+    """Bare for plain names (``target=red_block``); JSON-quoted otherwise, so a string
+    containing ``,``/``=`` cannot spoof extra args in logs or break parse_call round-trips."""
+    if isinstance(v, str):
+        return v if _BARE.match(v) and isinstance(_coerce(v), str) else json.dumps(v, ensure_ascii=False)
+    return str(v)
+
+
+def _split_args(inner: str) -> list[str]:
+    """Split on commas outside double quotes (the quoting _format_value emits)."""
+    parts, buf, in_quote, escaped = [], [], False, False
+    for ch in inner:
+        if in_quote:
+            buf.append(ch)
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_quote = False
+        elif ch == '"':
+            in_quote = True
+            buf.append(ch)
+        elif ch == ",":
+            parts.append("".join(buf).strip())
+            buf = []
+        else:
+            buf.append(ch)
+    parts.append("".join(buf).strip())
+    return parts
 
 
 _CALL = re.compile(r"^\s*([a-z_][a-z0-9_]*)\s*(?:\((.*)\))?\s*$")
@@ -69,8 +105,8 @@ def parse_call(text: str, positional: dict[str, str] | None = None) -> SkillCall
     args: dict[str, Any] = {}
     positional_used = False
     if inner:
-        for part in (p.strip() for p in inner.split(",")):
-            if "=" in part:
+        for part in _split_args(inner):
+            if "=" in part and not part.startswith('"'):
                 k, v = (s.strip() for s in part.split("=", 1))
             else:
                 k = (positional or {}).get(name)
@@ -83,7 +119,7 @@ def parse_call(text: str, positional: dict[str, str] | None = None) -> SkillCall
                 v = part
             if k in args:
                 raise ValueError(f"{name}: argument {k!r} given twice: {text!r}")
-            args[k] = _coerce(v.strip("'\""))
+            args[k] = json.loads(v) if v.startswith('"') else _coerce(v.strip("'\""))
     return SkillCall(name, args)
 
 

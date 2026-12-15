@@ -1,7 +1,9 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+import re
 import threading
+from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import urlopen
@@ -81,3 +83,14 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_filters_wrap_on_narrow_screens():
+    # At 320px the panel is 244px wide inside its padding, but the three
+    # nowrap filter buttons need ~251px in a wide system font (DejaVu Sans
+    # at 12px), so without wrapping the last button is clipped by the
+    # panel's overflow:hidden instead of moving to a second row.
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    narrow = css.split('@media (max-width: 440px)', 1)[1]
+    filters = re.search(r'\.filters \{([^}]*)\}', narrow).group(1)
+    assert 'flex-wrap: wrap' in filters

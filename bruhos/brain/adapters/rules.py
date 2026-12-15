@@ -23,6 +23,20 @@ def _target(text: str) -> str | None:
     return color or noun
 
 
+# A duration-qualified wait ("wait 5 seconds then wave") cannot be expressed:
+# the v0.1 whitelist has no wait/sleep skill. Planning only the trailing
+# action would run it immediately and report success for an instruction
+# whose delay was dropped, so such instructions get no plan instead.
+_WAIT_DURATION = re.compile(
+    r"\b(?:wait|pause|stay(?:\s+(?:still|there))?|stand\s+still|"
+    r"hold(?:\s+(?:still|on))?)\s+(?:for\s+)?"
+    r"(?:\d+(?:\.\d+)?|a|an|one|two|three|four|five|six|seven|eight|nine|ten|"
+    r"eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty)\s+(?:more\s+)?"
+    r"(?:seconds?|secs?|minutes?|mins?|hours?|hrs?)\b"
+    r"|\b(?:wait|pause)\s+(?:for\s+)?\d+(?:\.\d+)?\s*(?:s|min|mins|h)\b"
+)
+
+
 def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
@@ -37,6 +51,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _WAIT_DURATION.search(instruction.lower()):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

@@ -175,7 +175,19 @@ class ElizaBridgeBody(Body):
         group = self.actions.get(primitive)
         if not group:
             return False
-        if not self._send("action.play", {"name": group}).get("ok"):
+        try:
+            resp = self._send("action.play", {"name": group})
+        except BridgeError:
+            # No response: the bridge may have accepted the group and be running
+            # it. Send the same preemptive stop halt() uses before reporting
+            # failure, so a possibly-running action is not left unstopped while
+            # the runtime replans or dispatches the next primitive.
+            try:
+                self._send("walk.command", {"action": "stop"}, preempt=True)
+            except Exception:
+                pass  # best-effort cleanup; the original failure stands
+            raise
+        if not resp.get("ok"):
             return False
         end = time.monotonic() + self.durations.get(group, 1.0)
         while time.monotonic() < end:

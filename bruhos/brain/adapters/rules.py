@@ -35,9 +35,9 @@ class RulesPlanner(Planner):
         s = " " + re.sub(r"[^a-z ]+", " ", instruction.lower()) + " "
         has = lambda *ws: any(f" {w} " in s or (" " in w and w in s) for w in ws)
 
-        if has("stop", "halt", "freeze"):
+        if has("stop", "halt", "freeze", "stand still"):
             return [_c("stop")]
-        if has("stand up", "get up", "get back up"):
+        if has("stand up", "get up", "get back up", "stand"):
             return [_c("stand_up")]
 
         into_box = re.search(r"\b(in|into|inside|to)\s+(the\s+)?(box|bin|basket)\b", s)

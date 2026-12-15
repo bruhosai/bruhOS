@@ -157,10 +157,14 @@ class ElizaBridgeBody(Body):
                            objects=[to_detection(e) for e in self._entities], imu=imu, holding=self.holding)
 
     def act(self, primitive: str) -> bool:
-        if self._halted.is_set() or self._closed.is_set():
+        if self._halted.is_set() or self._closed.is_set() or self._deadman.is_set():
             return False
         with self._lock:
-            self._deadman.clear()
+            if self._deadman.is_set():
+                # A watchdog trip latches: motion stays refused until resume()
+                # acknowledges it, instead of the next primitive silently
+                # clearing the trip and driving again.
+                return False
             try:
                 ok = self._walk(primitive) if primitive in WALK_PRIMITIVES else self._play(primitive)
             except BridgeError:
@@ -218,6 +222,7 @@ class ElizaBridgeBody(Body):
 
     def resume(self) -> None:
         self._halted.clear()
+        self._deadman.clear()
 
     def close(self) -> None:
         self._closed.set()

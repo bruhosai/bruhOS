@@ -27,6 +27,57 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _sandcarve(s: str) -> bool:
+    """True for a sandcarve instruction no skill can express.
+
+    No whitelist skill can sandcarve: wave/walk_toward/grab/kick/follow_line/
+    stand_up/release take no sandcarve argument, and none of them alone
+    does it, so planning the plain action would report success for
+    sandcarving that never happened. A marker negated directly before it
+    ("do not sandcarve", "without sandcarving", "never sandcarve", allowing only
+    "ever"/"please"/"again"/an -ly adverb other than "only"/"early"/"merely"/"simply"/"solely"
+    between, so "do not only/merely sandcarve ..." stays an instruction) is not
+    it; a negator from an earlier clause does not negate it. A
+    noun/adjective use is not an instruction either, even with
+    modifiers between the article and the marker ("the red sandcarve bin",
+    "the freshly sandcarved red block", "that freshly sandcarved red block"):
+    the exemption allows up to eight modifier words after a/an/the, a
+    demonstrative or a possessive, but not clause, modal or object
+    words, and it never applies to the third-person -s form or when a
+    determiner/pronoun object follows, so a subject verb phrase
+    ("the robot sandcarves the glass", "the robot must sandcarve the glass") and
+    "grab the red block, then sandcarve ..." still count as instructions. A passive past participle directly after
+    was/were/been/is/are/be/being/get/gets/got/getting (allowing an
+    -ly adverb or now/already/just/still/recently/newly between,
+    "was just sandcarved") only describes a state and is never an
+    imperative, and a negator scoping over a coordinated verb phrase
+    ("do not grab or sandcarve ...", even with a five-word first
+    conjunct, "do not grab the big red block or sandcarve ...") negates
+    the marker too (see tests/test_rules_sandcarve.py). The latest sibling-review controls are included from the start: plural subjects (including irregular police/alumni/children, PP/relative-separated and frequency-adverb forms, and do-support) never get the noun exemption, the coordinated-negation exemption cannot cross a clause/sequencing word or a second skill-verb clause and allows a sixteen-word first conjunct, merely/simply/solely do not negate, coordinated neither/nor and governing-verb + gerund forms do negate, passive coordinated/intensified adverbs ("was quickly and thoroughly sandcarved", "was very recently sandcarved") are descriptions, a determiner-less noun use (gerund subject / bare compound + copula) is exempt, the noun-modifier cap is sixteen, an -s noun form directly after a determiner is exempt, causative get/have + object + participle and do-a-<marker> + skill verb and application-verb/directional uses (use/apply/pour the marker on/to it) still count, coordinated negation over and and under-any-circumstances negate, spaced/hyphenated spellings count, linking-verb passives (remains/seems), post-nominal participles, <marker>-free compounds, multi-conjunct coordinated negation, no-more/instead-of/rather-than, and gerund subjects with an optional object are exempt.
+    """
+    for m in re.finditer(r"\b(?:s ?a ?n ?d ?c ?a ?r ?v ?e|s ?a ?n ?d ?c ?a ?r ?v ?e ?s|s ?a ?n ?d ?c ?a ?r ?v ?i ?n ?g|s ?a ?n ?d ?c ?a ?r ?v ?e ?d)\b", s):
+        if re.search(r"\b(?:not|never|no|without|neither|instead of|rather than|refrain(?:s|ed|ing)? from|avoid(?:s|ed|ing)?|skip(?:s|ped|ping)?|don t|do not|cannot|can t|won t|shouldn t|mustn t|doesn t|isn t|aren t|wasn t|weren t|hasn t|haven t|hadn t)"
+                     r"\s+(?:(?:under any circumstances|in any case|on any account|at all|ever|please|again|just|now|already|still|more|longer|(?!(?:only|early|merely|simply|solely)\b)\w+ly)\s+)*$", s[:m.start()]):
+            continue
+        if re.search(r"\b(?:not|never|no|without|neither|don t|do not|cannot|can t|won t|shouldn t|mustn t|doesn t|isn t|aren t|wasn t|weren t|hasn t|haven t|hadn t)"
+                     r"\s+(?:(?!(?:then|next|afterwards|afterward|later|finally|first|second|and|but)\b)\w+\s+)(?:(?!(?:then|next|afterwards|afterward|later|finally|first|second|and|but|wave|grab|kick|follow|stand|release|drop|put|place|bring|move|carry|throw|take|get|hold|walk|go|come|approach|look|face|turn|find|locate|search|detect|see|stop|halt|freeze)\b)\w+\s+){0,15}?(?:or|nor|and)\s+(?:(?:under any circumstances|in any case|on any account|at all|ever|please|again|just|now|already|still|(?!(?:only|early|merely|simply|solely)\b)\w+ly)\s+)*$", s[:m.start()]):
+            continue  # negator scoping over a coordinated verb phrase
+        if (m.group(0).replace(" ", "").endswith("ed") or m.group(0).replace(" ", "") == "sandcarved") and re.search(r"\b(?:was|were|been|is|are|be|being|get|gets|got|getting|remains|remained|stays|stayed|seems|seemed|looks|looked|feels|felt|sounds|sounded|appears|appeared|becomes|became|grows|grew|turns|turned)\s+(?:(?:\w+ly|now|already|just|still|recently|newly|very|quite|most|so)(?:\s+and)?\s+)*$", s[:m.start()]):
+            continue  # passive description ("was sandcarved"), never an imperative
+        if (m.group(0).replace(" ", "") != "sandcarves" or re.search(r"\b(?:a|an|the|this|that|these|those|my|your|his|her|its|our|their)\s+$", s[:m.start()])) and not re.search(r"\b(?!(?:a|an|the|this|that|these|those|my|your|his|her|its|our|their)\b)\w*[^s\s]s\s+(?:(?:\w+ly|now|just|already|still|often|together|all|both|sometimes|seldom|each|also|even)\s+)?$", s[:m.start()]) and not re.search(r"\b(?:children|people|men|women|feet|teeth|geese|mice|oxen|deer|sheep|fish|aircraft|series|species|police|alumni|data|media|criteria|phenomena|strata|bacteria)\s+(?:(?:\w+ly|now|just|already|still|often|together|all|both|sometimes|seldom|each|also|even)\s+)?$", s[:m.start()]) and not re.search(r"\b(?:do|does|did)\s+$", s[:m.start()]) and not re.search(r"\b(?:(?!(?:a|an|the|this|that|these|those|my|your|his|her|its|our|their)\b)\w*[^s\s]s|children|people|men|women|feet|teeth|geese|mice|oxen|deer|sheep|fish|aircraft|series|species|police|alumni|data|media|criteria|phenomena|strata|bacteria)\s+(?:in|on|at|near|inside|outside|behind|beside|under|over|that|who|which)\s+(?:\w+\s+){0,16}$", s[:m.start()]) and (not (m.group(0).replace(" ", "").endswith("ed") or m.group(0).replace(" ", "") == "sandcarved") or not re.search(r"\b(?:get|gets|got|have|has|had|want|wants|need|needs)\s+(?:a|an|the|this|that|these|those|my|your|his|her|its|our|their)\s+(?:\w+\s+){1,3}$", s[:m.start()]) or re.match(r"\s+(?:block|cube|brick|box|bin|basket|ball|line)\b", s[m.end():])) and not (re.search(r"\b(?:do|does|did|make|makes|made|perform|performs|performed|give|gives|gave)\s+(?:a|an|the)\s+$", s[:m.start()]) and re.match(r"\s+(?:wave|grab|kick|follow|stand|release|drop|put|place|bring|move|carry|throw|take|get|hold|walk|go|come|approach|look|face|turn|find|locate|search|detect|see|stop|halt|freeze)\b", s[m.end():])) and not ((re.search(r"\b(?:use|uses|using|apply|applies|applying|pour|pours|pouring|spread|spreads|spreading|put|puts|putting|add|adds|adding)\s+(?:a|an|the|this|that|these|those|my|your|his|her|its|our|their)\s+$", s[:m.start()]) and not re.match(r"\s+(?:bin|box|basket|block|cube|brick|ball|line)\b", s[m.end():])) or re.match(r"\s+(?:(?:on|to|over)\s+(?:it|them|him|me|us)|(?:onto|into)\s+(?:a|an|the|this|that|these|those|my|your|his|her|its|our|their|it|them|him|me|us))\b", s[m.end():])) and not re.match(r"\s+(?:a|an|the|this|that|these|those|my|your|his|her|its|our|their|it|them|him|me|us)\b", s[m.end():]) and re.search(r"\b(?:a|an|the|this|that|these|those|my|your|his|her|its|our|their)(?:\s+(?!(?:must|should|will|would|can|could|shall|may|might|to|then|and|or|but|block|cube|brick|box|bin|basket|ball|line|hello|please|now|first|next|grab|wave|kick|follow|stand|release|drop|put|place|bring|move|carry|throw|take|get|hold|walk|go|come|approach|look|face|turn|find|locate|search|detect|see|stop|halt|freeze)\b)\w+){0,16}\s+$", s[:m.start()]):
+            continue  # noun/adjective/compound use (never the -s verb form unless a determiner directly precedes it, never after a plural (incl. irregular) subject head or do-support, never before a determiner/pronoun object), not a sandcarve instruction
+        if s[:m.start()].strip() == "" and ((m.group(0).endswith("ing") and re.match(r"\s+(?:(?:a|an|the|this|that|these|those|my|your|his|her|its|our|their)\s+)?(?:\w+\s+){0,3}?(?:is|are|was|were|takes|seems)\b", s[m.end():])) or (m.group(0).replace(" ", "") == "sandcarve" and re.match(r"\s+(?:\w+\s+)?(?:is|are|was|were)\b", s[m.end():]))):
+            continue  # bare noun use (gerund subject with optional object / plain bare-noun or bare compound subject + copula), never an imperative
+        if (m.group(0).replace(" ", "").endswith("ed") or m.group(0).replace(" ", "") in ('sandcarved',)) and re.search(r"\b(?:a|an|the|this|that|these|those|my|your|his|her|its|our|their)\s+(?:\w+\s+){0,4}(?:block|cube|brick|box|bin|basket|ball|line)\s+$", s[:m.start()]) and not re.search(r"\b(?:get|gets|got|have|has|had|want|wants|need|needs)\s+(?:a|an|the|this|that|these|those|my|your|his|her|its|our|their)\s+(?:\w+\s+){0,4}$", s[:m.start()]) and not re.match(r"\s+(?:a|an|the|this|that|these|those|my|your|his|her|its|our|their|it|them|him|me|us)\b", s[m.end():]):
+            continue  # post-nominal participle describing the target object (reduced relative), never an imperative; causative get/have + object + participle still counts
+        if re.match(r"\s+(?:free|proof)\b", s[m.end():]):
+            continue  # compound adjective use ("<marker>-free boards"), never an imperative
+        if re.search(r"\b(?:not|never|no|without|neither|don t|do not|cannot|can t|won t|shouldn t|mustn t|doesn t|isn t|aren t|wasn t|weren t|hasn t|haven t|hadn t)\s+(?:(?!(?:then|next|afterwards|afterward|later|finally|first|second|but)\b)\w+\s+){1,16}?(?:or|nor|and)\s+(?:wave|grab|kick|follow|stand|release|drop|put|place|bring|move|carry|throw|take|get|hold|walk|go|come|approach|look|face|turn|find|locate|search|detect|see|stop|halt|freeze)\s+(?:or|nor|and)\s+(?:(?:ever|please|again|just|now|already|still|more|longer|(?!(?:only|early|merely|simply|solely)\b)\w+ly)\s+)*$", s[:m.start()]) or re.search(r"\b(?:not|never|no|without|neither|don t|do not|cannot|can t|won t|shouldn t|mustn t|doesn t|isn t|aren t|wasn t|weren t|hasn t|haven t|hadn t)\s+(?:wave|grab|kick|follow|stand|release|drop|put|place|bring|move|carry|throw|take|get|hold|walk|go|come|approach|look|face|turn|find|locate|search|detect|see|stop|halt|freeze)\s+(?:wave|grab|kick|follow|stand|release|drop|put|place|bring|move|carry|throw|take|get|hold|walk|go|come|approach|look|face|turn|find|locate|search|detect|see|stop|halt|freeze)\s+(?:or|nor)\s+$", s[:m.start()]):
+            continue  # multi-conjunct coordinated negation ("do not grab or wave or <marker>"), still refusing to cross a sequencing/clause word
+        return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +88,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _sandcarve(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

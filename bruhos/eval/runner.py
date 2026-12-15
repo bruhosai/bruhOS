@@ -21,6 +21,11 @@ NEAR_M = 0.15
 FACING_DEG = 8.0
 
 
+def _plan_entry(call: dict[str, Any]) -> str:
+    args = ", ".join(f"{k}={v}" for k, v in call.get("args", {}).items())
+    return f"{call['skill']}({args})" if args else call["skill"]
+
+
 def load_prompts(path: str | Path = PROMPTS) -> list[dict[str, Any]]:
     with open(path, "rb") as f:
         return tomllib.load(f)["prompt"]
@@ -106,5 +111,5 @@ def run_eval(make_brain: Callable[[], Planner], fall_prob: float = 0.0, seed: in
         recovered = sum(1 for s in ep.steps if s.kind == "recovery" and s.outcome["status"] == "ok")
         initial_fall = 1 if p.get("world", {}).get("fallen") else 0
         results.append(PromptResult(p["text"], not failed, ep.end_reason,
-                                    [f"{c['skill']}" for c in ep.plan], ep.falls + initial_fall, recovered, failed))
+                                    [_plan_entry(c) for c in ep.plan], ep.falls + initial_fall, recovered, failed))
     return EvalReport(brain=make_brain().name, fall_prob=fall_prob, seed=seed, results=results)

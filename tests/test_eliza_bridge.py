@@ -143,3 +143,21 @@ def test_runtime_runs_on_bridge(bridge):
     assert ep.success
     assert ("action.play", {"name": "wave"}) in bridge.commands
     body.close()
+
+
+@pytest.mark.parametrize("walk", [
+    {"height": 1.0}, {"height": 0.001}, {"height": float("nan")}, {"height": float("inf")},
+    {"forward_x": 10.0}, {"forward_x": 0.0}, {"forward_x": -0.02},
+    {"forward_x": float("nan")}, {"forward_x": float("inf")},
+])
+def test_walk_gait_limits_rejected_before_connecting(bridge, walk):
+    with pytest.raises(ValueError, match=r"walk\.(height|forward_x)"):
+        _body(bridge, **walk)
+    assert bridge.commands == []
+
+
+@pytest.mark.parametrize("walk", [{"height": 0.015}, {"height": 0.06}, {"forward_x": 0.05}])
+def test_walk_gait_limit_boundaries_accepted(bridge, walk):
+    body = _body(bridge, **walk)
+    assert body.act("forward")
+    body.close()

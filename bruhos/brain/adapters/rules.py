@@ -8,7 +8,8 @@ from typing import Any
 from bruhos.brain.base import Planner
 from bruhos.schemas import Observation, SkillCall
 
-COLORS = {"red", "blue", "green", "yellow", "black", "white", "orange", "purple"}
+COLORS = {"red", "blue", "green", "yellow", "black", "white", "orange", "purple",
+          "brown", "gray", "grey", "pink"}
 NOUNS = {"block": "block", "cube": "block", "brick": "block", "box": "box", "bin": "box",
          "basket": "box", "ball": "ball", "line": "line"}
 
@@ -16,6 +17,8 @@ NOUNS = {"block": "block", "cube": "block", "brick": "block", "box": "box", "bin
 def _target(text: str) -> str | None:
     words = re.findall(r"[a-z]+", text.lower())
     color = next((w for w in words if w in COLORS), None)
+    if color == "grey":
+        color = "gray"  # one canonical spelling, matching bridge detections
     nouns = [NOUNS[w] for w in words if w in NOUNS]
     noun = next((n for n in nouns if n != "box"), "box" if "box" in nouns else None)
     if color and noun:

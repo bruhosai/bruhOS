@@ -56,6 +56,14 @@ class Runtime:
         )
         try:
             self._run(ep)
+        except Exception as e:  # a body/skill failure must end the episode, not crash the control loop
+            log.exception("episode failed with an unexpected error")
+            ep.success = False
+            ep.end_reason = f"runtime error: {e}"
+            try:
+                self.body.halt()
+            except Exception:
+                log.exception("body halt failed after runtime error")
         finally:
             ep.ended_at = time.time()
             seal(ep)

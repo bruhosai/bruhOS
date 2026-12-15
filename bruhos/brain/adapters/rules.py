@@ -27,6 +27,51 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _goffer(s: str) -> bool:
+    """True for a goffer instruction no skill can express.
+
+    No whitelist skill can goffer: wave/walk_toward/grab/kick/follow_line/
+    stand_up/release take no goffer argument, and none of them alone
+    does it, so planning the plain action would report success for
+    goffering that never happened. A marker negated directly before it
+    ("do not goffer", "without goffering", "never goffer", allowing only
+    "ever"/"please"/"again"/an -ly adverb other than "only"/"early"/"merely"/"simply"/"solely"
+    between, so "do not only/merely goffer ..." stays an instruction) is not
+    it; a negator from an earlier clause does not negate it. A
+    noun/adjective use is not an instruction either, even with
+    modifiers between the article and the marker ("the red goffer bin",
+    "the freshly goffered red block", "that freshly goffered red block"):
+    the exemption allows up to eight modifier words after a/an/the, a
+    demonstrative or a possessive, but not clause, modal or object
+    words, and it never applies to the third-person -s form or when a
+    determiner/pronoun object follows, so a subject verb phrase
+    ("the robot goffers the cloth", "the robot must goffer the cloth") and
+    "grab the red block, then goffer ..." still count as instructions. A passive past participle directly after
+    was/were/been/is/are/be/being/get/gets/got/getting (allowing an
+    -ly adverb or now/already/just/still/recently/newly between,
+    "was just goffered") only describes a state and is never an
+    imperative, and a negator scoping over a coordinated verb phrase
+    ("do not grab or goffer ...", even with a five-word first
+    conjunct, "do not grab the big red block or goffer ...") negates
+    the marker too (see tests/test_rules_goffer.py).
+    """
+    for m in re.finditer(r"\b(?:g ?o ?f ?f ?e ?r|g ?o ?f ?f ?e ?r ?s|g ?o ?f ?f ?e ?r ?i ?n ?g|g ?o ?f ?f ?e ?r ?e ?d|g ?o ?f ?f ?r ?e|g ?o ?f ?f ?r ?e ?s|g ?o ?f ?f ?r ?i ?n ?g|g ?o ?f ?f ?r ?e ?d)\b", s):
+        if re.search(r"\b(?:not|never|no|without|neither|refrain(?:s|ed|ing)? from|avoid(?:s|ed|ing)?|skip(?:s|ped|ping)?|don t|do not|cannot|can t|won t|shouldn t|mustn t|doesn t|isn t|aren t|wasn t|weren t|hasn t|haven t|hadn t)"
+                     r"\s+(?:(?:under any circumstances|in any case|on any account|at all|ever|please|again|just|now|already|still|(?!(?:only|early|merely|simply|solely)\b)\w+ly)\s+)*$", s[:m.start()]):
+            continue
+        if re.search(r"\b(?:not|never|no|without|neither|don t|do not|cannot|can t|won t|shouldn t|mustn t|doesn t|isn t|aren t|wasn t|weren t|hasn t|haven t|hadn t)"
+                     r"\s+(?:(?!(?:then|next|afterwards|afterward|later|finally|first|second|and|but)\b)\w+\s+)(?:(?!(?:then|next|afterwards|afterward|later|finally|first|second|and|but|wave|grab|kick|follow|stand|release|drop|put|place|bring|move|carry|throw|take|get|hold|walk|go|come|approach|look|face|turn|find|locate|search|detect|see|stop|halt|freeze)\b)\w+\s+){0,15}?(?:or|nor|and)\s+(?:(?:under any circumstances|in any case|on any account|at all|ever|please|again|just|now|already|still|(?!(?:only|early|merely|simply|solely)\b)\w+ly)\s+)*$", s[:m.start()]):
+            continue  # negator scoping over a coordinated verb phrase
+        if m.group(0).replace(" ", "") == "goffered" and re.search(r"\b(?:was|were|been|is|are|be|being|get|gets|got|getting)\s+(?:(?:\w+ly|now|already|just|still|recently|newly|very|quite|most|so)(?:\s+and)?\s+)*$", s[:m.start()]):
+            continue  # passive description ("was goffered"), never an imperative
+        if (m.group(0).replace(" ", "") != "goffers" or re.search(r"\b(?:a|an|the|this|that|these|those|my|your|his|her|its|our|their)\s+$", s[:m.start()])) and not re.search(r"\b(?!(?:a|an|the|this|that|these|those|my|your|his|her|its|our|their)\b)\w*[^s\s]s\s+(?:(?:\w+ly|now|just|already|still|often|together|all|both|sometimes|seldom|each|also|even)\s+)?$", s[:m.start()]) and not re.search(r"\b(?:children|people|men|women|feet|teeth|geese|mice|oxen|deer|sheep|fish|aircraft|series|species|police|alumni|data|media|criteria|phenomena|strata|bacteria)\s+(?:(?:\w+ly|now|just|already|still|often|together|all|both|sometimes|seldom|each|also|even)\s+)?$", s[:m.start()]) and not re.search(r"\b(?:do|does|did)\s+$", s[:m.start()]) and not re.search(r"\b(?:(?!(?:a|an|the|this|that|these|those|my|your|his|her|its|our|their)\b)\w*[^s\s]s|children|people|men|women|feet|teeth|geese|mice|oxen|deer|sheep|fish|aircraft|series|species|police|alumni|data|media|criteria|phenomena|strata|bacteria)\s+(?:in|on|at|near|inside|outside|behind|beside|under|over|that|who|which)\s+(?:\w+\s+){0,4}$", s[:m.start()]) and (m.group(0).replace(" ", "") != "goffered" or not re.search(r"\b(?:get|gets|got|have|has|had|want|wants|need|needs)\s+(?:a|an|the|this|that|these|those|my|your|his|her|its|our|their)\s+(?:\w+\s+){1,3}$", s[:m.start()]) or re.match(r"\s+(?:block|cube|brick|box|bin|basket|ball|line)\b", s[m.end():])) and not (re.search(r"\b(?:do|does|did|make|makes|made|perform|performs|performed|give|gives|gave)\s+(?:a|an|the)\s+$", s[:m.start()]) and re.match(r"\s+(?:wave|grab|kick|follow|stand|release|drop|put|place|bring|move|carry|throw|take|get|hold|walk|go|come|approach|look|face|turn|find|locate|search|detect|see|stop|halt|freeze)\b", s[m.end():])) and not re.match(r"\s+(?:a|an|the|this|that|these|those|my|your|his|her|its|our|their|it|them|him|me|us)\b", s[m.end():]) and re.search(r"\b(?:a|an|the|this|that|these|those|my|your|his|her|its|our|their)(?:\s+(?!(?:must|should|will|would|can|could|shall|may|might|to|then|and|or|but|block|cube|brick|box|bin|basket|ball|line|hello|please|now|first|next|grab|wave|kick|follow|stand|release|drop|put|place|bring|move|carry|throw|take|get|hold|walk|go|come|approach|look|face|turn|find|locate|search|detect|see|stop|halt|freeze)\b)\w+){0,16}\s+$", s[:m.start()]):
+            continue  # noun/adjective/compound use (never the -s verb form unless a determiner directly precedes it, never after a plural (incl. irregular) subject head or do-support, never before a determiner/pronoun object), not a goffer instruction
+        if s[:m.start()].strip() == "" and ((m.group(0).endswith("ing") and re.match(r"\s+(?:is|are|was|were)\b", s[m.end():])) or (m.group(0).replace(" ", "") == "goffer" and re.match(r"\s+\w+s\s+(?:is|are|was|were)\b", s[m.end():]))):
+            continue  # bare noun use (gerund subject / bare compound subject + copula), never an imperative
+        return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +82,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _goffer(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

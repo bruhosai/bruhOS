@@ -8,6 +8,14 @@ from urllib.parse import urlsplit
 
 def is_loopback(host: str | None) -> bool:
     host = (host or "").strip("[]").lower()
+    try:
+        # The resolver and http.client apply IDNA nameprep to the host before
+        # connecting, so e.g. fullwidth "ｌｏｃａｌｈｏｓｔ" and ideographic-dot
+        # "127。0。0。1" really do reach loopback. Judge the same normalised
+        # name they will connect to, not the raw spelling.
+        host = host.encode("idna").decode("ascii")
+    except (UnicodeError, ValueError):
+        pass
     if host == "localhost":
         return True
     try:

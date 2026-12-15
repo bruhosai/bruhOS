@@ -29,9 +29,15 @@ from .qwen_vl import QwenVLPlanner
 _JSON_TYPES = {"str": "string", "int": "integer", "float": "number", "bool": "boolean"}
 
 
-def _ask(objects: list[tuple[str, float]], instruction: str, holding: str | None = None) -> str:
-    seen = [{"name": n, "distance_m": d} for n, d in objects]
-    return f"Observation: {json.dumps({'objects': seen, 'holding': holding})}\nInstruction: {instruction}"
+def _ask(objects: list[tuple[str, float | None, float]], instruction: str,
+         holding: str | None = None, line: dict[str, Any] | None = None) -> str:
+    # Bearing is signed (+ left / - right): without it "the block on your left" is
+    # unanswerable from the text prompt, and without the line state a follow_line
+    # plan cannot tell a visible line from no line at all.
+    seen = [{"name": n, "distance_m": d, "bearing_deg": b} for n, d, b in objects]
+    obs = {"objects": seen, "holding": holding,
+           "line": line if line is not None else {"visible": False, "offset": 0.0}}
+    return f"Observation: {json.dumps(obs)}\nInstruction: {instruction}"
 
 
 def _plan(*calls: tuple[str, dict[str, Any]]) -> str:
@@ -39,18 +45,18 @@ def _plan(*calls: tuple[str, dict[str, Any]]) -> str:
 
 
 EXAMPLES = [
-    (_ask([("orange_block", 0.7), ("box", 1.0)], "Put the orange cube in the bin."),
+    (_ask([("orange_block", 0.7, 10.0), ("box", 1.0, -5.0)], "Put the orange cube in the bin."),
      _plan(("detect", {"target": "orange_block"}), ("walk_toward", {"target": "orange_block"}), ("grab", {}),
            ("walk_toward", {"target": "box"}), ("release", {}))),
-    (_ask([("box", 0.9), ("purple_ball", 0.5)], "Bring the purple ball to the box."),
+    (_ask([("box", 0.9, -5.0), ("purple_ball", 0.5, 15.0)], "Bring the purple ball to the box."),
      _plan(("detect", {"target": "purple_ball"}), ("walk_toward", {"target": "purple_ball"}), ("grab", {}),
            ("walk_toward", {"target": "box"}), ("release", {}))),
-    (_ask([("box", 0.9)], "Kick the purple ball with your left foot."),
+    (_ask([("box", 0.9, 0.0)], "Kick the purple ball with your left foot."),
      _plan(("detect", {"target": "purple_ball"}), ("walk_toward", {"target": "purple_ball", "stop_distance_m": 0.12}),
            ("kick", {"foot": "left"}))),
-    (_ask([("box", 0.9)], "Pick up the white brick."),
+    (_ask([("box", 0.9, 0.0)], "Pick up the white brick."),
      _plan(("detect", {"target": "white_block"}), ("walk_toward", {"target": "white_block"}), ("grab", {}))),
-    (_ask([("box", 0.9)], "Sing a song."), _plan()),
+    (_ask([("box", 0.9, 0.0)], "Sing a song."), _plan()),
 ]
 
 
@@ -87,7 +93,8 @@ class LFM3OmniPlanner(QwenVLPlanner):
         self.constrain = constrain
 
     def user_content(self, instruction: str, obs: Observation) -> Any:
-        text = _ask([(o.name, o.distance_m) for o in obs.objects], instruction, obs.holding)
+        text = _ask([(o.name, o.distance_m, o.bearing_deg) for o in obs.objects], instruction,
+                    obs.holding, {"visible": obs.line.visible, "offset": obs.line.offset})
         jpeg = self.frame_provider() if self.frame_provider else None
         if not jpeg:
             return text

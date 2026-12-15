@@ -59,7 +59,7 @@ class RulesPlanner(Planner):
             return [_c("follow_line")]
         if has("wave", "hello", "hi", "greet", "say hi"):
             return [_c("wave")]
-        if has("drop", "release", "let go", "open your hand"):
+        if has("drop", "release", "let go", "let it go", "open your hand"):
             return [_c("release")]
 
         obj = _target(s)

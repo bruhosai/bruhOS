@@ -100,6 +100,7 @@ class Runtime:
             return
 
         replans, i = 0, 0
+        standing_fall_retries = 0
         while i < len(plan):
             call = plan[i]
             if self._stop.is_set() and call.skill != "stop":
@@ -112,6 +113,17 @@ class Runtime:
 
             if outcome.status is Status.FALLEN:
                 ep.falls += 1
+                if not after.imu.fallen:
+                    # The skill reported a fall but the body is already
+                    # standing, so _recover has nothing to do and consumes
+                    # no recovery budget. Retrying the same skill unbounded
+                    # would loop forever if it keeps reporting FALLEN while
+                    # standing; bound those retries by the recovery budget.
+                    standing_fall_retries += 1
+                    if standing_fall_retries > self.cfg.max_recoveries:
+                        ep.end_reason = "fallen, recovery budget exhausted"
+                        return
+                    continue                 # resume the interrupted skill
                 if self._recover(ep, after) is None:
                     return
                 continue                     # resume the interrupted skill

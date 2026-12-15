@@ -52,10 +52,13 @@ class TonyPiBody(Body):
         cam = cfg.get("camera", {})
         self.cap = self.detector = self.line = self.imu = None
         if cam.get("enabled", True):
+            device = cam.get("device", 0)
+            if type(device) is not int or device < 0:
+                raise ValueError(f"[camera] device must be a non-negative integer index, got {device!r}")
             import cv2
 
             from .perception import CameraModel, ColorBlobDetector, LineDetector
-            self.cap = cv2.VideoCapture(cam.get("device", 0))
+            self.cap = cv2.VideoCapture(device)
             self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, cam.get("width", 640))
             self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, cam.get("height", 480))
             model = CameraModel(cam.get("width", 640), cam.get("height", 480), cam.get("hfov_deg", 62.0))

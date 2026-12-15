@@ -146,6 +146,8 @@ def follow_line(ctx: SkillContext, args: dict) -> Outcome:
         obs = ctx.body.observe()
         if (f := _fallen(obs)):
             return f
+        if ctx.should_stop():
+            return Outcome(Status.STOPPED, "stop requested", {"steps": done})
         if not obs.line.visible:
             if done == 0:
                 return Outcome(Status.FAILED, "lost line", {"steps": done})

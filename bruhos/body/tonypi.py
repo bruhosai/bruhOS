@@ -87,15 +87,21 @@ class TonyPiBody(Body):
         if not group:
             return False
         with self._lock:
+            # Match the sim body: grabbing with a full hand or releasing an
+            # empty one cannot succeed, so don't run the action group at all.
+            if primitive == "grab" and self.holding:
+                return False
+            if primitive == "release" and not self.holding:
+                return False
             kw = {"path": self.action_path} if self.action_path else {}
             try:
                 self.agc.runActionGroup(group, **kw)
             except TypeError:
                 self.agc.runActionGroup(group)
-        if primitive == "grab":
-            self.holding = "object"
-        elif primitive == "release":
-            self.holding = None
+            if primitive == "grab":
+                self.holding = "object"
+            elif primitive == "release":
+                self.holding = None
         return True
 
     def halt(self) -> None:

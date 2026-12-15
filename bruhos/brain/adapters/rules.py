@@ -10,7 +10,8 @@ from bruhos.schemas import Observation, SkillCall
 
 COLORS = {"red", "blue", "green", "yellow", "black", "white", "orange", "purple"}
 NOUNS = {"block": "block", "cube": "block", "brick": "block", "box": "box", "bin": "box",
-         "basket": "box", "ball": "ball", "line": "line"}
+         "basket": "box", "crate": "box", "carton": "box", "bucket": "box",
+         "ball": "ball", "line": "line"}
 
 
 def _target(text: str) -> str | None:
@@ -40,7 +41,7 @@ class RulesPlanner(Planner):
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 
-        into_box = re.search(r"\b(in|into|inside|to)\s+(the\s+)?(box|bin|basket)\b", s)
+        into_box = re.search(r"\b(in|into|inside|to)\s+(the\s+)?(box|bin|basket|crate|carton|bucket)\b", s)
         if has("put", "place", "drop", "bring", "move", "carry", "throw") and into_box:
             obj = _target(s[: into_box.start()])
             if obj in (None, "line") or has(" it "):

@@ -52,7 +52,7 @@ class Outcome:
         return {"status": self.status.value, "detail": self.detail, "data": self.data}
 
 
-_CALL = re.compile(r"^\s*([a-z_][a-z0-9_]*)\s*(?:\((.*)\))?\s*$")
+_CALL = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*(?:\((.*)\))?\s*$")
 
 
 def parse_call(text: str, positional: dict[str, str] | None = None) -> SkillCall:
@@ -65,7 +65,7 @@ def parse_call(text: str, positional: dict[str, str] | None = None) -> SkillCall
     m = _CALL.match(text)
     if not m:
         raise ValueError(f"cannot parse skill call: {text!r}")
-    name, inner = m.group(1), (m.group(2) or "").strip()
+    name, inner = m.group(1).lower(), (m.group(2) or "").strip()
     args: dict[str, Any] = {}
     positional_used = False
     if inner:

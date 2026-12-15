@@ -1,3 +1,7 @@
+import os
+import stat
+from pathlib import Path
+
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.runtime import Runtime
 from bruhos.sim.kinematic import SimBody
@@ -77,3 +81,17 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_trace_files_are_private(tmp_path):
+    ep = _episode()
+    d = Path(LocalSink(tmp_path).emit(ep)["path"])
+    assert stat.S_IMODE(os.stat(d).st_mode) == 0o700
+    for name in ("episode.json", "steps.jsonl"):
+        assert stat.S_IMODE(os.stat(d / name).st_mode) == 0o600
+    # Rewriting over loose pre-existing files tightens them again.
+    os.chmod(d, 0o755)
+    os.chmod(d / "episode.json", 0o644)
+    LocalSink(tmp_path).emit(ep)
+    assert stat.S_IMODE(os.stat(d).st_mode) == 0o700
+    assert stat.S_IMODE(os.stat(d / "episode.json").st_mode) == 0o600

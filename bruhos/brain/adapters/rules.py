@@ -27,6 +27,30 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+_PARTIAL_OPEN = re.compile(
+    r"\b(?:open|release)\b[^.]*?\b(a little|a bit|slightly|partway|partially|halfway)\b"
+    r"|\b(slightly|partway|partially|halfway)\b[^.]*?\b(?:open|release)\b")
+
+
+def _partial_grip(s: str) -> bool:
+    """Grip-force/width adjustments no whitelist skill can express.
+
+    ``grab``/``release`` are binary (hand fully closed/open) and take no
+    force or width argument, so "hold it tighter" cannot be done by
+    walking over and re-grabbing, and "open your hand a little" must not
+    become a full ``release`` that drops the held object.
+    """
+    if re.search(r"\b(tighter|more tightly)\b", s):
+        return True
+    if re.search(r"\b(fully|completely|all the way)\b", s):
+        return False
+    for m in _PARTIAL_OPEN.finditer(s):
+        # "open your hand a little later" is timing, not width.
+        if not re.match(r"\s+(later|while|after|before)\b", s[m.end():]):
+            return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +61,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _partial_grip(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

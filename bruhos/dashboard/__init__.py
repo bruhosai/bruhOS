@@ -56,6 +56,11 @@ def status_data(root):
 
 
 class Handler(BaseHTTPRequestHandler):
+    def version_string(self):
+        # The BaseHTTPRequestHandler default advertises the exact Python version in
+        # every Server header (including 404/421 replies); identify only as bruhOS.
+        return 'bruhOS'
+
     def __init__(self, *args, root, **kwargs):
         self.root = root
         super().__init__(*args, **kwargs)

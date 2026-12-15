@@ -70,6 +70,8 @@ def skill(spec: SkillSpec):
 
 def validate(call: SkillCall) -> SkillCall:
     """Return a normalized call (defaults filled, types coerced) or raise SkillError."""
+    if not isinstance(call.skill, str):
+        raise SkillError(f"skill name must be a string, got {type(call.skill).__name__}: {call.skill!r}")
     spec = SKILLS.get(call.skill)
     if spec is None:
         raise SkillError(f"unregistered skill: {call.skill!r}")

@@ -1,4 +1,5 @@
 import json
+import queue
 import threading
 import time
 
@@ -143,3 +144,43 @@ def test_runtime_runs_on_bridge(bridge):
     assert ep.success
     assert ("action.play", {"name": "wave"}) in bridge.commands
     body.close()
+
+
+def test_keepalive_is_bounded_by_the_command_timeout(monkeypatch):
+    """A half-open bridge must be detected in ~2x timeout_s, not the websockets
+    default 20 s ping interval + 20 s pong timeout."""
+    captured = {}
+
+    class FakeWS:
+        def __init__(self):
+            self.frames = queue.Queue()
+
+        def __iter__(self):
+            while (frame := self.frames.get()) is not None:
+                yield frame
+
+        def send(self, raw):
+            msg = json.loads(raw)
+            self.frames.put(json.dumps({"type": "response", "request_id": msg["request_id"],
+                                        "ok": True, "data": {}}))
+
+        def close(self):
+            self.frames.put(None)
+
+    class FakeConnect:
+        def __init__(self, url, **kwargs):
+            captured.update(kwargs)
+            self.ws = FakeWS()
+
+        def __enter__(self):
+            return self.ws
+
+        def __exit__(self, *args):
+            self.ws.close()
+
+    monkeypatch.setattr("websockets.sync.client.connect",
+                        lambda url, **kwargs: FakeConnect(url, **kwargs))
+    for timeout_s, ping in ((2.0, 2.0), (0.2, 1.0), (30.0, 5.0)):
+        body = ElizaBridgeBody({"body": {"url": "ws://127.0.0.1:9100", "timeout_s": timeout_s}})
+        assert captured["ping_interval"] == captured["ping_timeout"] == ping
+        body.close()

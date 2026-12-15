@@ -81,3 +81,19 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_vanished_public_asset_is_404_not_dropped_connection(tmp_path):
+    # PUBLIC is built at import; if a listed asset is removed afterwards the
+    # handler must answer 404 instead of raising out of do_GET.
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    url = f'http://127.0.0.1:{server.server_port}'
+    try:
+        with patch('bruhos.dashboard.PUBLIC', {'/gone.js': tmp_path/'gone.js'}):
+            with pytest.raises(HTTPError) as err:
+                urlopen(url+'/gone.js')
+            assert err.value.code == 404
+    finally:
+        server.shutdown();server.server_close();worker.join(2)

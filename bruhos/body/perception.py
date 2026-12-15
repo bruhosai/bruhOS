@@ -21,6 +21,26 @@ DEFAULT_HSV = {
 }
 
 
+def _as_uint8(frame):
+    """Normalize a camera frame to uint8 pixels.
+
+    Frames also arrive as float arrays scaled to 0..1 (the usual ML-pipeline
+    convention) or wider ints. OpenCV's float HSV uses H 0..360 and S,V 0..1,
+    so the uint8 HSV ranges / gray threshold below would silently match
+    nothing (blob) or everything (line) on such frames.
+    """
+    import numpy as np
+
+    arr = np.asarray(frame)
+    if arr.dtype == np.uint8:
+        return arr
+    if np.issubdtype(arr.dtype, np.floating):
+        arr = np.nan_to_num(arr)
+        if arr.size and float(arr.max()) <= 1.0:
+            arr = arr * 255.0
+    return np.clip(arr, 0, 255).astype(np.uint8)
+
+
 @dataclass
 class CameraModel:
     width: int = 640
@@ -55,6 +75,10 @@ class ColorBlobDetector:
         import cv2
         import numpy as np
 
+        frame = _as_uint8(frame)
+        if frame.ndim == 2 or (frame.ndim == 3 and frame.shape[2] == 1):
+            return []  # a grayscale frame carries no colour to segment
+
         hsv = cv2.cvtColor(cv2.GaussianBlur(frame, (5, 5), 0), cv2.COLOR_BGR2HSV)
         out = []
         for color, ranges in self.hsv.items():
@@ -86,8 +110,13 @@ class LineDetector:
     def read(self, frame) -> LineReading:
         import cv2
 
+        frame = _as_uint8(frame)
+        if frame.ndim == 3 and frame.shape[2] == 1:
+            frame = frame[:, :, 0]
         h, w = frame.shape[:2]
-        roi = cv2.cvtColor(frame[int(h * (1 - self.band)):, :], cv2.COLOR_BGR2GRAY)
+        roi = frame[int(h * (1 - self.band)):, :]
+        if roi.ndim == 3:
+            roi = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
         _, mask = cv2.threshold(roi, self.threshold, 255, cv2.THRESH_BINARY_INV)
         m = cv2.moments(mask)
         if m["m00"] < 255 * w * 2:

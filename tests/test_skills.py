@@ -62,3 +62,8 @@ def test_shorthand_rejects_duplicate_arg():
 def test_catalog_hash_stable():
     assert catalog_hash() == catalog_hash()
     assert catalog_hash().startswith("sha256:")
+
+
+def test_validate_reads_string_choices_in_any_capitalisation():
+    assert validate(SkillCall("kick", {"foot": "Left"})).args == {"foot": "left"}
+    assert validate(SkillCall("kick", {"foot": "RIGHT"})).args == {"foot": "right"}

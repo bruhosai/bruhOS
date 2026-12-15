@@ -94,7 +94,16 @@ def validate(call: SkillCall) -> SkillCall:
         if a.minimum is not None and v < a.minimum:
             raise SkillError(f"{call.skill}.{k}: must be >= {a.minimum}, got {v!r}")
         if a.choices and v not in a.choices:
-            raise SkillError(f"{call.skill}.{k}: {v!r} not in {list(a.choices)}")
+            # Planners hand-type enum values ("Left"); match string choices
+            # case-insensitively and store the canonical spelling.
+            match = next(
+                (c for c in a.choices
+                 if isinstance(c, str) and isinstance(v, str) and c.lower() == v.lower()),
+                None,
+            )
+            if match is None:
+                raise SkillError(f"{call.skill}.{k}: {v!r} not in {list(a.choices)}")
+            v = match
         out[k] = v
     return SkillCall(call.skill, out)
 

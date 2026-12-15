@@ -43,6 +43,7 @@ class TonyPiBody(Body):
         self.action_path = body.get("action_path")
         self._lock = threading.Lock()
         self._halted = threading.Event()
+        self._stand_threads: list[threading.Thread] = []
         self.frame = 0
         self.holding: str | None = None
         self._last_seen: dict[str, Any] = {}
@@ -104,12 +105,22 @@ class TonyPiBody(Body):
         if stop:
             stop()
         if self.actions.get("stand"):
-            threading.Thread(target=self.agc.runActionGroup, args=(self.actions["stand"],), daemon=True).start()
+            t = threading.Thread(target=self.agc.runActionGroup, args=(self.actions["stand"],), daemon=True)
+            if not hasattr(self, "_stand_threads"):
+                self._stand_threads = []
+            self._stand_threads.append(t)
+            t.start()
 
     def resume(self) -> None:
         self._halted.clear()
 
     def close(self) -> None:
+        # The halt stand group runs on a daemon thread; wait for it so shutdown
+        # (and process exit right after close) cannot kill it mid-pose.
+        for t in getattr(self, "_stand_threads", []):
+            if t is not threading.current_thread():
+                t.join()
+        self._stand_threads = []
         if self.cap is not None:
             self.cap.release()
         if self.imu:

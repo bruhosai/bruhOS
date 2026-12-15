@@ -43,6 +43,29 @@ class Detector(Protocol):
     def detect(self, frame) -> list[Detection]: ...
 
 
+def _contour_centroid(contour, fallback: tuple[float, float]) -> tuple[float, float]:
+    """Area centroid of a contour polygon (shoelace), or ``fallback`` if degenerate.
+
+    The bounding-rect centre of an occluded or L-shaped blob can sit in empty
+    space beside the object, so bearing is aimed at where the blob's pixels
+    actually are instead. Contour points arrive as ``[[x, y], ...]`` (OpenCV
+    shape ``(n, 1, 2)``); plain ``(x, y)`` pairs work too.
+    """
+    pts = []
+    for point in contour:
+        xy = point[0] if len(point) == 1 else point
+        pts.append((float(xy[0]), float(xy[1])))
+    twice_area = cx = cy = 0.0
+    for (x1, y1), (x2, y2) in zip(pts, pts[1:] + pts[:1]):
+        cross = x1 * y2 - x2 * y1
+        twice_area += cross
+        cx += (x1 + x2) * cross
+        cy += (y1 + y2) * cross
+    if not twice_area:
+        return fallback
+    return cx / (3 * twice_area), cy / (3 * twice_area)
+
+
 @dataclass
 class ColorBlobDetector:
     camera: CameraModel = field(default_factory=CameraModel)
@@ -70,7 +93,8 @@ class ColorBlobDetector:
             if area < self.min_area_px:
                 continue
             x, y, w, h = cv2.boundingRect(c)
-            out.append(Detection(self.label, color, round(self.camera.bearing(x + w / 2), 2),
+            cx, _cy = _contour_centroid(c, (x + w / 2, y + h / 2))
+            out.append(Detection(self.label, color, round(self.camera.bearing(cx), 2),
                                  self.camera.distance(max(w, h), self.size_m),
                                  round(min(1.0, area / (w * h)), 3)))
         return out

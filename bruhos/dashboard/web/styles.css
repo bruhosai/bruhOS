@@ -589,7 +589,9 @@ footer p {
   }
   .filters {
     width: 100%;
-    justify-content: space-between;
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: 16px;
   }
   .filters button {
     padding: 7px 10px;

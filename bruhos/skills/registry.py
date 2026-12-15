@@ -121,4 +121,13 @@ def positional_args() -> dict[str, str]:
 
 from . import builtin  # noqa: E402,F401  (registers the v0.1 whitelist)
 
+if not SKILLS:
+    # importlib.reload(registry) re-runs this module and resets SKILLS/_IMPL
+    # above, but `builtin` is already in sys.modules, so the import does not
+    # re-run its @skill registrations and the whitelist stays empty. Reload
+    # it so the v0.1 skills register again.
+    import importlib
+
+    importlib.reload(builtin)
+
 CATALOG = catalog()

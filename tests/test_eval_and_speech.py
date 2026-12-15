@@ -44,3 +44,14 @@ def test_shipped_configs_are_english(cfg):
         speech = tomllib.load(f)["speech"]
     SpeechConfig(**speech)
     assert speech["language"] == "en"
+
+
+def test_eval_report_plan_keeps_skill_args():
+    prompts = [
+        {"text": "Kick the ball with your left foot.",
+         "expect": ["event:kicked:yellow_ball", "event:kick:left"]},
+        {"text": "Pick up the red block.", "expect": ["holding:red_block"]},
+    ]
+    left, pick = run_eval(RulesPlanner, prompts=prompts).results
+    assert left.plan == ["walk_toward(target=ball, stop_distance_m=0.12)", "kick(foot=left)"]
+    assert pick.plan == ["walk_toward(target=red_block)", "grab"]

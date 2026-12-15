@@ -66,6 +66,14 @@ def test_valid_imu_telemetry_unchanged():
     assert not obs.imu.fallen and obs.imu.fell_forward is None
 
 
+def test_numeric_string_imu_axis_is_read_as_degrees():
+    # JSON bridges that serialise numbers as strings: float() reads them, and the
+    # _imu_axis_degrees docstring says so. Pin it so the contract cannot drift.
+    obs = _body_with_telemetry({"imu_roll": "0.1", "imu_pitch": "-0.1"}).observe()
+    assert not obs.imu.fallen
+    assert obs.imu.roll_deg == 5.7 and obs.imu.pitch_deg == -5.7
+
+
 def test_reader_survives_malformed_frames():
     body = object.__new__(ElizaBridgeBody)
     body._pending = {}

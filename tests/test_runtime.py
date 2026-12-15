@@ -27,6 +27,16 @@ def test_put_red_in_box():
     assert [c["skill"] for c in ep.plan] == ["detect", "walk_toward", "grab", "walk_toward", "release"]
 
 
+def test_put_red_within_box():
+    """'within the box' is the same delivery destination as 'in the box'; it used to
+    match no destination pattern, so the planner returned no plan at all."""
+    body = SimBody()
+    ep = Runtime(body, RulesPlanner()).run("Put the red block within the box.")
+    assert ep.success, ep.end_reason
+    assert "in_box:red_block" in body.world.events
+    assert [c["skill"] for c in ep.plan] == ["detect", "walk_toward", "grab", "walk_toward", "release"]
+
+
 def test_fall_mid_skill_recovers_and_resumes():
     body = SimBody(falls_at={4})
     ep = Runtime(body, RulesPlanner()).run("Put the red one in the box.")

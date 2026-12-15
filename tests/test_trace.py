@@ -1,3 +1,5 @@
+import pytest
+
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.runtime import Runtime
 from bruhos.sim.kinematic import SimBody
@@ -77,3 +79,23 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_chain_sink_receipt_payload_survives_a_mutating_submit():
+    ep = _episode()
+
+    def submit(payload):
+        payload["trace_root"] = "0xdead"
+        payload["extra"] = True
+        return "0xabc"
+
+    receipt = ChainSink(submit).emit(ep)
+    assert receipt["tx"] == "0xabc"
+    assert receipt["payload"] == ChainSink.anchor_payload(ep)
+
+
+def test_chain_sink_rejects_a_submit_that_returns_no_tx():
+    ep = _episode()
+    for bad in (None, "", "   ", 123):
+        with pytest.raises(ValueError, match="transaction id"):
+            ChainSink(lambda payload, bad=bad: bad).emit(ep)

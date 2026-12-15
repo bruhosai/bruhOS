@@ -86,7 +86,12 @@ class ChainSink(Sink):
         payload = self.anchor_payload(ep)
         if self.submit is None:
             raise NotImplementedError("ChainSink has no submit function configured (enabled in v0.3)")
-        return {"tx": self.submit(payload), "payload": payload}
+        # Hand submit a copy: the receipt must record the payload that was
+        # anchored, not whatever the callback later does to its argument.
+        tx = self.submit(dict(payload))
+        if not isinstance(tx, str) or not tx.strip():
+            raise ValueError(f"ChainSink submit must return a transaction id string, got {tx!r}")
+        return {"tx": tx, "payload": payload}
 
 
 class SinkDispatcher:

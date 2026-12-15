@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
@@ -26,12 +27,22 @@ class Arg:
     minimum: float | None = None   # inclusive lower bound for numeric args; None = unbounded
 
 
+# Same grammar parse_call accepts for a skill name in planner shorthand.
+_SKILL_NAME = re.compile(r"^[a-z_][a-z0-9_]*$")
+
+
 @dataclass(frozen=True)
 class SkillSpec:
     name: str
     doc: str
     args: dict[str, Arg] = field(default_factory=dict)
     positional: str | None = None       # arg name used by shorthand like walk_toward(red_block)
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.name, str) or not _SKILL_NAME.match(self.name):
+            raise SkillError(
+                f"invalid skill name {self.name!r}: must match [a-z_][a-z0-9_]* "
+                "so planner shorthand can name it")
 
     def describe(self) -> dict[str, Any]:
         return {

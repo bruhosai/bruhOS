@@ -77,6 +77,36 @@ def test_slow_sink_does_not_block_control_loop():
     assert time.monotonic() - t0 < 0.5
 
 
+def test_slow_sink_does_not_starve_other_sinks():
+    release = threading.Event()
+
+    class SlowSink(Sink):
+        name = "slow"
+
+        def emit(self, ep):
+            release.wait(5)
+            return {"slow": True}
+
+    class FastSink(Sink):
+        name = "fast"
+
+        def emit(self, ep):
+            return {"fast": True}
+
+    d = SinkDispatcher([SlowSink(), FastSink()])
+    ep = Runtime(SimBody(), RulesPlanner(), d).run("Wave hello.")
+    assert ep.success
+    deadline = time.monotonic() + 2
+    while time.monotonic() < deadline and not any(r[1] == "fast" for r in d.receipts):
+        time.sleep(0.01)
+    # The fast sink's receipt lands while the slow sink is still blocked.
+    assert ("fast", {"fast": True}) in [(r[1], r[2]) for r in d.receipts]
+    assert not d.flush(0.1)
+    release.set()
+    assert d.flush(2)
+    assert {r[1] for r in d.receipts} == {"slow", "fast"}
+
+
 def test_failed_sink_does_not_crash():
     class BadSink(Sink):
         name = "bad"

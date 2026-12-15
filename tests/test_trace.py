@@ -77,3 +77,15 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_lerobot_features_cover_every_frame_field():
+    """Frames emit the LeRobot `task` field (see the module docstring), so the
+    feature spec must declare it; a dataset built from LEROBOT_FEATURES would
+    otherwise drop the instruction every frame carries."""
+    ep = _episode()
+    frames = to_lerobot_frames(ep)
+    assert frames and all(f["task"] == ep.instruction for f in frames)
+    frame_fields = {k for f in frames for k in f if not k.startswith("bruhos.")}
+    assert frame_fields <= set(LEROBOT_FEATURES)
+    assert LEROBOT_FEATURES["task"]["dtype"] == "string"

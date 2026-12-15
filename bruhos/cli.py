@@ -49,13 +49,15 @@ def _body(name: str, cfg: dict[str, Any], fall_prob: float, seed: int):
 
 
 def cmd_run(a: argparse.Namespace) -> int:
+    if a.body != "sim" and (a.fall_prob is not None or a.seed is not None):
+        raise SystemExit("--fall-prob and --seed only apply to --body sim")
     from bruhos.runtime import Runtime
     from bruhos.speech import SpeechConfig
     from bruhos.trace import LocalSink, SinkDispatcher
 
     cfg = _load_config(a.config)
     SpeechConfig(**cfg.get("speech", {}))
-    body = _body(a.body, cfg, a.fall_prob, a.seed)
+    body = _body(a.body, cfg, a.fall_prob or 0.0, a.seed or 0)
     sinks = SinkDispatcher([LocalSink(a.traces or cfg.get("trace", {}).get("root", "traces"))])
     rt = Runtime(body, _brain(a.brain, cfg), sinks)
     try:
@@ -133,8 +135,8 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--brain", default=None, help="rules | openai | qwen_vl | lfm3_omni | groot_s2 | lerobot_policy")
     r.add_argument("--config")
     r.add_argument("--traces")
-    r.add_argument("--fall-prob", type=float, default=0.0)
-    r.add_argument("--seed", type=int, default=0)
+    r.add_argument("--fall-prob", type=float, default=None, help="sim only")
+    r.add_argument("--seed", type=int, default=None, help="sim only")
     r.set_defaults(fn=cmd_run)
 
     e = sub.add_parser("eval", help="run the 20-prompt English eval in the kinematic sim")

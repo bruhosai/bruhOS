@@ -1,7 +1,8 @@
 import pytest
 
 from bruhos.schemas import SkillCall, parse_call
-from bruhos.skills import SKILLS, SkillError, catalog_hash, validate
+from bruhos.sim.kinematic import SimBody, World, WorldObject
+from bruhos.skills import SKILLS, SkillContext, SkillError, catalog_hash, run_skill, validate
 from bruhos.skills.registry import positional_args
 
 V01 = {"look_at", "detect", "walk_toward", "follow_line", "grab", "release", "kick", "wave", "stand_up", "stop"}
@@ -62,3 +63,15 @@ def test_shorthand_rejects_duplicate_arg():
 def test_catalog_hash_stable():
     assert catalog_hash() == catalog_hash()
     assert catalog_hash().startswith("sha256:")
+
+
+def test_walk_toward_close_but_off_axis_turns_to_face_before_reached():
+    # 0.10 m away (inside the 0.1 m stop distance) but 30 degrees off-axis:
+    # outside the sim grab cone (20 degrees), so reporting "reached" here
+    # made the following grab fail on an object walk_toward claimed to reach.
+    body = SimBody(World(objects=[WorldObject("block", "red", 0.0866, 0.05)]))
+    ctx = SkillContext(body)
+    outcome = run_skill(ctx, SkillCall("walk_toward", {"target": "red_block"}))
+    assert outcome.ok, outcome.detail
+    assert run_skill(ctx, SkillCall("grab")).ok
+    assert body.world.holding is not None and body.world.holding.name == "red_block"

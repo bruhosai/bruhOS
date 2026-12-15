@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -18,12 +19,16 @@ class Step:
     hash: str = ""
 
     def body(self) -> dict[str, Any]:
-        """Everything that is hashed (the hash field itself excluded)."""
-        return {
+        """Everything that is hashed (the hash field itself excluded).
+
+        Deep-copied: handing out the live call/outcome/observation dicts
+        would let a caller rewrite a sealed step through the returned body.
+        """
+        return copy.deepcopy({
             "index": self.index, "t": self.t, "kind": self.kind,
             "call": self.call, "outcome": self.outcome,
             "obs_before": self.obs_before, "obs_after": self.obs_after,
-        }
+        })
 
     def to_dict(self) -> dict[str, Any]:
         return {**self.body(), "hash": self.hash}
@@ -52,7 +57,7 @@ class Episode:
             "episode_id": self.episode_id, "instruction": self.instruction,
             "brain": self.brain, "brain_version": self.brain_version, "body": self.body,
             "started_at": self.started_at, "ended_at": self.ended_at,
-            "plan": self.plan, "success": self.success, "end_reason": self.end_reason,
+            "plan": copy.deepcopy(self.plan), "success": self.success, "end_reason": self.end_reason,
             "falls": self.falls, "recoveries": self.recoveries,
             "skillpack_hash": self.skillpack_hash, "trace_root": self.trace_root,
             "n_steps": len(self.steps),

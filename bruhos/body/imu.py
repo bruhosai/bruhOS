@@ -7,6 +7,7 @@ import math
 from bruhos.schemas import Imu
 
 PWR_MGMT_1 = 0x6B
+CONFIG = 0x1A                  # DLPF_CFG in bits 2:0
 ACCEL_XOUT_H = 0x3B
 ACCEL_SCALE = 16384.0          # LSB/g at the default +-2g range
 
@@ -20,6 +21,12 @@ class MPU6050:
         self.fall_deg = fall_deg
         self.forward_sign = forward_sign      # flip if the board is mounted reversed
         self.bus.write_byte_data(self.addr, PWR_MGMT_1, 0)
+        # Wake-up is not a reset: an inherited DLPF_CFG survives a process
+        # restart, and the narrowest setting (6) low-passes the accelerometer
+        # at 5 Hz with 19 ms of delay, so read() reports lagging tilt and fall
+        # detection crosses fall_deg late. Establish the power-on CONFIG
+        # (DLPF_CFG=0, 260 Hz accel bandwidth, no added delay).
+        self.bus.write_byte_data(self.addr, CONFIG, 0)
 
     def _word(self, reg: int) -> int:
         hi, lo = self.bus.read_i2c_block_data(self.addr, reg, 2)

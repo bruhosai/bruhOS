@@ -132,4 +132,7 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+$("episodes").replaceChildren(
+  node("div", "Connecting to the trace console…", "empty"),
+);
 poll();

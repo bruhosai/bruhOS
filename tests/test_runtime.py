@@ -3,7 +3,7 @@ import time
 
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.brain.base import Planner
-from bruhos.runtime import Runtime
+from bruhos.runtime import Runtime, RuntimeConfig
 from bruhos.schemas import SkillCall
 from bruhos.sim.kinematic import SimBody, World
 from bruhos.trace import Sink, SinkDispatcher
@@ -93,3 +93,20 @@ def test_failed_sink_does_not_crash():
 def test_out_of_scope_instruction_has_no_plan():
     ep = Runtime(SimBody(), RulesPlanner()).run("Do a backflip.")
     assert not ep.success and ep.end_reason == "no plan for instruction"
+
+
+def test_body_and_step_budget_changes_between_episodes_are_honored():
+    # Skills act through the SkillContext built in Runtime.__init__; swapping the
+    # body or tightening max_skill_steps afterwards must not leave skills driving
+    # the old body under the old budget (the other budgets are read live).
+    old_body = SimBody(World(line_m=10.0))
+    config = RuntimeConfig()
+    rt = Runtime(old_body, FixedPlanner([SkillCall("follow_line", {"steps": 20})]), config=config)
+    new_body = SimBody(World(line_m=10.0))
+    rt.body = new_body
+    config.max_skill_steps = 1
+    ep = rt.run("Follow the line.")
+    assert not ep.success
+    assert "step budget" in ep.end_reason
+    assert old_body.world.line_m == 10.0        # old body never moved
+    assert new_body.world.line_m < 10.0         # the swapped-in body did the walking

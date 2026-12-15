@@ -49,6 +49,11 @@ class Runtime:
 
     # ---- episode ----
     def run(self, instruction: str) -> Episode:
+        # The skill context is built once in __init__; re-sync it so a body swap or a
+        # max_skill_steps change made between episodes is honored like the recovery
+        # and replan budgets, which are read live from self.cfg.
+        self.ctx.body = self.body
+        self.ctx.max_steps = self.cfg.max_skill_steps
         ep = Episode(
             episode_id=time.strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:6],
             instruction=instruction, brain=self.brain.name, body=self.body.name,

@@ -9,6 +9,12 @@ from bruhos.schemas import Imu
 PWR_MGMT_1 = 0x6B
 ACCEL_XOUT_H = 0x3B
 ACCEL_SCALE = 16384.0          # LSB/g at the default +-2g range
+# Tilt from an accelerometer is only meaningful when gravity dominates, i.e. |a| ~= 1g.
+# A kick/impact while upright adds dynamic acceleration that rotates the measured vector
+# exactly like a tilt (1.5g forward + 1g up reads as 56 deg of pitch), so samples far
+# from 1g must not classify as a fall; a real fall still reads ~1g once it settles.
+FALL_MAG_MIN_G = 0.5
+FALL_MAG_MAX_G = 1.5
 
 
 class MPU6050:
@@ -30,7 +36,9 @@ class MPU6050:
         ax, ay, az = (self._word(ACCEL_XOUT_H + 2 * i) / ACCEL_SCALE for i in range(3))
         roll = math.degrees(math.atan2(ay, az))
         pitch = math.degrees(math.atan2(-ax, math.hypot(ay, az))) * self.forward_sign
-        fallen = abs(pitch) > self.fall_deg or abs(roll) > self.fall_deg
+        mag_g = math.sqrt(ax * ax + ay * ay + az * az)
+        tilted = abs(pitch) > self.fall_deg or abs(roll) > self.fall_deg
+        fallen = tilted and FALL_MAG_MIN_G <= mag_g <= FALL_MAG_MAX_G
         return Imu(round(roll, 2), round(pitch, 2), fallen, (pitch > 0) if fallen else None)
 
     def close(self) -> None:

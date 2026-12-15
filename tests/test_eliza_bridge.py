@@ -143,3 +143,12 @@ def test_runtime_runs_on_bridge(bridge):
     assert ep.success
     assert ("action.play", {"name": "wave"}) in bridge.commands
     body.close()
+
+
+def test_close_stops_motion_before_dropping_the_socket(bridge):
+    body = _body(bridge)
+    body.close()
+    assert bridge.commands[-1] == ("walk.command", {"action": "stop"})
+    sent = len(bridge.commands)
+    body.close()  # idempotent: no second stop, no error on the closed socket
+    assert len(bridge.commands) == sent

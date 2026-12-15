@@ -2,6 +2,7 @@ from functools import partial
 from http.server import ThreadingHTTPServer
 import json
 import threading
+import time
 from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import urlopen
@@ -81,3 +82,21 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_future_dated_episodes_do_not_hide_real_ones(tmp_path):
+    ep = Runtime(SimBody(), make_planner('rules')).run('Wave hello.')
+    TraceWriter(tmp_path).write(ep)
+    real_id = ep.episode_id
+    for index in range(12):
+        ep.episode_id = f'future-{index}'
+        ep.started_at = time.time() + 86400 + index
+        TraceWriter(tmp_path).write(ep)
+    data = status_data(tmp_path)
+    assert [e['episode_id'] for e in data['episodes']] == [real_id]
+    assert data['skipped'] == 12
+    # Small clock skew (robot clock a minute ahead) is still shown.
+    ep.episode_id = 'skewed'
+    ep.started_at = time.time() + 60
+    TraceWriter(tmp_path).write(ep)
+    assert 'skewed' in [e['episode_id'] for e in status_data(tmp_path)['episodes']]

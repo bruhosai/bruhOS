@@ -68,6 +68,17 @@ def parse_plan(raw: Any) -> list[SkillCall]:
     # could not see inside a generator; run it again on the concrete items.
     guard_no_joint_actions(items)
     pos = positional_args()
-    return [parse_call(i, pos) if isinstance(i, str)
-            else SkillCall(i.skill, dict(i.args)) if isinstance(i, SkillCall)
-            else SkillCall.from_dict(i) for i in items]
+    calls = []
+    for i in items:
+        if isinstance(i, str):
+            calls.append(parse_call(i, pos))
+        elif isinstance(i, SkillCall):
+            # The already-parsed path gets the same validation as from_dict:
+            # a malformed SkillCall must not slip past the boundary that
+            # rejects the equivalent dict.
+            if not isinstance(i.skill, str) or not isinstance(i.args, dict):
+                raise ValueError(f"not a skill call: {i!r}")
+            calls.append(SkillCall(i.skill, dict(i.args)))
+        else:
+            calls.append(SkillCall.from_dict(i))
+    return calls

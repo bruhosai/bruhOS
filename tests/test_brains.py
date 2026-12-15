@@ -117,3 +117,14 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+@pytest.mark.parametrize("base_url,api_key", [
+    ("http://user:secret@planner.example/v1", "EMPTY"),   # placeholder key: cleartext guard would not run
+    ("https://user:secret@planner.example/v1", "k"),      # urllib Basic auth would replace the Bearer key
+    ("https://user@planner.example/v1", "k"),
+])
+def test_planner_base_url_must_not_carry_credentials(base_url, api_key):
+    with pytest.raises(ValueError, match="must not contain credentials") as excinfo:
+        OpenAICompatPlanner(base_url=base_url, api_key=api_key)
+    assert "secret" not in str(excinfo.value)

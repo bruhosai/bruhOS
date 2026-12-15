@@ -18,7 +18,7 @@ PUBLIC = {'/': WEB / 'index.html'} | {
 }
 SUMMARY_FIELDS = (
     'episode_id', 'instruction', 'body', 'brain', 'started_at', 'success',
-    'end_reason', 'recoveries', 'trace_root', 'n_steps',
+    'end_reason', 'falls', 'recoveries', 'trace_root', 'n_steps',
 )
 TRACE_ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError)
 

@@ -117,3 +117,23 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+def test_llm_env_overrides_subclass_defaults(monkeypatch):
+    # README: export BRUHOS_LLM_BASE_URL=http://<gpu-host>:8000/v1, then --brain qwen_vl.
+    monkeypatch.setenv("BRUHOS_LLM_BASE_URL", "http://gpu-host:8000/v1")
+    monkeypatch.setenv("BRUHOS_LLM_MODEL", "custom-model")
+    for planner in (QwenVLPlanner(), LFM3OmniPlanner()):
+        assert planner.base_url == "http://gpu-host:8000/v1"
+        assert planner.model == "custom-model"
+    # An explicit config value still wins over the environment.
+    assert QwenVLPlanner(base_url="http://127.0.0.1:9000/v1").base_url == "http://127.0.0.1:9000/v1"
+
+
+def test_subclass_defaults_without_env(monkeypatch):
+    monkeypatch.delenv("BRUHOS_LLM_BASE_URL", raising=False)
+    monkeypatch.delenv("BRUHOS_LLM_MODEL", raising=False)
+    assert (QwenVLPlanner().base_url, QwenVLPlanner().model) == (
+        "http://127.0.0.1:8000/v1", "Qwen/Qwen2.5-VL-7B-Instruct")
+    assert (LFM3OmniPlanner().base_url, LFM3OmniPlanner().model) == (
+        "http://127.0.0.1:8080/v1", "LiquidAI/LFM3-Omni-2B-GGUF")

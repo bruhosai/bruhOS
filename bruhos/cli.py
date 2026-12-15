@@ -79,8 +79,10 @@ def cmd_run(a: argparse.Namespace) -> int:
 
 def cmd_eval(a: argparse.Namespace) -> int:
     from bruhos.eval import run_eval
+    from bruhos.speech import SpeechConfig
 
     cfg = _load_config(a.config)
+    SpeechConfig(**cfg.get("speech", {}))
     report = run_eval(lambda: _brain(a.brain, cfg), fall_prob=a.fall_prob, seed=a.seed)
     for r in report.results:
         mark = "PASS" if r.passed else "FAIL"

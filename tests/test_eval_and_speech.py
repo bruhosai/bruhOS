@@ -29,6 +29,16 @@ def test_recovery_reported_separately():
     assert 0 <= s["completion_rate"] <= 1
 
 
+def test_empty_prompt_list_runs_no_prompts():
+    # An explicit empty list is a caller-selected subset, not "use the defaults":
+    # it must not silently run (and summarize) the full default prompt set.
+    r = run_eval(RulesPlanner, prompts=[])
+    assert r.results == []
+    assert r.summary()["prompts"] == 0
+    assert r.summary()["completion_rate"] == 0.0
+    assert r.summary()["recovery_rate"] is None
+
+
 def test_english_is_default():
     assert SpeechConfig().language == "en"
 

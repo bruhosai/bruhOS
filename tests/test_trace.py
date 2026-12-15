@@ -1,8 +1,12 @@
+import json
+
+import pytest
+
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.runtime import Runtime
 from bruhos.sim.kinematic import SimBody
-from bruhos.trace import (ChainSink, LEROBOT_FEATURES, LocalSink, load_episode, merkle_root,
-                          to_lerobot_frames, verify_episode)
+from bruhos.trace import (ChainSink, IpfsSink, LEROBOT_FEATURES, LocalSink, load_episode,
+                          merkle_root, to_lerobot_frames, verify_episode)
 
 
 def _episode():
@@ -77,3 +81,31 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_ipfs_sink_rejects_a_response_without_a_cid(monkeypatch):
+    ep = _episode()
+
+    class Response:
+        def __init__(self, payload):
+            self.payload = payload
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return json.dumps(self.payload).encode()
+
+    for payload in ({}, {"Hash": ""}, {"Hash": "  "}, {"Hash": "bafy test"},
+                    {"Hash": None}, {"Hash": 123}, []):
+        monkeypatch.setattr("urllib.request.urlopen",
+                            lambda req, timeout, payload=payload: Response(payload))
+        with pytest.raises(ValueError, match="CID"):
+            IpfsSink().emit(ep)
+
+    monkeypatch.setattr("urllib.request.urlopen",
+                        lambda req, timeout: Response({"Hash": "bafy-test-cid"}))
+    assert IpfsSink().emit(ep) == {"cid": "bafy-test-cid"}

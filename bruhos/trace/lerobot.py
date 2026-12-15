@@ -40,7 +40,7 @@ def _state(obs: dict[str, Any]) -> list[float]:
 
 
 def to_lerobot_frames(ep: Episode, episode_index: int = 0, start_index: int = 0) -> list[dict[str, Any]]:
-    steps = [s for s in ep.steps if s.kind in {"skill", "recovery", "stop"}]
+    steps = [s for s in ep.steps if s.kind in {"skill", "recovery", "stop", "rejected"}]
     t0 = steps[0].t if steps else 0.0
     frames = []
     for i, s in enumerate(steps):

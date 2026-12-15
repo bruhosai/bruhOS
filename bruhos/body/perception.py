@@ -52,8 +52,13 @@ class ColorBlobDetector:
     min_area_px: int = 300
 
     def detect(self, frame) -> list[Detection]:
-        import cv2
-        import numpy as np
+        try:
+            import cv2
+            import numpy as np
+        except ImportError as e:
+            raise RuntimeError(
+                "ColorBlobDetector requires the vision extra: pip install 'bruhos[vision]'"
+            ) from e
 
         hsv = cv2.cvtColor(cv2.GaussianBlur(frame, (5, 5), 0), cv2.COLOR_BGR2HSV)
         out = []
@@ -84,7 +89,12 @@ class LineDetector:
     band: float = 0.25
 
     def read(self, frame) -> LineReading:
-        import cv2
+        try:
+            import cv2
+        except ImportError as e:
+            raise RuntimeError(
+                "LineDetector requires the vision extra: pip install 'bruhos[vision]'"
+            ) from e
 
         h, w = frame.shape[:2]
         roi = cv2.cvtColor(frame[int(h * (1 - self.band)):, :], cv2.COLOR_BGR2GRAY)

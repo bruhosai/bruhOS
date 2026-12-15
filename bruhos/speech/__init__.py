@@ -36,7 +36,12 @@ class WhisperASR(ASR):
     """faster-whisper on CPU (int8). ``base.en`` runs on a Raspberry Pi 5 for short commands."""
 
     def __init__(self, cfg: SpeechConfig | None = None):
-        from faster_whisper import WhisperModel  # optional extra: pip install bruhos[speech]
+        try:
+            from faster_whisper import WhisperModel
+        except ImportError as e:
+            raise RuntimeError(
+                "WhisperASR requires the speech extra: pip install 'bruhos[speech]'"
+            ) from e
         self.cfg = cfg or SpeechConfig()
         self.model = WhisperModel(self.cfg.asr_model, device="cpu", compute_type="int8")
 

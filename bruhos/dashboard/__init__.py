@@ -62,7 +62,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         # A page on another site can rebind its hostname to 127.0.0.1; only answer to loopback names.
-        if not is_loopback(urlsplit('//' + (self.headers.get('Host') or '')).hostname):
+        try:
+            host = urlsplit('//' + (self.headers.get('Host') or '')).hostname
+        except ValueError:  # malformed bracketed host, e.g. "[::1" — refuse it, don't crash the handler
+            host = None
+        if not is_loopback(host):
             self.send_error(421)
             return
         path = urlsplit(self.path).path

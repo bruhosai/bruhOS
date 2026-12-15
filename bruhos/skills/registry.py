@@ -25,6 +25,46 @@ class Arg:
     doc: str = ""
     minimum: float | None = None   # inclusive lower bound for numeric args; None = unbounded
 
+    def __post_init__(self) -> None:
+        # A spec validate() cannot enforce as written must fail here, at
+        # registration, not as a crash or a silently wrong whitelist entry
+        # when the brain first calls the skill. In particular a string
+        # ``choices`` turns validate()'s membership test into a substring
+        # test (choices="left" accepts "l" and ""), a ``minimum`` on a
+        # non-numeric arg makes validate() raise TypeError instead of
+        # SkillError, and a choice of the wrong type can never match the
+        # coerced value, so the catalog advertises an unsatisfiable arg.
+        if not isinstance(self.type, type):
+            raise ValueError(f"Arg type must be a type, got {self.type!r}")
+        if not isinstance(self.required, bool):
+            raise ValueError(f"Arg required must be a bool, got {self.required!r}")
+        if self.required and self.default is not None:
+            raise ValueError("Arg cannot be both required and have a default: "
+                             "validate() rejects a missing required arg before "
+                             "the default is ever used")
+        if self.minimum is not None and (self.type not in (int, float)
+                                         or isinstance(self.minimum, bool)
+                                         or not isinstance(self.minimum, (int, float))):
+            raise ValueError(f"Arg minimum is a numeric bound for int/float args, "
+                             f"got minimum={self.minimum!r} for type {self.type.__name__}")
+        if self.choices is not None:
+            if not isinstance(self.choices, tuple):
+                raise ValueError(f"Arg choices must be a tuple, got {self.choices!r}")
+            for choice in self.choices:
+                if self.type is bool:
+                    ok = isinstance(choice, bool)
+                elif isinstance(choice, bool):
+                    ok = False
+                elif self.type is float:
+                    ok = isinstance(choice, (int, float))
+                else:
+                    ok = isinstance(choice, self.type)
+                if not ok:
+                    raise ValueError(f"Arg choice {choice!r} is not a {self.type.__name__}: "
+                                     "validate() coerces the supplied value to the "
+                                     "declared type before the membership test, so "
+                                     "this choice could never match")
+
 
 @dataclass(frozen=True)
 class SkillSpec:

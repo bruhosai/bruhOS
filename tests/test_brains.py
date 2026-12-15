@@ -117,3 +117,20 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+def test_named_api_key_env_must_be_set(monkeypatch):
+    monkeypatch.delenv("BRUHOS_TEST_KEY", raising=False)
+    with pytest.raises(ValueError, match="BRUHOS_TEST_KEY"):
+        OpenAICompatPlanner(base_url="http://192.168.1.50:8000/v1", api_key_env="BRUHOS_TEST_KEY")
+    monkeypatch.setenv("BRUHOS_TEST_KEY", "sk-test")
+    planner = OpenAICompatPlanner(base_url="https://h/v1", api_key_env="BRUHOS_TEST_KEY")
+    assert planner.api_key == "sk-test"
+
+
+def test_default_api_key_env_stays_optional(monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    planner = OpenAICompatPlanner(base_url="http://127.0.0.1:8000/v1")
+    assert planner.api_key == ""
+    planner = OpenAICompatPlanner(base_url="https://h/v1", api_key="sk-x", api_key_env="BRUHOS_UNSET_KEY")
+    assert planner.api_key == "sk-x"

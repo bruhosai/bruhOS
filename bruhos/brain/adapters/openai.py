@@ -55,11 +55,20 @@ class OpenAICompatPlanner(Planner):
     name = "openai"
 
     def __init__(self, base_url: str | None = None, model: str | None = None, api_key: str | None = None,
-                 api_key_env: str = "OPENAI_API_KEY", timeout: float = 20.0, json_mode: bool = True,
+                 api_key_env: str | None = None, timeout: float = 20.0, json_mode: bool = True,
                  transport: Transport | None = None, allow_insecure: bool = False):
         self.base_url = (base_url or os.environ.get("BRUHOS_LLM_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
         self.model = model or os.environ.get("BRUHOS_LLM_MODEL") or "gpt-4o-mini"
-        self.api_key = api_key if api_key is not None else os.environ.get(api_key_env, "")
+        if api_key is not None:
+            self.api_key = api_key
+        elif api_key_env is None:
+            # No variable named: OPENAI_API_KEY if present, else a keyless local server.
+            self.api_key = os.environ.get("OPENAI_API_KEY", "")
+        elif api_key_env not in os.environ:
+            raise ValueError(f"api_key_env {api_key_env!r} is not set in the environment; "
+                             "export it, pass api_key=..., or drop api_key_env for a keyless server")
+        else:
+            self.api_key = os.environ[api_key_env]
         if self.api_key not in PLACEHOLDER_KEYS:
             require_secure(self.base_url, "the API key", allow_insecure)
         self.timeout = timeout

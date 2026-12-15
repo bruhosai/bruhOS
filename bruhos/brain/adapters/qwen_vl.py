@@ -6,13 +6,12 @@ The observation JSON stays the primary input — the frame is context, not the c
 
 from __future__ import annotations
 
-import base64
 import json
 from typing import Any, Callable
 
 from bruhos.schemas import Observation
 
-from .openai import OpenAICompatPlanner
+from .openai import OpenAICompatPlanner, frame_data_url
 
 
 class QwenVLPlanner(OpenAICompatPlanner):
@@ -28,5 +27,5 @@ class QwenVLPlanner(OpenAICompatPlanner):
         jpeg = self.frame_provider() if self.frame_provider else None
         if not jpeg:
             return text
-        url = "data:image/jpeg;base64," + base64.b64encode(jpeg).decode()
+        url = frame_data_url(jpeg)
         return [{"type": "image_url", "image_url": {"url": url}}, {"type": "text", "text": text}]

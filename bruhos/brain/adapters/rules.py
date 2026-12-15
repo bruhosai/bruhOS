@@ -43,6 +43,12 @@ class RulesPlanner(Planner):
         into_box = re.search(r"\b(in|into|inside|to)\s+(the\s+)?(box|bin|basket)\b", s)
         if has("put", "place", "drop", "bring", "move", "carry", "throw") and into_box:
             obj = _target(s[: into_box.start()])
+            if (obj not in (None, "line", "box") and obs.holding
+                    and set(obj.split("_")) <= set(obs.holding.split("_"))):
+                # Already holding the named object (e.g. replanning after a
+                # failed walk to the box): it is not a visible detection, so
+                # detect/walk/grab would scan for it and fail. Just deliver it.
+                return [_c("walk_toward", target="box"), _c("release")]
             if obj in (None, "line") or has(" it "):
                 if obs.holding:
                     return [_c("walk_toward", target="box"), _c("release")]

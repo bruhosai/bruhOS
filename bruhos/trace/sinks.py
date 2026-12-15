@@ -14,7 +14,7 @@ from typing import Any, Callable
 
 from bruhos.schemas import Episode
 
-from .hashing import canonical
+from .hashing import canonical, verify_episode
 from .writer import TraceWriter
 
 log = logging.getLogger(__name__)
@@ -48,6 +48,8 @@ class IpfsSink(Sink):
         self.timeout = timeout
 
     def emit(self, ep: Episode) -> dict[str, Any]:
+        if not verify_episode(ep):
+            raise ValueError("refusing to publish an episode that does not verify against its trace_root")
         payload = canonical({"episode": ep.header(), "steps": [s.to_dict() for s in ep.steps]})
         boundary = uuid.uuid4().hex
         body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{ep.episode_id}.json\"\r\n"

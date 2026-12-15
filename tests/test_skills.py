@@ -62,3 +62,19 @@ def test_shorthand_rejects_duplicate_arg():
 def test_catalog_hash_stable():
     assert catalog_hash() == catalog_hash()
     assert catalog_hash().startswith("sha256:")
+
+
+@pytest.mark.parametrize("bad_args", [[], "", 0, False])
+def test_from_dict_rejects_falsy_non_object_args(bad_args):
+    """A malformed plan must be rejected, not executed with defaults: args=[] used to
+    slip past the isinstance check via ``d.get("args") or {}`` and kick ran with the
+    default foot, while args="left" was (correctly) rejected."""
+    with pytest.raises(ValueError, match="args must be an object"):
+        SkillCall.from_dict({"skill": "kick", "args": bad_args})
+
+
+def test_from_dict_missing_or_null_args_still_default():
+    assert SkillCall.from_dict({"skill": "kick"}) == SkillCall("kick", {})
+    assert SkillCall.from_dict({"skill": "kick", "args": None}) == SkillCall("kick", {})
+    assert SkillCall.from_dict({"skill": "kick", "args": {"foot": "left"}}) == \
+        SkillCall("kick", {"foot": "left"})

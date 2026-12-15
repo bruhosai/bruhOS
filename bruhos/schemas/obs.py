@@ -2,8 +2,18 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import asdict, dataclass, field
 from typing import Any
+
+_FILLER_TOKENS = {"the", "one"}
+
+
+def target_tokens(target: str) -> set[str]:
+    """Tokens a target string asks for: split on whitespace, ``_`` and ``-``,
+    with filler words dropped. Shared by ``Detection.matches`` and the skill
+    layer's meaningless-target check so the two can never desynchronise."""
+    return {t for t in re.split(r"[\s_-]+", target.lower()) if t and t not in _FILLER_TOKENS}
 
 
 @dataclass
@@ -20,7 +30,7 @@ class Detection:
 
     def matches(self, target: str) -> bool:
         """`red_block`, `red`, `block`, `box` all resolve against label/color."""
-        tokens = {t for t in target.lower().replace("-", "_").split("_") if t and t not in {"the", "one"}}
+        tokens = target_tokens(target)
         have = {self.label.lower()} | ({self.color.lower()} if self.color else set())
         return bool(tokens) and tokens <= have
 

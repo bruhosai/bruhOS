@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from bruhos.schemas import Observation, Outcome, Status
+from bruhos.schemas import Observation, Outcome, Status, target_tokens
 
 from .registry import Arg, SkillContext, SkillSpec, skill
 
@@ -27,9 +27,19 @@ def _refused(ctx: SkillContext, primitive: str) -> Outcome:
     return Outcome(Status.FAILED, f"body could not run {primitive}")
 
 
+def _has_target_tokens(target: str) -> bool:
+    # Share Detection.matches' tokeniser: a target with no tokens left after
+    # dropping separators and filler words can never match any detection.
+    return bool(target_tokens(target))
+
+
 def _scan(ctx: SkillContext, target: str) -> tuple[Outcome | None, Observation]:
     """Turn in place until ``target`` is in view. One full revolution at most."""
     obs = ctx.body.observe()
+    if (f := _fallen(obs)):
+        return f, obs
+    if not _has_target_tokens(target):
+        return Outcome(Status.FAILED, f"invalid target {target!r}"), obs
     turns = int(360 / ctx.body.turn_step_deg)
     for _ in range(turns):
         if (f := _fallen(obs)):
@@ -52,7 +62,7 @@ def _scan(ctx: SkillContext, target: str) -> tuple[Outcome | None, Observation]:
                  {"target": Arg(str, doc="e.g. red_block, box, ball")}, positional="target"))
 def detect(ctx: SkillContext, args: dict) -> Outcome:
     target = args.get("target")
-    if not target:
+    if target is None:
         obs = ctx.body.observe()
         return _fallen(obs) or Outcome(Status.OK, f"{len(obs.objects)} objects",
                                        {"objects": [o.name for o in obs.objects]})

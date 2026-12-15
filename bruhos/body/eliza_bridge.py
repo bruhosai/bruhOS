@@ -35,8 +35,12 @@ class BridgeError(RuntimeError):
 def to_detection(entity: dict[str, Any]) -> Detection:
     """Bridge perception entity (robot frame: +x forward, +y left) -> bruhOS detection."""
     words = str(entity.get("label", "object")).lower().split()
-    color = words[0] if len(words) > 1 and words[0] in COLORS else None
-    label = "_".join(words[1:] if color else words) or "object"
+    # A shade modifier can precede the color ("dark red block"): the color is
+    # the first color word that still has a noun after it, and modifiers
+    # before it do not become part of the label.
+    color_at = next((i for i, w in enumerate(words[:-1]) if w in COLORS), None)
+    color = words[color_at] if color_at is not None else None
+    label = "_".join(words[color_at + 1:] if color_at is not None else words) or "object"
     x, y = float(entity.get("x", 0.0)), float(entity.get("y", 0.0))
     dist = entity.get("distance")
     return Detection(

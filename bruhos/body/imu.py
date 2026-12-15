@@ -28,10 +28,13 @@ class MPU6050:
 
     def read(self) -> Imu:
         ax, ay, az = (self._word(ACCEL_XOUT_H + 2 * i) / ACCEL_SCALE for i in range(3))
-        roll = math.degrees(math.atan2(ay, az))
-        pitch = math.degrees(math.atan2(-ax, math.hypot(ay, az))) * self.forward_sign
+        # Classify from the rounded angles that are reported, so a trace never
+        # shows e.g. pitch_deg=55.0 (not past a 55-degree threshold) together
+        # with fallen=True just because the unrounded angle was 55.004.
+        roll = round(math.degrees(math.atan2(ay, az)), 2)
+        pitch = round(math.degrees(math.atan2(-ax, math.hypot(ay, az))) * self.forward_sign, 2)
         fallen = abs(pitch) > self.fall_deg or abs(roll) > self.fall_deg
-        return Imu(round(roll, 2), round(pitch, 2), fallen, (pitch > 0) if fallen else None)
+        return Imu(roll, pitch, fallen, (pitch > 0) if fallen else None)
 
     def close(self) -> None:
         self.bus.close()

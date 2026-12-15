@@ -117,3 +117,19 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+def test_rules_no_plan_for_partial_grip_adjustment():
+    from bruhos.brain.adapters.rules import RulesPlanner
+    from bruhos.schemas import Observation
+
+    p, obs = RulesPlanner(), Observation(t=0, frame=1, holding="red_block")
+    for s in ("Hold the red block tighter", "Hold the red block more tightly",
+              "Wave and hold the red block tighter", "Open your hand a little",
+              "Open your hand slightly", "Slightly open your hand", "Release it partway"):
+        assert p.plan(s, obs, []) == [], s
+    # Full/binary grip commands and timing uses plan exactly as before; stop wins.
+    assert [c.skill for c in p.plan("Hold the red block", obs, [])] == ["walk_toward", "grab"]
+    assert [c.skill for c in p.plan("Open your hand fully", obs, [])] == ["release"]
+    assert [c.skill for c in p.plan("Open your hand a little later", obs, [])] == ["release"]
+    assert [c.skill for c in p.plan("Stop and hold it tighter", obs, [])] == ["stop"]

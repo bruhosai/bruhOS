@@ -81,8 +81,35 @@ class ElizaBridgeBody(Body):
         self.frame = 0
         self.holding: str | None = None
         self.hello: dict[str, Any] = {}
+        self._profile_groups: set[str] | None = None
         self._connect()
         self.durations = self._action_durations()
+        self._validate_action_mapping()
+
+    def _validate_action_mapping(self) -> None:
+        """Fail at load when a mapped action group is not in the bridge profile.
+
+        Only a successful profile.describe with a non-empty group list is
+        authoritative; a failed/timed-out describe keeps the existing
+        fallback (default durations, primitives fail at act() time). Walk
+        primitives are dispatched as walk.set/walk.command, never as action
+        groups, so their (unused) mapping entries are not checked.
+        """
+        if not self._profile_groups:
+            return
+        missing = [(p, g) for p, g in self.actions.items()
+                   if g and p not in WALK_PRIMITIVES and g not in self._profile_groups]
+        if not missing:
+            return
+        detail = ", ".join(f"{p} -> {g!r}" for p, g in missing)
+        try:
+            self.close()
+        except Exception:
+            pass
+        raise ValueError(
+            f"[actions] maps {detail}, but the bridge profile has no such "
+            f"action group (profile groups: {', '.join(sorted(self._profile_groups))}); "
+            "fix the [actions] mapping or leave the primitive unmapped")
 
     def _connect(self) -> None:
         token = os.environ.get(TOKEN_ENV)
@@ -143,6 +170,8 @@ class ElizaBridgeBody(Body):
         except BridgeError:
             return {}
         groups = resp.get("data", {}).get("profile", {}).get("actions", {}).get("groups", {})
+        if resp.get("ok") is True and isinstance(groups, dict) and groups:
+            self._profile_groups = set(groups)
         return {k: float(v.get("duration_s", 1.0)) for k, v in groups.items() if isinstance(v, dict)}
 
     def observe(self) -> Observation:

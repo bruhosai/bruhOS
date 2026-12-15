@@ -104,7 +104,15 @@ class TonyPiBody(Body):
         if stop:
             stop()
         if self.actions.get("stand"):
-            threading.Thread(target=self.agc.runActionGroup, args=(self.actions["stand"],), daemon=True).start()
+            threading.Thread(target=self._stand_after_halt, daemon=True).start()
+
+    def _stand_after_halt(self) -> None:
+        # act() runs every action group under _lock, so the stand group a
+        # halt starts takes the same lock: calling runActionGroup directly
+        # here ran it inside the SDK at the same time as the group
+        # stopAction was still unwinding in act()'s thread.
+        with self._lock:
+            self.agc.runActionGroup(self.actions["stand"])
 
     def resume(self) -> None:
         self._halted.clear()

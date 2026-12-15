@@ -1,8 +1,11 @@
+import threading
+import time
 import tomllib
 from pathlib import Path
 
 import pytest
 
+import bruhos.speech as speech
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.eval import load_prompts, run_eval
 from bruhos.speech import SpeechConfig
@@ -44,3 +47,27 @@ def test_shipped_configs_are_english(cfg):
         speech = tomllib.load(f)["speech"]
     SpeechConfig(**speech)
     assert speech["language"] == "en"
+
+
+def test_espeak_utterances_do_not_overlap(monkeypatch):
+    active = peak = 0
+    guard = threading.Lock()
+
+    def fake_run(argv, **kw):
+        nonlocal active, peak
+        with guard:
+            active += 1
+            peak = max(peak, active)
+        time.sleep(0.05)
+        with guard:
+            active -= 1
+
+    monkeypatch.setattr(speech.subprocess, "run", fake_run)
+    tts = speech.EspeakTTS.__new__(speech.EspeakTTS)
+    tts.cfg, tts.bin = SpeechConfig(), "espeak-ng"
+    threads = [threading.Thread(target=tts.say, args=(f"message {i}",)) for i in range(3)]
+    for th in threads:
+        th.start()
+    for th in threads:
+        th.join()
+    assert peak == 1

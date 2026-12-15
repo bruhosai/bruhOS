@@ -143,3 +143,12 @@ def test_runtime_runs_on_bridge(bridge):
     assert ep.success
     assert ("action.play", {"name": "wave"}) in bridge.commands
     body.close()
+
+
+def test_stale_perception_entities_expire(bridge):
+    body = _body(bridge)
+    time.sleep(0.1)
+    assert body.observe().find("red") is not None
+    body._entities_at -= body.perception_ttl_s + 1.0  # no fresh perception event since
+    assert body.observe().objects == []
+    body.close()

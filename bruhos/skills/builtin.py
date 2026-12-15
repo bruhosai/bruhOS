@@ -34,15 +34,17 @@ def _scan(ctx: SkillContext, target: str) -> tuple[Outcome | None, Observation]:
     for _ in range(turns):
         if (f := _fallen(obs)):
             return f, obs
-        if obs.find(target):
-            return None, obs
         if ctx.should_stop():
             return Outcome(Status.STOPPED, "stop requested"), obs
+        if obs.find(target):
+            return None, obs
         if not ctx.body.act("turn_left"):
             return _refused(ctx, "turn_left"), obs
         obs = ctx.body.observe()
     if (f := _fallen(obs)):
         return f, obs
+    if ctx.should_stop():
+        return Outcome(Status.STOPPED, "stop requested"), obs
     if obs.find(target):
         return None, obs
     return Outcome(Status.FAILED, f"{target} not found after full scan"), obs

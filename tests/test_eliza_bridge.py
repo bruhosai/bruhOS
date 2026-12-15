@@ -108,6 +108,26 @@ def test_never_sends_raw_servo_commands(bridge):
     body.close()
 
 
+def test_short_action_does_not_overshoot_its_duration(bridge):
+    body = _body(bridge)
+    body.durations["wave"] = 0.01
+    start = time.monotonic()
+    assert body.act("wave")
+    # The wait must end at the action deadline, not a full 50 ms poll later.
+    assert time.monotonic() - start < 0.035
+    body.close()
+
+
+def test_halt_during_final_action_wait_reports_failure(bridge):
+    body = _body(bridge)
+    body.durations["wave"] = 0.22
+    threading.Timer(0.21, body.halt).start()
+    start = time.monotonic()
+    assert not body.act("wave")
+    assert time.monotonic() - start < 0.24
+    body.close()
+
+
 def test_deadman_during_action_reports_failure():
     bridge = FakeBridge(deadman_after=0.05)
     body = _body(bridge)

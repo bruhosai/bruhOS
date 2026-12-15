@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
@@ -32,6 +33,16 @@ class SkillSpec:
     doc: str
     args: dict[str, Arg] = field(default_factory=dict)
     positional: str | None = None       # arg name used by shorthand like walk_toward(red_block)
+
+    def __post_init__(self) -> None:
+        # A spec whose args are not Arg entries cannot be enforced by validate():
+        # it would register into the whitelist and only crash (AttributeError,
+        # not SkillError) when the brain first calls the skill. Fail here instead.
+        if not isinstance(self.args, Mapping):
+            raise SkillError(f"{self.name}: args must be a mapping of Arg, got {type(self.args).__name__}")
+        for k, a in self.args.items():
+            if not isinstance(k, str) or not isinstance(a, Arg):
+                raise SkillError(f"{self.name}: arg {k!r} must map a string name to an Arg, got {a!r}")
 
     def describe(self) -> dict[str, Any]:
         return {
@@ -61,7 +72,14 @@ _IMPL: dict[str, SkillFn] = {}
 
 
 def skill(spec: SkillSpec):
+    if not isinstance(spec, SkillSpec):
+        raise SkillError(f"skill() needs a SkillSpec, got {spec!r}")
+
     def deco(fn: SkillFn) -> SkillFn:
+        # Check before mutating either registry dict: a non-callable impl would
+        # otherwise enter the whitelist and crash run_skill() at dispatch time.
+        if not callable(fn):
+            raise SkillError(f"{spec.name}: skill implementation is not callable: {fn!r}")
         SKILLS[spec.name] = spec
         _IMPL[spec.name] = fn
         return fn

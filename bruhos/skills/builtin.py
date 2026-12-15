@@ -27,25 +27,34 @@ def _refused(ctx: SkillContext, primitive: str) -> Outcome:
     return Outcome(Status.FAILED, f"body could not run {primitive}")
 
 
-def _scan(ctx: SkillContext, target: str) -> tuple[Outcome | None, Observation]:
-    """Turn in place until ``target`` is in view. One full revolution at most."""
+def _scan(ctx: SkillContext, target: str, budget: int) -> tuple[Outcome | None, Observation, int]:
+    """Turn in place until ``target`` is in view. One full revolution at most.
+
+    Scan turns are primitives, so they draw on the same ``max_steps`` budget
+    as the rest of the skill; returns how many were used.
+    """
     obs = ctx.body.observe()
-    turns = int(360 / ctx.body.turn_step_deg)
+    full_turns = int(360 / ctx.body.turn_step_deg)
+    turns = min(full_turns, budget)
+    used = 0
     for _ in range(turns):
         if (f := _fallen(obs)):
-            return f, obs
+            return f, obs, used
         if obs.find(target):
-            return None, obs
+            return None, obs, used
         if ctx.should_stop():
-            return Outcome(Status.STOPPED, "stop requested"), obs
+            return Outcome(Status.STOPPED, "stop requested"), obs, used
+        used += 1
         if not ctx.body.act("turn_left"):
-            return _refused(ctx, "turn_left"), obs
+            return _refused(ctx, "turn_left"), obs, used
         obs = ctx.body.observe()
     if (f := _fallen(obs)):
-        return f, obs
+        return f, obs, used
     if obs.find(target):
-        return None, obs
-    return Outcome(Status.FAILED, f"{target} not found after full scan"), obs
+        return None, obs, used
+    if turns < full_turns:
+        return Outcome(Status.FAILED, f"step budget used during scan for {target}"), obs, used
+    return Outcome(Status.FAILED, f"{target} not found after full scan"), obs, used
 
 
 @skill(SkillSpec("detect", "Report visible objects; with `target`, scan until it is in view.",
@@ -56,7 +65,7 @@ def detect(ctx: SkillContext, args: dict) -> Outcome:
         obs = ctx.body.observe()
         return _fallen(obs) or Outcome(Status.OK, f"{len(obs.objects)} objects",
                                        {"objects": [o.name for o in obs.objects]})
-    err, obs = _scan(ctx, target)
+    err, obs, _used = _scan(ctx, target, ctx.max_steps)
     if err:
         return err
     d = obs.find(target)
@@ -68,10 +77,11 @@ def detect(ctx: SkillContext, args: dict) -> Outcome:
                  {"target": Arg(str, required=True)}, positional="target"))
 def look_at(ctx: SkillContext, args: dict) -> Outcome:
     target = args["target"]
-    err, obs = _scan(ctx, target)
+    err, obs, used = _scan(ctx, target, ctx.max_steps)
     if err:
         return err
-    for _ in range(ctx.max_steps):
+    remaining = ctx.max_steps - used
+    while True:
         if (f := _fallen(obs)):
             return f
         if ctx.should_stop():
@@ -81,11 +91,13 @@ def look_at(ctx: SkillContext, args: dict) -> Outcome:
             return Outcome(Status.FAILED, f"lost {target}")
         if abs(d.bearing_deg) <= AIM_DEG:
             return Outcome(Status.OK, f"facing {d.name}", {"bearing_deg": d.bearing_deg})
+        if remaining <= 0:
+            return Outcome(Status.FAILED, "aim timeout")
         prim = "turn_left" if d.bearing_deg > 0 else "turn_right"
+        remaining -= 1
         if not ctx.body.act(prim):
             return _refused(ctx, prim)
         obs = ctx.body.observe()
-    return Outcome(Status.FAILED, "aim timeout")
 
 
 @skill(SkillSpec("walk_toward", "Walk until the target is within reach.",
@@ -93,30 +105,34 @@ def look_at(ctx: SkillContext, args: dict) -> Outcome:
                   "stop_distance_m": Arg(float, default=0.1, minimum=0.0)}, positional="target"))
 def walk_toward(ctx: SkillContext, args: dict) -> Outcome:
     target, stop_at = args["target"], args["stop_distance_m"]
-    err, obs = _scan(ctx, target)
+    err, obs, used = _scan(ctx, target, ctx.max_steps)
     if err:
         return err
-    for _ in range(ctx.max_steps):
+    remaining = ctx.max_steps - used
+    while True:
         if (f := _fallen(obs)):
             return f
         if ctx.should_stop():
             return Outcome(Status.STOPPED, "stop requested")
         d = obs.find(target)
         if d is None:
-            err, obs = _scan(ctx, target)
+            err, obs, used = _scan(ctx, target, remaining)
+            remaining -= used
             if err:
                 return err
             continue
         if d.distance_m is not None and d.distance_m <= stop_at:
             return Outcome(Status.OK, f"reached {d.name}", {"distance_m": d.distance_m})
+        if remaining <= 0:
+            return Outcome(Status.FAILED, "walk timeout")
         if abs(d.bearing_deg) > WALK_AIM_DEG:
             prim = "turn_left" if d.bearing_deg > 0 else "turn_right"
         else:
             prim = "forward"
+        remaining -= 1
         if not ctx.body.act(prim):
             return _refused(ctx, prim)
         obs = ctx.body.observe()
-    return Outcome(Status.FAILED, "walk timeout")
 
 
 @skill(SkillSpec("follow_line", "Follow a floor line for up to `steps` gait cycles.",

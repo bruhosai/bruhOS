@@ -90,32 +90,47 @@ class ChainSink(Sink):
 
 
 class SinkDispatcher:
-    """Fire-and-forget fan-out to sinks on a daemon thread."""
+    """Fire-and-forget fan-out, one daemon thread per sink.
+
+    Sinks are independent (local trace, IPFS, chain anchor), so a slow or hung
+    sink must not starve the others: each sink drains its own queue in submit
+    order, and flush() only waits for the aggregate pending count.
+    """
 
     def __init__(self, sinks: list[Sink]):
-        self.sinks = sinks
+        self.sinks = list(sinks)
         self.receipts: list[tuple[str, str, dict[str, Any] | str]] = []
-        self._q: queue.Queue[Episode | None] = queue.Queue()
-        self._t = threading.Thread(target=self._run, name="bruhos-sinks", daemon=True)
-        self._t.start()
+        self._cond = threading.Condition()
+        self._pending = 0
+        self._qs: list[queue.Queue[Episode | None]] = []
+        for s in self.sinks:
+            q: queue.Queue[Episode | None] = queue.Queue()
+            self._qs.append(q)
+            threading.Thread(target=self._run, args=(s, q),
+                             name=f"bruhos-sink-{s.name}", daemon=True).start()
 
     def submit(self, ep: Episode) -> None:
-        self._q.put(ep)
+        with self._cond:
+            self._pending += len(self._qs)
+        for q in self._qs:
+            q.put(ep)
 
-    def _run(self) -> None:
-        while (ep := self._q.get()) is not None:
-            for s in self.sinks:
-                try:
-                    self.receipts.append((ep.episode_id, s.name, s.emit(ep)))
-                except Exception as e:  # a failing sink must never take down the runtime
-                    log.warning("sink %s failed for %s: %s", s.name, ep.episode_id, e)
-                    self.receipts.append((ep.episode_id, s.name, f"error: {e}"))
-            self._q.task_done()
+    def _run(self, s: Sink, q: queue.Queue[Episode | None]) -> None:
+        while (ep := q.get()) is not None:
+            try:
+                receipt: dict[str, Any] | str = s.emit(ep)
+            except Exception as e:  # a failing sink must never take down the runtime
+                log.warning("sink %s failed for %s: %s", s.name, ep.episode_id, e)
+                receipt = f"error: {e}"
+            with self._cond:
+                self.receipts.append((ep.episode_id, s.name, receipt))
+                self._pending -= 1
+                self._cond.notify_all()
 
     def flush(self, timeout: float | None = None) -> bool:
-        done = threading.Event()
-        threading.Thread(target=lambda: (self._q.join(), done.set()), daemon=True).start()
-        return done.wait(timeout)
+        with self._cond:
+            return self._cond.wait_for(lambda: self._pending == 0, timeout)
 
     def close(self) -> None:
-        self._q.put(None)
+        for q in self._qs:
+            q.put(None)

@@ -17,10 +17,12 @@ PROFILE = {"profile": {"actions": {"groups": {"stand": {"duration_s": 0.2}, "wav
 class FakeBridge:
     """Speaks the eliza_robot command-envelope protocol on a local port."""
 
-    def __init__(self, imu_pitch=0.0, deadman_after=None):
+    def __init__(self, imu_pitch=0.0, deadman_after=None, drop_first=False):
         self.commands: list[tuple[str, dict]] = []
         self.imu_pitch = imu_pitch
         self.deadman_after = deadman_after
+        self.drop_first = drop_first
+        self.connections = 0
         self.server = serve(self._handle, "127.0.0.1", 0)
         self.url = f"ws://127.0.0.1:{self.server.socket.getsockname()[1]}"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -29,6 +31,10 @@ class FakeBridge:
         ws.send(json.dumps({"type": "event", "event": event, "timestamp": "t", "backend": "fake", "data": data}))
 
     def _handle(self, ws):
+        self.connections += 1
+        if self.drop_first and self.connections == 1:
+            ws.close()
+            return
         self._event(ws, "session.hello", {"capabilities": {}})
         self._event(ws, "telemetry.basic", {"imu_roll": 0.0, "imu_pitch": self.imu_pitch})
         self._event(ws, "telemetry.perception", {"entities": [
@@ -51,7 +57,9 @@ class FakeBridge:
 
 
 def _body(bridge, **walk):
-    cfg = {"body": {"url": bridge.url, "fall_deg": 28.0},
+    body_cfg = {"url": bridge.url, "fall_deg": 28.0,
+                "reconnect_attempts": 3, "reconnect_backoff_s": 0.05}
+    cfg = {"body": body_cfg,
            "walk": {"forward_s": 0.3, "turn_s": 0.2, "heartbeat_s": 0.05, **walk},
            "actions": {"stand": "stand", "wave": "wave"}}
     return ElizaBridgeBody(cfg)
@@ -143,3 +151,20 @@ def test_runtime_runs_on_bridge(bridge):
     assert ep.success
     assert ("action.play", {"name": "wave"}) in bridge.commands
     body.close()
+
+
+def test_reconnects_after_transient_drop():
+    bridge = FakeBridge(drop_first=True)
+    body = _body(bridge)
+    deadline = time.monotonic() + 3
+    ok = False
+    while time.monotonic() < deadline and not ok:
+        ok = body.act("wave")
+        if not ok:
+            time.sleep(0.05)
+    assert ok and bridge.connections >= 2
+    body.close()
+    connections = bridge.connections
+    time.sleep(0.3)
+    assert bridge.connections == connections  # intentional close must not reconnect
+    bridge.close()

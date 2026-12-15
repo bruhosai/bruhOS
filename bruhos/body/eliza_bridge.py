@@ -60,6 +60,8 @@ class ElizaBridgeBody(Body):
         self.fall_deg = float(body.get("fall_deg", 55.0))
         self.forward_sign = int(body.get("forward_sign", 1))
         self.allow_insecure = bool(body.get("allow_insecure", False))
+        self.reconnect_attempts = max(0, int(body.get("reconnect_attempts", 5)))
+        self.reconnect_backoff_s = max(0.0, float(body.get("reconnect_backoff_s", 0.5)))
         walk = cfg.get("walk", {})
         self.walk = {
             "speed": int(walk.get("speed", 2)),
@@ -73,6 +75,9 @@ class ElizaBridgeBody(Body):
         self.actions: dict[str, str | None] = {p: None for p in PRIMITIVES} | cfg.get("actions", {})
         self._halted = threading.Event()
         self._closed = threading.Event()
+        self._shutdown = threading.Event()
+        self._reconnect_lock = threading.Lock()
+        self.ws: Any = None
         self._lock = threading.Lock()
         self._pending: dict[str, tuple[threading.Event, list[dict[str, Any]]]] = {}
         self._telemetry: dict[str, Any] = {}
@@ -84,20 +89,54 @@ class ElizaBridgeBody(Body):
         self._connect()
         self.durations = self._action_durations()
 
-    def _connect(self) -> None:
+    def _open(self) -> Any:
         token = os.environ.get(TOKEN_ENV)
         if token:
             require_secure(self.url, TOKEN_ENV, self.allow_insecure)
         from websockets.sync.client import connect
 
         headers = {"Authorization": f"Bearer {token}"} if token else None
-        self.ws = connect(self.url, additional_headers=headers, open_timeout=self.timeout).__enter__()
-        self._reader = threading.Thread(target=self._read, name="eliza-bridge-reader", daemon=True)
+        return connect(self.url, additional_headers=headers, open_timeout=self.timeout).__enter__()
+
+    def _connect(self) -> None:
+        self.ws = self._open()
+        self._closed.clear()
+        self._reader = threading.Thread(target=self._read, args=(self.ws,),
+                                        name="eliza-bridge-reader", daemon=True)
         self._reader.start()
 
-    def _read(self) -> None:
+    def _reconnect(self) -> None:
+        """Retry a dropped bridge link with capped exponential backoff.
+
+        Runs on the dead reader thread (or from resume() once retries are
+        exhausted). Intentional close() sets _shutdown and stops the loop.
+        """
+        if not self._reconnect_lock.acquire(blocking=False):
+            return
         try:
-            for raw in self.ws:
+            for attempt in range(self.reconnect_attempts):
+                delay = min(self.reconnect_backoff_s * 2 ** attempt, 8.0)
+                if self._shutdown.wait(delay):
+                    return
+                try:
+                    ws = self._open()
+                except Exception:
+                    continue
+                if self._shutdown.is_set():
+                    ws.close()
+                    return
+                self.ws = ws
+                self._closed.clear()
+                self._reader = threading.Thread(target=self._read, args=(ws,),
+                                                name="eliza-bridge-reader", daemon=True)
+                self._reader.start()
+                return
+        finally:
+            self._reconnect_lock.release()
+
+    def _read(self, ws: Any) -> None:
+        try:
+            for raw in ws:
                 msg = json.loads(raw)
                 if msg.get("type") == "response":
                     slot = self._pending.get(msg.get("request_id", ""))
@@ -117,20 +156,35 @@ class ElizaBridgeBody(Body):
         except Exception:
             pass
         finally:
-            self._closed.set()
-            for done, _ in list(self._pending.values()):
-                done.set()
+            if ws is self.ws:
+                self._closed.set()
+                for done, _ in list(self._pending.values()):
+                    done.set()
+                if not self._shutdown.is_set():
+                    self._reconnect()
 
     def _send(self, command: str, payload: dict[str, Any], preempt: bool = False) -> dict[str, Any]:
         rid = str(uuid.uuid4())
         done: threading.Event = threading.Event()
         box: list[dict[str, Any]] = []
         self._pending[rid] = (done, box)
+        sent = False
         try:
+            if self._closed.is_set():
+                raise BridgeError(f"{command}: bridge disconnected")
             self.ws.send(json.dumps({
                 "type": "command", "request_id": rid, "timestamp": datetime.now(UTC).isoformat(),
                 "command": command, "payload": payload, "preempt": preempt,
             }))
+            sent = True
+        except BridgeError:
+            raise
+        except Exception as exc:
+            raise BridgeError(f"{command}: bridge send failed: {exc}") from exc
+        finally:
+            if not sent:
+                self._pending.pop(rid, None)
+        try:
             if not done.wait(self.timeout) or not box:
                 raise BridgeError(f"{command}: no response from bridge")
             return box[0]
@@ -218,7 +272,15 @@ class ElizaBridgeBody(Body):
 
     def resume(self) -> None:
         self._halted.clear()
+        if self._closed.is_set() and not self._shutdown.is_set():
+            threading.Thread(target=self._reconnect, name="eliza-bridge-reconnect",
+                             daemon=True).start()
 
     def close(self) -> None:
+        self._shutdown.set()
         self._closed.set()
-        self.ws.close()
+        if self.ws is not None:
+            try:
+                self.ws.close()
+            except Exception:
+                pass

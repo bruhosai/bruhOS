@@ -52,7 +52,12 @@ class TonyPiBody(Body):
         cam = cfg.get("camera", {})
         self.cap = self.detector = self.line = self.imu = None
         if cam.get("enabled", True):
-            import cv2
+            try:
+                import cv2
+            except ImportError as e:
+                raise RuntimeError(
+                    "TonyPi camera requires the vision extra: pip install 'bruhos[vision]'"
+                ) from e
 
             from .perception import CameraModel, ColorBlobDetector, LineDetector
             self.cap = cv2.VideoCapture(cam.get("device", 0))

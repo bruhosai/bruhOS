@@ -18,6 +18,8 @@ STEP_S = 0.4
 GRAB_REACH_M = 0.12
 GRAB_CONE_DEG = 20.0
 DROP_REACH_M = 0.18
+DROP_FORWARD_M = 0.08
+BOX_HALF_M = 0.1  # box is 0.2 x 0.2 m in tabletop_task.toml, whose geometry matches this world
 KICK_REACH_M = 0.15
 LOCOMOTION = {"forward", "turn_left", "turn_right", "kick_left", "kick_right"}
 
@@ -172,14 +174,26 @@ class SimBody(Body):
         if not w.holding:
             return False
         o, w.holding = w.holding, None
-        box = self._reachable(DROP_REACH_M, 30.0, lambda b: b.label == "box")
+        r = math.radians(w.heading_deg)
+        drop_x = w.x + DROP_FORWARD_M * math.cos(r)
+        drop_y = w.y + DROP_FORWARD_M * math.sin(r)
+        box = self._reachable(DROP_REACH_M, 30.0,
+                              lambda b: b.label == "box" and b is not o)
+        if box is None:
+            # The centre-distance/cone proxy misses a box whose corner or side
+            # is under the hand: the drop point can lie inside the box
+            # footprint while its centre is outside the cone, which used to
+            # drop the object inside the box without counting it as in_box.
+            box = next((b for b in w.objects
+                        if b.label == "box" and not b.in_box and b is not o
+                        and abs(drop_x - b.x) <= BOX_HALF_M
+                        and abs(drop_y - b.y) <= BOX_HALF_M), None)
         if box:
             o.in_box = True
             o.x, o.y = box.x, box.y
             w.events.append(f"in_box:{o.name}")
         else:
-            r = math.radians(w.heading_deg)
-            o.x, o.y = w.x + 0.08 * math.cos(r), w.y + 0.08 * math.sin(r)
+            o.x, o.y = drop_x, drop_y
             w.events.append(f"drop:{o.name}")
         return True
 

@@ -38,6 +38,11 @@ class TonyPiBody(Body):
         body = cfg.get("body", {})
         self.name = body.get("name", "tonypi")
         self.turn_step_deg = float(body.get("turn_step_deg", 15.0))
+        for prim, group in cfg.get("actions", {}).items():
+            if not isinstance(group, str) or not group.strip() or group != group.strip():
+                raise ValueError(
+                    f"[actions] {prim} must be a non-empty action-group name string, got {group!r}; "
+                    "omit the key to leave a primitive unsupported")
         self.actions: dict[str, str | None] = {p: None for p in PRIMITIVES} | cfg.get("actions", {})
         self.agc = _load_agc(body.get("sdk_path"))
         self.action_path = body.get("action_path")

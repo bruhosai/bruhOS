@@ -25,7 +25,16 @@ def step_hash(step: Step, prev: str) -> str:
 def merkle_root(leaves: list[str]) -> str:
     if not leaves:
         return sha256_hex(b"")
-    level = [bytes.fromhex(h) for h in leaves]
+    level = []
+    for h in leaves:
+        if not isinstance(h, str) or len(h) != 64:
+            raise ValueError("merkle leaves must be 64-character SHA-256 hex digests")
+        try:
+            level.append(bytes.fromhex(h))
+        except ValueError:
+            raise ValueError(
+                "merkle leaves must be 64-character SHA-256 hex digests"
+            ) from None
     while len(level) > 1:
         if len(level) % 2:
             level.append(level[-1])

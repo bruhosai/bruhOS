@@ -17,6 +17,18 @@ def _fallen(obs: Observation) -> Outcome | None:
     return None
 
 
+def _fallen_after(obs: Observation) -> Outcome | None:
+    """Fall seen after a one-shot primitive already ran to completion (act() returned True).
+
+    Marked ``completed`` so the runtime recovers and moves on instead of resuming the
+    skill and running the same kick/wave a second time.
+    """
+    if obs.imu.fallen:
+        return Outcome(Status.FALLEN, "fall detected after completing",
+                       {"fell_forward": obs.imu.fell_forward, "completed": True})
+    return None
+
+
 def _refused(ctx: SkillContext, primitive: str) -> Outcome:
     """A primitive the body would not run is never a success: report the fall or stop behind it."""
     obs = ctx.body.observe()
@@ -178,7 +190,7 @@ def kick(ctx: SkillContext, args: dict) -> Outcome:
     if not ctx.body.act(prim):
         return _refused(ctx, prim)
     obs = ctx.body.observe()
-    return _fallen(obs) or Outcome(Status.OK, f"kicked {args['foot']}")
+    return _fallen_after(obs) or Outcome(Status.OK, f"kicked {args['foot']}")
 
 
 @skill(SkillSpec("wave", "Wave hello."))
@@ -186,7 +198,7 @@ def wave(ctx: SkillContext, args: dict) -> Outcome:
     if not ctx.body.act("wave"):
         return _refused(ctx, "wave")
     obs = ctx.body.observe()
-    return _fallen(obs) or Outcome(Status.OK, "waved")
+    return _fallen_after(obs) or Outcome(Status.OK, "waved")
 
 
 @skill(SkillSpec("stand_up", "Recover from a fall (front or back is read from the IMU)."))

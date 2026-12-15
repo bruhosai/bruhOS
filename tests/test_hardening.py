@@ -116,3 +116,40 @@ def test_dashboard_refuses_foreign_host_headers(dashboard, host):
 @pytest.mark.parametrize("host", ["127.0.0.1:{port}", "localhost:{port}", "127.0.0.1:8876", "[::1]:{port}"])
 def test_dashboard_answers_loopback_and_ssh_tunnel(dashboard, host):
     assert _status(dashboard, host.format(port=dashboard)) == 200
+
+
+def test_cli_verify_escapes_control_characters_in_trace_root(capsys, monkeypatch):
+    # trace_root is read from a trace file; printed raw, an ESC in it could
+    # clear the screen or spoof the OK/TAMPERED line.
+    from types import SimpleNamespace
+
+    import bruhos.cli as cli
+    import bruhos.trace as trace
+
+    ep = SimpleNamespace(trace_root="abc\x1b[2J\x1b[HOK", steps=[])
+    monkeypatch.setattr(trace, "load_episode", lambda path: ep)
+    monkeypatch.setattr(trace, "verify_episode", lambda episode: True)
+    assert cli.cmd_verify(SimpleNamespace(path="traces/x")) == 0
+    out = capsys.readouterr().out
+    assert "\x1b" not in out
+    assert "abc\\x1b[2J\\x1b[HOK" in out
+
+
+def test_cli_eval_escapes_control_characters_in_report(capsys, monkeypatch):
+    # Prompt text and the brain-error end_reason are not trusted terminal
+    # output either.
+    from types import SimpleNamespace
+
+    import bruhos.cli as cli
+    import bruhos.eval as eval_module
+
+    result = SimpleNamespace(passed=False, text="wave\x1b[2J", plan=["wave"], falls=0,
+                             recovered=0, end_reason="brain error: \x1b[Hboom",
+                             failed_checks=["success"])
+    report = SimpleNamespace(results=[result], summary=lambda: {})
+    monkeypatch.setattr(eval_module, "run_eval", lambda make_brain, fall_prob, seed: report)
+    args = SimpleNamespace(config=None, brain="rules", fall_prob=0.0, seed=0)
+    assert cli.cmd_eval(args) == 0
+    out = capsys.readouterr().out
+    assert "\x1b" not in out
+    assert "wave\\x1b[2J" in out

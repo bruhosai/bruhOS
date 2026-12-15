@@ -19,6 +19,19 @@ from typing import Any
 from bruhos import __version__
 
 
+def _terminal_safe(text: str) -> str:
+    """Escape control characters so untrusted text cannot drive the terminal.
+
+    Step details, skill args, brain errors and trace fields printed by the
+    human-readable commands can come from a brain, a body or a trace file;
+    printed raw, an ESC in them can clear the screen or spoof a result line.
+    Printable text passes through unchanged (JSON output is already escaped
+    by json.dumps and does not need this).
+    """
+    return "".join(ch if ch == " " or ch.isprintable()
+                   else ch.encode("unicode_escape").decode("ascii") for ch in text)
+
+
 def _load_config(path: str | None) -> dict[str, Any]:
     if not path:
         return {}
@@ -69,11 +82,12 @@ def cmd_run(a: argparse.Namespace) -> int:
     for s in ep.steps:
         o = s.outcome
         args = ", ".join(f"{k}={v}" for k, v in s.call["args"].items())
-        print(f"  {s.index:>2} {s.kind:<8} {s.call['skill']}({args}) -> {o['status']}  {o['detail']}")
+        print(_terminal_safe(
+            f"  {s.index:>2} {s.kind:<8} {s.call['skill']}({args}) -> {o['status']}  {o['detail']}"))
     print(json.dumps({"episode_id": ep.episode_id, "success": ep.success, "end_reason": ep.end_reason,
                       "falls": ep.falls, "recoveries": ep.recoveries, "trace_root": ep.trace_root}, indent=2))
     for _, sink, receipt in sinks.receipts:
-        print(f"  {sink}: {receipt}")
+        print(_terminal_safe(f"  {sink}: {receipt}"))
     return 0 if ep.success else 1
 
 
@@ -86,7 +100,7 @@ def cmd_eval(a: argparse.Namespace) -> int:
         mark = "PASS" if r.passed else "FAIL"
         extra = f"  falls={r.falls} recovered={r.recovered}" if r.falls else ""
         why = "" if r.passed else f"  ({r.end_reason}; unmet: {', '.join(r.failed_checks)})"
-        print(f"  {mark}  {r.text:<40} {' > '.join(r.plan) or '-'}{extra}{why}")
+        print(_terminal_safe(f"  {mark}  {r.text:<40} {' > '.join(r.plan) or '-'}{extra}{why}"))
     print(json.dumps(report.summary(), indent=2))
     return 0
 
@@ -103,7 +117,8 @@ def cmd_verify(a: argparse.Namespace) -> int:
 
     ep = load_episode(a.path)
     ok = verify_episode(ep)
-    print(f"{'OK' if ok else 'TAMPERED'}  trace_root={ep.trace_root}  steps={len(ep.steps)}")
+    print(_terminal_safe(
+        f"{'OK' if ok else 'TAMPERED'}  trace_root={ep.trace_root}  steps={len(ep.steps)}"))
     return 0 if ok else 2
 
 

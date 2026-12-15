@@ -6,6 +6,8 @@ import json
 import logging
 import queue
 import threading
+import time
+import urllib.error
 import urllib.request
 import uuid
 from abc import ABC, abstractmethod
@@ -43,20 +45,50 @@ class IpfsSink(Sink):
 
     name = "ipfs"
 
-    def __init__(self, api: str = "http://127.0.0.1:5001", timeout: float = 30.0):
+    def __init__(self, api: str = "http://127.0.0.1:5001", timeout: float = 30.0,
+                 attempts: int = 3, backoff_s: float = 0.5, max_backoff_s: float = 5.0):
+        if attempts < 1:
+            raise ValueError("attempts must be at least 1")
         self.api = api.rstrip("/")
         self.timeout = timeout
+        self.attempts = attempts
+        self.backoff_s = backoff_s
+        self.max_backoff_s = max_backoff_s
+
+    def _delay(self, attempt: int, err: Exception) -> float:
+        delay = self.backoff_s * 2 ** attempt
+        if isinstance(err, urllib.error.HTTPError):
+            try:
+                delay = max(delay, float((err.headers or {}).get("Retry-After", 0)))
+            except (TypeError, ValueError):
+                pass  # an HTTP-date or junk Retry-After: keep the exponential delay
+        return min(max(delay, 0.0), self.max_backoff_s)
 
     def emit(self, ep: Episode) -> dict[str, Any]:
         payload = canonical({"episode": ep.header(), "steps": [s.to_dict() for s in ep.steps]})
         boundary = uuid.uuid4().hex
         body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{ep.episode_id}.json\"\r\n"
                 f"Content-Type: application/json\r\n\r\n").encode() + payload + f"\r\n--{boundary}--\r\n".encode()
-        req = urllib.request.Request(f"{self.api}/api/v0/add?pin=true&cid-version=1", data=body, method="POST",
-                                     headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
-        with urllib.request.urlopen(req, timeout=self.timeout) as r:
-            res = json.loads(r.read())
-        return {"cid": res["Hash"]}
+        # Retrying is safe here: the add is content-addressed, so re-sending the same
+        # bytes yields the same CID and pin. Only transient failures are retried --
+        # a 4xx (other than 429) will fail identically on every attempt.
+        for attempt in range(self.attempts):
+            req = urllib.request.Request(f"{self.api}/api/v0/add?pin=true&cid-version=1", data=body, method="POST",
+                                         headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                    res = json.loads(r.read())
+                return {"cid": res["Hash"]}
+            except urllib.error.HTTPError as e:
+                if e.code != 429 and not 500 <= e.code < 600:
+                    raise
+                err: Exception = e
+            except OSError as e:  # URLError, timeouts, resets: the node may just be restarting
+                err = e
+            if attempt + 1 >= self.attempts:
+                raise err
+            time.sleep(self._delay(attempt, err))
+        raise AssertionError("unreachable: attempts >= 1")
 
 
 class ChainSink(Sink):

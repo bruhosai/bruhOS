@@ -7,6 +7,7 @@ import math
 from bruhos.schemas import Imu
 
 PWR_MGMT_1 = 0x6B
+SMPLRT_DIV = 0x19
 ACCEL_XOUT_H = 0x3B
 ACCEL_SCALE = 16384.0          # LSB/g at the default +-2g range
 
@@ -20,6 +21,10 @@ class MPU6050:
         self.fall_deg = fall_deg
         self.forward_sign = forward_sign      # flip if the board is mounted reversed
         self.bus.write_byte_data(self.addr, PWR_MGMT_1, 0)
+        # Wake-up is not a reset: an inherited SMPLRT_DIV survives a process restart and
+        # throttles how often the sensor registers refresh (255 with the DLPF on = ~3.9 Hz),
+        # so read() would keep returning stale tilt. Establish the power-on divider.
+        self.bus.write_byte_data(self.addr, SMPLRT_DIV, 0)
 
     def _word(self, reg: int) -> int:
         hi, lo = self.bus.read_i2c_block_data(self.addr, reg, 2)

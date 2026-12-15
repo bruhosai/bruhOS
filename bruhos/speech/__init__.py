@@ -42,7 +42,14 @@ class WhisperASR(ASR):
 
     def transcribe(self, wav_path: str) -> str:
         segments, _ = self.model.transcribe(wav_path, language=self.cfg.language, beam_size=1, vad_filter=True)
-        return " ".join(s.text.strip() for s in segments).strip()
+        # Drop likely-silence hallucinations: Whisper invents text ("Stop.", "Thank you.")
+        # on noise/silence, flagging it with high no_speech_prob and low avg_logprob
+        # (upstream Whisper's no-speech rule: > 0.6 and < -1.0). Returning it would let
+        # a hallucinated transcript drive the planner as if the user had spoken.
+        kept = [s for s in segments
+                if not (getattr(s, "no_speech_prob", 0.0) > 0.6
+                        and getattr(s, "avg_logprob", 0.0) < -1.0)]
+        return " ".join(s.text.strip() for s in kept).strip()
 
 
 class EspeakTTS(TTS):

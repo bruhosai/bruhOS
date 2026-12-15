@@ -16,6 +16,13 @@ function renderEpisodes() {
       (selected === "completed" ? ep.success : !ep.success),
   );
   const list = $("episodes");
+  // Rebuilding the list drops keyboard focus to <body> when the focused
+  // episode summary is replaced; remember which episode had it.
+  const active = document.activeElement;
+  const focusedId =
+    active && list.contains(active)
+      ? active.closest(".episode")?.dataset.episodeId
+      : null;
   list.replaceChildren();
   if (!filtered.length) {
     list.append(
@@ -31,6 +38,7 @@ function renderEpisodes() {
   }
   for (const ep of filtered) {
     const detail = node("details", "", "episode");
+    detail.dataset.episodeId = ep.episode_id;
     const summary = node("summary", "");
     const icon = node("span", ep.success ? "✳" : "↻", "episode-icon");
     icon.setAttribute("aria-hidden", "true");
@@ -74,6 +82,14 @@ function renderEpisodes() {
     body.append(dl);
     detail.append(summary, body);
     list.append(detail);
+  }
+  if (focusedId) {
+    for (const detail of list.querySelectorAll(".episode")) {
+      if (detail.dataset.episodeId === focusedId) {
+        detail.querySelector("summary")?.focus({ preventScroll: true });
+        break;
+      }
+    }
   }
 }
 for (const button of document.querySelectorAll("[data-filter]")) {

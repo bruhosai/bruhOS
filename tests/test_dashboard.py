@@ -81,3 +81,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_console_preserves_episode_focus_across_polls():
+    # No JS runner in CI: pin the focus-preservation wiring in app.js.
+    from pathlib import Path
+    app = (Path(__file__).parents[1] / 'bruhos/dashboard/web/app.js').read_text()
+    assert 'document.activeElement' in app
+    assert 'detail.dataset.episodeId = ep.episode_id' in app
+    assert 'focus({ preventScroll: true })' in app

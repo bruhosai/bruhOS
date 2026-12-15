@@ -45,10 +45,10 @@ EXAMPLES = [
     (_ask([("box", 0.9), ("purple_ball", 0.5)], "Bring the purple ball to the box."),
      _plan(("detect", {"target": "purple_ball"}), ("walk_toward", {"target": "purple_ball"}), ("grab", {}),
            ("walk_toward", {"target": "box"}), ("release", {}))),
-    (_ask([("box", 0.9)], "Kick the purple ball with your left foot."),
+    (_ask([("box", 0.9), ("purple_ball", 0.4)], "Kick the purple ball with your left foot."),
      _plan(("detect", {"target": "purple_ball"}), ("walk_toward", {"target": "purple_ball", "stop_distance_m": 0.12}),
            ("kick", {"foot": "left"}))),
-    (_ask([("box", 0.9)], "Pick up the white brick."),
+    (_ask([("box", 0.9), ("white_block", 0.6)], "Pick up the white brick."),
      _plan(("detect", {"target": "white_block"}), ("walk_toward", {"target": "white_block"}), ("grab", {}))),
     (_ask([("box", 0.9)], "Sing a song."), _plan()),
 ]

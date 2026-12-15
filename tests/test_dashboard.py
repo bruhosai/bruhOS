@@ -81,3 +81,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_console_keeps_selected_filter_visible_in_forced_colors():
+    from pathlib import Path
+
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    forced = css.split('@media (forced-colors: active)', 1)[1]
+    assert '.filters button[aria-pressed="true"]' in forced
+    assert 'background: Highlight' in forced
+    assert 'color: HighlightText' in forced

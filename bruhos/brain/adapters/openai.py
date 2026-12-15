@@ -59,7 +59,20 @@ class OpenAICompatPlanner(Planner):
                  transport: Transport | None = None, allow_insecure: bool = False):
         self.base_url = (base_url or os.environ.get("BRUHOS_LLM_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
         self.model = model or os.environ.get("BRUHOS_LLM_MODEL") or "gpt-4o-mini"
-        self.api_key = api_key if api_key is not None else os.environ.get(api_key_env, "")
+        raw_key = api_key if api_key is not None else os.environ.get(api_key_env, "")
+        # Keys copied out of env files and secret stores routinely carry a trailing
+        # newline. Untrimmed, a padded placeholder (" EMPTY ") misses PLACEHOLDER_KEYS
+        # and trips the cleartext guard, and a padded real key goes out verbatim in
+        # the Authorization header, where the newline makes http.client reject the
+        # request (or the server reject the credential). Trim the padding, and refuse
+        # whitespace/control characters inside the key itself at construction.
+        self.api_key = raw_key.strip() if isinstance(raw_key, str) else raw_key
+        # Printable ASCII only: whitespace, C0/C1 controls, zero-width/format
+        # characters and non-latin-1 input all break (or silently corrupt) the
+        # Authorization header at request time, so refuse them here.
+        if isinstance(self.api_key, str) and any(
+                not 33 <= ord(c) <= 126 for c in self.api_key):
+            raise ValueError("api_key must not contain whitespace or control characters")
         if self.api_key not in PLACEHOLDER_KEYS:
             require_secure(self.base_url, "the API key", allow_insecure)
         self.timeout = timeout

@@ -63,6 +63,7 @@ function renderEpisodes() {
       ["Episode", ep.episode_id],
       ["Brain", ep.brain],
       ["Result", ep.end_reason],
+      ["Falls", String(ep.falls)],
       ["Recoveries", String(ep.recoveries)],
       ["Trace root", ep.trace_root],
     ]) {

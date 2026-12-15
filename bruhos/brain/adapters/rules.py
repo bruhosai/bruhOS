@@ -10,7 +10,7 @@ from bruhos.schemas import Observation, SkillCall
 
 COLORS = {"red", "blue", "green", "yellow", "black", "white", "orange", "purple"}
 NOUNS = {"block": "block", "cube": "block", "brick": "block", "box": "box", "bin": "box",
-         "basket": "box", "ball": "ball", "line": "line"}
+         "basket": "box", "ball": "ball", "orb": "ball", "line": "line"}
 
 
 def _target(text: str) -> str | None:

@@ -85,6 +85,11 @@ def look_at(ctx: SkillContext, args: dict) -> Outcome:
         if not ctx.body.act(prim):
             return _refused(ctx, prim)
         obs = ctx.body.observe()
+    if ctx.should_stop():
+        return Outcome(Status.STOPPED, "stop requested")
+    d = obs.find(target)
+    if not obs.imu.fallen and d is not None and abs(d.bearing_deg) <= AIM_DEG:
+        return Outcome(Status.OK, f"facing {d.name}", {"bearing_deg": d.bearing_deg})
     return Outcome(Status.FAILED, "aim timeout")
 
 
@@ -116,6 +121,12 @@ def walk_toward(ctx: SkillContext, args: dict) -> Outcome:
         if not ctx.body.act(prim):
             return _refused(ctx, prim)
         obs = ctx.body.observe()
+    if ctx.should_stop():
+        return Outcome(Status.STOPPED, "stop requested")
+    d = obs.find(target)
+    if (not obs.imu.fallen and d is not None and d.distance_m is not None
+            and d.distance_m <= stop_at and abs(d.bearing_deg) <= WALK_AIM_DEG):
+        return Outcome(Status.OK, f"reached {d.name}", {"distance_m": d.distance_m})
     return Outcome(Status.FAILED, "walk timeout")
 
 

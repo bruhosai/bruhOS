@@ -30,7 +30,7 @@ class Imu:
     roll_deg: float = 0.0
     pitch_deg: float = 0.0
     fallen: bool = False
-    fell_forward: bool | None = None   # None when upright
+    fell_forward: bool | None = None   # None when upright or direction unknown (e.g. sideways)
 
 
 @dataclass

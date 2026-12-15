@@ -32,6 +32,28 @@ class BridgeError(RuntimeError):
     pass
 
 
+def _imu_axis_degrees(tel: dict[str, Any], key: str) -> float | None:
+    """One IMU axis in degrees, or None when the bridge sent a value that is not a finite angle.
+
+    A missing axis keeps the historical default of upright (0.0): a bridge with no IMU
+    simply never reports one. A present but unreadable axis (bool, non-numeric string,
+    null, NaN, infinity, or a magnitude whose degree conversion overflows) returns None
+    so the caller can fail safe instead of crashing or trusting a NaN comparison. A
+    numeric string (e.g. "0.5") is accepted via float(), matching JSON bridges that
+    serialise numbers as strings.
+    """
+    if key not in tel:
+        return 0.0
+    value = tel[key]
+    if isinstance(value, bool):
+        return None
+    try:
+        deg = math.degrees(float(value))
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return deg if math.isfinite(deg) else None
+
+
 def to_detection(entity: dict[str, Any]) -> Detection:
     """Bridge perception entity (robot frame: +x forward, +y left) -> bruhOS detection."""
     words = str(entity.get("label", "object")).lower().split()
@@ -98,7 +120,12 @@ class ElizaBridgeBody(Body):
     def _read(self) -> None:
         try:
             for raw in self.ws:
-                msg = json.loads(raw)
+                try:
+                    msg = json.loads(raw)
+                except (TypeError, ValueError):
+                    continue  # one malformed frame must not kill the reader for good
+                if not isinstance(msg, dict):
+                    continue
                 if msg.get("type") == "response":
                     slot = self._pending.get(msg.get("request_id", ""))
                     if slot:
@@ -106,12 +133,19 @@ class ElizaBridgeBody(Body):
                         slot[0].set()
                     continue
                 event, data = msg.get("event"), msg.get("data", {})
+                if not isinstance(data, dict):
+                    continue
                 if event == "session.hello":
                     self.hello = data
                 elif event == "telemetry.basic":
                     self._telemetry = data
                 elif event == "telemetry.perception":
-                    self._entities = list(data.get("entities", []))
+                    entities = data.get("entities", [])
+                    # A list can still carry non-object entries (e.g. entities: [5]);
+                    # observe() maps every stored entry through to_detection(), which
+                    # calls .get() on it, so keep only objects here.
+                    self._entities = ([e for e in entities if isinstance(e, dict)]
+                                      if isinstance(entities, list) else [])
                 elif event == "safety.deadman_triggered":
                     self._deadman.set()
         except Exception:
@@ -148,11 +182,20 @@ class ElizaBridgeBody(Body):
     def observe(self) -> Observation:
         self.frame += 1
         tel = self._telemetry
-        roll = math.degrees(float(tel.get("imu_roll", 0.0)))
-        pitch = math.degrees(float(tel.get("imu_pitch", 0.0)))
-        fallen = abs(roll) > self.fall_deg or abs(pitch) > self.fall_deg
-        imu = Imu(roll_deg=round(roll, 1), pitch_deg=round(pitch, 1), fallen=fallen,
-                  fell_forward=(pitch * self.forward_sign > 0) if fallen else None)
+        roll = _imu_axis_degrees(tel, "imu_roll")
+        pitch = _imu_axis_degrees(tel, "imu_pitch")
+        if roll is None or pitch is None:
+            # A tilt axis the bridge reported but bruhOS cannot read (a string, null, NaN,
+            # ...) is not evidence the robot is upright. Fail safe as fallen: the old
+            # float() conversion either crashed the episode out of observe() or, for NaN,
+            # made every fall comparison False and silently turned fall detection off.
+            imu = Imu(roll_deg=round(roll, 1) if roll is not None else 0.0,
+                      pitch_deg=round(pitch, 1) if pitch is not None else 0.0,
+                      fallen=True, fell_forward=None)
+        else:
+            fallen = abs(roll) > self.fall_deg or abs(pitch) > self.fall_deg
+            imu = Imu(roll_deg=round(roll, 1), pitch_deg=round(pitch, 1), fallen=fallen,
+                      fell_forward=(pitch * self.forward_sign > 0) if fallen else None)
         return Observation(t=round(time.monotonic(), 3), frame=self.frame,
                            objects=[to_detection(e) for e in self._entities], imu=imu, holding=self.holding)
 

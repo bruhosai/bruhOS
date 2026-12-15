@@ -81,3 +81,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+def test_status_total_counts_episodes_beyond_the_twelve_shown(tmp_path):
+    ep = Runtime(SimBody(), make_planner('rules')).run('Wave hello.')
+    for index in range(13):
+        ep.episode_id = f'episode-{index}'
+        ep.started_at = index
+        TraceWriter(tmp_path).write(ep)
+    data = status_data(tmp_path)
+    assert len(data['episodes']) == 12
+    assert data['total'] == 13

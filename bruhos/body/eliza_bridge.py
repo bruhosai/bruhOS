@@ -32,6 +32,19 @@ class BridgeError(RuntimeError):
     pass
 
 
+def _walk_speed(value: Any) -> int:
+    """Validate the configured walk speed against the bridge range (1..4, see
+    configs/eliza_ainex.toml) before connecting, instead of forwarding an
+    out-of-range speed to a real robot or silently truncating/coercing it."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"walk speed must be an integer in 1..4, got {value!r}")
+    if isinstance(value, float) and not math.isfinite(value):
+        raise ValueError(f"walk speed must be an integer in 1..4, got {value!r}")
+    if int(value) != value or not 1 <= value <= 4:
+        raise ValueError(f"walk speed must be an integer in 1..4, got {value!r}")
+    return int(value)
+
+
 def to_detection(entity: dict[str, Any]) -> Detection:
     """Bridge perception entity (robot frame: +x forward, +y left) -> bruhOS detection."""
     words = str(entity.get("label", "object")).lower().split()
@@ -62,7 +75,7 @@ class ElizaBridgeBody(Body):
         self.allow_insecure = bool(body.get("allow_insecure", False))
         walk = cfg.get("walk", {})
         self.walk = {
-            "speed": int(walk.get("speed", 2)),
+            "speed": _walk_speed(walk.get("speed", 2)),
             "height": float(walk.get("height", 0.036)),
             "forward_x": float(walk.get("forward_x", 0.02)),
             "turn_yaw": float(walk.get("turn_yaw", 5.0)),

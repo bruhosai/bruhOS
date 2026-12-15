@@ -86,8 +86,11 @@ class ElizaBridgeBody(Body):
 
     def _connect(self) -> None:
         token = os.environ.get(TOKEN_ENV)
-        if token:
-            require_secure(self.url, TOKEN_ENV, self.allow_insecure)
+        # The motion channel itself needs TLS/loopback, not just the token: without a token a
+        # cleartext ws:// endpoint off this machine would take walk/action commands from, and
+        # feed telemetry to, whoever answers or intercepts the connection.
+        require_secure(self.url, TOKEN_ENV if token else "the bridge motion channel",
+                       self.allow_insecure)
         from websockets.sync.client import connect
 
         headers = {"Authorization": f"Bearer {token}"} if token else None

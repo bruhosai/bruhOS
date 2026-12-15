@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 import threading
 import time
 import uuid
@@ -34,7 +35,7 @@ class BridgeError(RuntimeError):
 
 def to_detection(entity: dict[str, Any]) -> Detection:
     """Bridge perception entity (robot frame: +x forward, +y left) -> bruhOS detection."""
-    words = str(entity.get("label", "object")).lower().split()
+    words = [w for w in re.split(r"[\s_-]+", str(entity.get("label", "object")).lower()) if w]
     color = words[0] if len(words) > 1 and words[0] in COLORS else None
     label = "_".join(words[1:] if color else words) or "object"
     x, y = float(entity.get("x", 0.0)), float(entity.get("y", 0.0))

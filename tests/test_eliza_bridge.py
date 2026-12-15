@@ -70,6 +70,13 @@ def test_detection_from_bridge_entity():
     assert to_detection({"label": "box", "x": 2.0, "y": 0.0, "distance": 2.1}).name == "box"
 
 
+def test_detection_from_snake_case_bridge_label():
+    for label in ("red_block", "red-block"):
+        d = to_detection({"label": label, "x": 1.0, "y": 0.0})
+        assert (d.label, d.color, d.name) == ("block", "red", "red_block")
+        assert d.matches("red_block") and d.matches("red") and d.matches("block")
+
+
 def test_forward_heartbeats_then_stops(bridge):
     body = _body(bridge)
     assert body.act("forward")

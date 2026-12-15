@@ -127,10 +127,13 @@ class ElizaBridgeBody(Body):
         box: list[dict[str, Any]] = []
         self._pending[rid] = (done, box)
         try:
-            self.ws.send(json.dumps({
-                "type": "command", "request_id": rid, "timestamp": datetime.now(UTC).isoformat(),
-                "command": command, "payload": payload, "preempt": preempt,
-            }))
+            try:
+                self.ws.send(json.dumps({
+                    "type": "command", "request_id": rid, "timestamp": datetime.now(UTC).isoformat(),
+                    "command": command, "payload": payload, "preempt": preempt,
+                }))
+            except Exception as e:  # dead session: same contract as a missing response
+                raise BridgeError(f"{command}: bridge session closed") from e
             if not done.wait(self.timeout) or not box:
                 raise BridgeError(f"{command}: no response from bridge")
             return box[0]
@@ -179,7 +182,7 @@ class ElizaBridgeBody(Body):
             return False
         end = time.monotonic() + self.durations.get(group, 1.0)
         while time.monotonic() < end:
-            if self._halted.is_set() or self._deadman.is_set():
+            if self._halted.is_set() or self._deadman.is_set() or self._closed.is_set():
                 return False
             time.sleep(0.05)
         return True

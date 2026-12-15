@@ -101,7 +101,11 @@ def cmd_skills(a: argparse.Namespace) -> int:
 def cmd_verify(a: argparse.Namespace) -> int:
     from bruhos.trace import load_episode, verify_episode
 
-    ep = load_episode(a.path)
+    try:
+        ep = load_episode(a.path)
+    except (OSError, ValueError) as e:
+        print(f"TAMPERED  unreadable trace: {e}")
+        return 2
     ok = verify_episode(ep)
     print(f"{'OK' if ok else 'TAMPERED'}  trace_root={ep.trace_root}  steps={len(ep.steps)}")
     return 0 if ok else 2
@@ -110,7 +114,11 @@ def cmd_verify(a: argparse.Namespace) -> int:
 def cmd_lerobot(a: argparse.Namespace) -> int:
     from bruhos.trace import LEROBOT_FEATURES, load_episode, to_lerobot_frames
 
-    ep = load_episode(a.path)
+    try:
+        ep = load_episode(a.path)
+    except (OSError, ValueError) as e:
+        print(f"error: unreadable trace: {e}", file=sys.stderr)
+        return 2
     print(json.dumps({"features": LEROBOT_FEATURES, "frames": to_lerobot_frames(ep)}, indent=2))
     return 0
 

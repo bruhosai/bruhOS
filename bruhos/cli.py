@@ -19,6 +19,25 @@ from typing import Any
 from bruhos import __version__
 
 
+class _OnceAction(argparse.Action):
+    """Single-value option that refuses a second occurrence.
+
+    argparse otherwise keeps the last value silently, so a wrapper or script
+    that prepends ``--body sim --config safe.toml`` and a later appended
+    ``--body tonypi`` would run hardware with no sign the first, safer
+    selection was overridden (and vice versa). Fail as a usage error instead.
+    """
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        seen = getattr(namespace, "_seen_options", None)
+        if seen is None:
+            seen = namespace._seen_options = set()
+        if self.dest in seen:
+            raise argparse.ArgumentError(self, f"{option_string} given more than once")
+        seen.add(self.dest)
+        setattr(namespace, self.dest, values)
+
+
 def _load_config(path: str | None) -> dict[str, Any]:
     if not path:
         return {}
@@ -129,19 +148,19 @@ def main(argv: list[str] | None = None) -> int:
 
     r = sub.add_parser("run", help="run one English instruction")
     r.add_argument("instruction")
-    r.add_argument("--body", default="sim", choices=["sim", "tonypi", "eliza"])
-    r.add_argument("--brain", default=None, help="rules | openai | qwen_vl | lfm3_omni | groot_s2 | lerobot_policy")
-    r.add_argument("--config")
-    r.add_argument("--traces")
-    r.add_argument("--fall-prob", type=float, default=0.0)
-    r.add_argument("--seed", type=int, default=0)
+    r.add_argument("--body", default="sim", choices=["sim", "tonypi", "eliza"], action=_OnceAction)
+    r.add_argument("--brain", default=None, help="rules | openai | qwen_vl | lfm3_omni | groot_s2 | lerobot_policy", action=_OnceAction)
+    r.add_argument("--config", action=_OnceAction)
+    r.add_argument("--traces", action=_OnceAction)
+    r.add_argument("--fall-prob", type=float, default=0.0, action=_OnceAction)
+    r.add_argument("--seed", type=int, default=0, action=_OnceAction)
     r.set_defaults(fn=cmd_run)
 
     e = sub.add_parser("eval", help="run the 20-prompt English eval in the kinematic sim")
-    e.add_argument("--brain", default=None)
-    e.add_argument("--config")
-    e.add_argument("--fall-prob", type=float, default=0.0)
-    e.add_argument("--seed", type=int, default=0)
+    e.add_argument("--brain", default=None, action=_OnceAction)
+    e.add_argument("--config", action=_OnceAction)
+    e.add_argument("--fall-prob", type=float, default=0.0, action=_OnceAction)
+    e.add_argument("--seed", type=int, default=0, action=_OnceAction)
     e.set_defaults(fn=cmd_eval)
 
     sub.add_parser("skills", help="print the skill whitelist").set_defaults(fn=cmd_skills)
@@ -155,11 +174,13 @@ def main(argv: list[str] | None = None) -> int:
     lr.set_defaults(fn=cmd_lerobot)
 
     dashboard = sub.add_parser("dashboard", help="inspect saved traces in a local read-only console")
-    dashboard.add_argument("--traces", default="traces", help="runtime trace directory")
-    dashboard.add_argument("--port", type=int, default=8765)
+    dashboard.add_argument("--traces", default="traces", help="runtime trace directory", action=_OnceAction)
+    dashboard.add_argument("--port", type=int, default=8765, action=_OnceAction)
     dashboard.set_defaults(fn=cmd_dashboard)
 
     a = p.parse_args(argv)
+    if hasattr(a, "_seen_options"):
+        del a._seen_options
     return a.fn(a)
 
 

@@ -27,8 +27,14 @@ def _refused(ctx: SkillContext, primitive: str) -> Outcome:
     return Outcome(Status.FAILED, f"body could not run {primitive}")
 
 
-def _scan(ctx: SkillContext, target: str) -> tuple[Outcome | None, Observation]:
-    """Turn in place until ``target`` is in view. One full revolution at most."""
+def _scan(ctx: SkillContext, target: str, last_bearing: float | None = None) -> tuple[Outcome | None, Observation]:
+    """Turn in place until ``target`` is in view. One full revolution at most.
+
+    When the target was just seen, scan toward the side it was last on: a target
+    lost just outside the right edge of the field of view is one turn_right away,
+    not almost a full leftward revolution.
+    """
+    prim = "turn_right" if last_bearing is not None and last_bearing < 0 else "turn_left"
     obs = ctx.body.observe()
     turns = int(360 / ctx.body.turn_step_deg)
     for _ in range(turns):
@@ -38,8 +44,8 @@ def _scan(ctx: SkillContext, target: str) -> tuple[Outcome | None, Observation]:
             return None, obs
         if ctx.should_stop():
             return Outcome(Status.STOPPED, "stop requested"), obs
-        if not ctx.body.act("turn_left"):
-            return _refused(ctx, "turn_left"), obs
+        if not ctx.body.act(prim):
+            return _refused(ctx, prim), obs
         obs = ctx.body.observe()
     if (f := _fallen(obs)):
         return f, obs
@@ -96,6 +102,7 @@ def walk_toward(ctx: SkillContext, args: dict) -> Outcome:
     err, obs = _scan(ctx, target)
     if err:
         return err
+    last_bearing: float | None = None
     for _ in range(ctx.max_steps):
         if (f := _fallen(obs)):
             return f
@@ -103,10 +110,11 @@ def walk_toward(ctx: SkillContext, args: dict) -> Outcome:
             return Outcome(Status.STOPPED, "stop requested")
         d = obs.find(target)
         if d is None:
-            err, obs = _scan(ctx, target)
+            err, obs = _scan(ctx, target, last_bearing)
             if err:
                 return err
             continue
+        last_bearing = d.bearing_deg
         if d.distance_m is not None and d.distance_m <= stop_at:
             return Outcome(Status.OK, f"reached {d.name}", {"distance_m": d.distance_m})
         if abs(d.bearing_deg) > WALK_AIM_DEG:

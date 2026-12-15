@@ -24,7 +24,8 @@ from bruhos.body.base import PRIMITIVES, Body
 from bruhos.schemas import Detection, Imu, Observation
 
 WALK_PRIMITIVES = ("forward", "turn_left", "turn_right")
-COLORS = {"red", "green", "blue", "yellow", "orange", "purple", "black", "white", "pink"}
+COLORS = {"red", "green", "blue", "yellow", "orange", "purple", "black", "white", "pink",
+          "brown", "gray", "grey"}
 TOKEN_ENV = "ELIZA_AINEX_BRIDGE_AUTH_TOKEN"
 
 
@@ -36,6 +37,8 @@ def to_detection(entity: dict[str, Any]) -> Detection:
     """Bridge perception entity (robot frame: +x forward, +y left) -> bruhOS detection."""
     words = str(entity.get("label", "object")).lower().split()
     color = words[0] if len(words) > 1 and words[0] in COLORS else None
+    if color == "grey":
+        color = "gray"  # one canonical spelling, matching rules-planner targets
     label = "_".join(words[1:] if color else words) or "object"
     x, y = float(entity.get("x", 0.0)), float(entity.get("y", 0.0))
     dist = entity.get("distance")

@@ -56,7 +56,10 @@ class IpfsSink(Sink):
                                      headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
         with urllib.request.urlopen(req, timeout=self.timeout) as r:
             res = json.loads(r.read())
-        return {"cid": res["Hash"]}
+        cid = res.get("Hash") if isinstance(res, dict) else None
+        if not isinstance(cid, str) or cid.split() != [cid]:
+            raise ValueError("IPFS add response did not return a CID")
+        return {"cid": cid}
 
 
 class ChainSink(Sink):

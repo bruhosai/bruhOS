@@ -1,4 +1,7 @@
+import base64
+import hashlib
 import json
+import socket
 import threading
 import time
 
@@ -143,3 +146,31 @@ def test_runtime_runs_on_bridge(bridge):
     assert ep.success
     assert ("action.play", {"name": "wave"}) in bridge.commands
     body.close()
+
+
+def test_close_does_not_outwait_the_configured_timeout():
+    """A peer that handshakes then goes silent (dropped wifi) must not hold close() for the
+    websockets default of 10 s when timeout_s says otherwise."""
+    srv = socket.socket()
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(1)
+
+    def silent_peer():
+        conn, _ = srv.accept()
+        data = b""
+        while b"\r\n\r\n" not in data:
+            data += conn.recv(4096)
+        key = next(line.split(b":", 1)[1].strip() for line in data.split(b"\r\n")
+                   if line.lower().startswith(b"sec-websocket-key"))
+        accept = base64.b64encode(hashlib.sha1(key + b"258EAFA5-E914-47DA-95CA-C5AB0DC85B11").digest())
+        conn.sendall(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n"
+                     b"Connection: Upgrade\r\nSec-WebSocket-Accept: " + accept + b"\r\n\r\n")
+        time.sleep(15)  # never echoes the close frame
+        conn.close()
+
+    threading.Thread(target=silent_peer, daemon=True).start()
+    body = ElizaBridgeBody({"body": {"url": f"ws://127.0.0.1:{srv.getsockname()[1]}", "timeout_s": 0.5}})
+    start = time.monotonic()
+    body.close()
+    assert time.monotonic() - start < 5
+    srv.close()

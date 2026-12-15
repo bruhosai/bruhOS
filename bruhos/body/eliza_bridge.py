@@ -91,7 +91,8 @@ class ElizaBridgeBody(Body):
         from websockets.sync.client import connect
 
         headers = {"Authorization": f"Bearer {token}"} if token else None
-        self.ws = connect(self.url, additional_headers=headers, open_timeout=self.timeout).__enter__()
+        self.ws = connect(self.url, additional_headers=headers, open_timeout=self.timeout,
+                          close_timeout=self.timeout).__enter__()  # else close() waits the 10 s library default on a dead peer
         self._reader = threading.Thread(target=self._read, name="eliza-bridge-reader", daemon=True)
         self._reader.start()
 

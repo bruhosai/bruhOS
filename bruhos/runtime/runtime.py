@@ -43,9 +43,12 @@ class Runtime:
         self.body.halt()
 
     def reset_stop(self) -> None:
-        self._stop.clear()
+        # Resume the body before clearing the latch: if resume() raises, the
+        # runtime must stay stopped (and reset_stop can be retried) instead of
+        # dispatching skills against a body that is still halted.
         if hasattr(self.body, "resume"):
             self.body.resume()
+        self._stop.clear()
 
     # ---- episode ----
     def run(self, instruction: str) -> Episode:

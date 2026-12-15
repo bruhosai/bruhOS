@@ -42,7 +42,7 @@ def test_padded_placeholder_is_still_a_placeholder():
     OpenAICompatPlanner(base_url="http://192.168.1.50:8000/v1", api_key="  \n")
 
 
-@pytest.mark.parametrize("bad", ["sk test", "sk\ttest", "sk\ntest", "sk\rtest", "sk\x7ftest"])
+@pytest.mark.parametrize("bad", ["sk test", "sk\ttest", "sk\ntest", "sk\rtest", "sk\x7ftest", "sk\u200btest", "sk\x81test", "sk-\u00e9test"])
 def test_whitespace_inside_the_key_is_refused_at_construction(bad):
     with pytest.raises(ValueError, match="whitespace"):
         OpenAICompatPlanner(base_url="https://h/v1", api_key=bad)

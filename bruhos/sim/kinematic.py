@@ -19,6 +19,8 @@ GRAB_REACH_M = 0.12
 GRAB_CONE_DEG = 20.0
 DROP_REACH_M = 0.18
 KICK_REACH_M = 0.15
+KICK_DISTANCE_M = 1.0
+OBJECT_FOOTPRINT_RADIUS_M = 0.04  # solid footprint of a tabletop object around its centre
 LOCOMOTION = {"forward", "turn_left", "turn_right", "kick_left", "kick_right"}
 
 
@@ -189,8 +191,26 @@ class SimBody(Body):
         w.events.append(f"kick:{foot}")
         if ball:
             r = math.radians(w.heading_deg)
-            ball.x += math.cos(r)
-            ball.y += math.sin(r)
+            dx, dy = math.cos(r), math.sin(r)
+            travel = KICK_DISTANCE_M
+            for o in w.objects:
+                if o is ball or o.in_box or o is w.holding:
+                    continue
+                # Clip the ball's path at the first solid footprint it would
+                # enter, instead of tunnelling through objects in its way (or
+                # landing inside one at the full 1 m mark). An object the ball
+                # already overlaps behind it does not trap it.
+                rel_x, rel_y = o.x - ball.x, o.y - ball.y
+                along = rel_x * dx + rel_y * dy
+                if along <= 0.0:
+                    continue
+                perp_sq = rel_x ** 2 + rel_y ** 2 - along ** 2
+                if perp_sq >= OBJECT_FOOTPRINT_RADIUS_M ** 2:
+                    continue
+                contact = along - math.sqrt(OBJECT_FOOTPRINT_RADIUS_M ** 2 - perp_sq)
+                travel = min(travel, max(0.0, contact))
+            ball.x += travel * dx
+            ball.y += travel * dy
             w.events.append(f"kicked:{ball.name}")
         return True
 

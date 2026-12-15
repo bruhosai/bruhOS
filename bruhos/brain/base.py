@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import numbers
 import re
 from abc import ABC, abstractmethod
@@ -46,11 +47,25 @@ def guard_no_joint_actions(raw: Any) -> None:
 _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.MULTILINE)
 
 
+def _reject_constant(name: str) -> Any:
+    # Python's json accepts NaN/Infinity/-Infinity, which are not JSON. Left through,
+    # validate() coerces them to the strings 'nan'/'inf' for str args, so a malformed
+    # plan scans for a target named 'nan' instead of being rejected.
+    raise ValueError(f"plan JSON contains non-JSON constant {name!r}")
+
+
+def _finite_float(text: str) -> float:
+    value = float(text)
+    if not math.isfinite(value):  # e.g. 1e999 overflows to inf
+        raise ValueError(f"plan JSON contains non-finite number {text!r}")
+    return value
+
+
 def parse_plan(raw: Any) -> list[SkillCall]:
     """Accept ``{"plan": [...]}``, a list of ``{"skill", "args"}`` objects, or shorthand strings."""
     if isinstance(raw, (bytes, str)):
         text = _FENCE.sub("", raw.decode() if isinstance(raw, bytes) else raw).strip()
-        raw = json.loads(text)
+        raw = json.loads(text, parse_constant=_reject_constant, parse_float=_finite_float)
     guard_no_joint_actions(raw)
     items = raw.get("plan") if isinstance(raw, dict) else raw
     if not isinstance(items, list):

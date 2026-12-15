@@ -117,3 +117,19 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+@pytest.mark.parametrize("name,expected", [
+    (" Rules ", "rules"),
+    ("QWEN-VL", "qwen_vl"),
+    ("lfm3-omni", "lfm3_omni"),
+    ("Groot-S2", "groot_s2"),
+    ("lerobot-policy", "lerobot_policy"),
+])
+def test_make_planner_accepts_hand_typed_brain_names(name, expected):
+    assert make_planner(name).name == expected
+
+
+def test_make_planner_still_rejects_unknown_brain():
+    with pytest.raises(ValueError, match="unknown brain"):
+        make_planner("not-a-brain")

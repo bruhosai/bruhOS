@@ -118,7 +118,11 @@ async function update() {
     $("refresh").textContent = episodes.length
       ? "SHOWING LAST RECEIVED DATA"
       : "WAITING FOR TRACE CONSOLE";
-    if (!lastEpisodes)
+    if (!episodes.length) {
+      // No last data to show: do not keep claiming there is no robot
+      // activity while disconnected. Clearing lastEpisodes forces a
+      // re-render (restoring the empty state) on reconnect.
+      lastEpisodes = "";
       $("episodes").replaceChildren(
         node(
           "div",
@@ -126,6 +130,7 @@ async function update() {
           "empty",
         ),
       );
+    }
   }
 }
 async function poll() {

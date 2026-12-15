@@ -72,6 +72,7 @@ class World:
 class SimBody(Body):
     name = "sim"
     turn_step_deg = TURN_DEG
+    forward_step_m = FORWARD_M
 
     def __init__(self, world: World | None = None, fall_prob: float = 0.0,
                  falls_at: set[int] | None = None, seed: int = 0):

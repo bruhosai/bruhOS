@@ -8,6 +8,7 @@ from http.server import ThreadingHTTPServer
 import pytest
 
 import bruhos.speech as speech
+from bruhos._net import is_loopback
 from bruhos.body.base import Body
 from bruhos.brain.adapters.openai import OpenAICompatPlanner
 from bruhos.brain.adapters.qwen_vl import QwenVLPlanner
@@ -116,3 +117,14 @@ def test_dashboard_refuses_foreign_host_headers(dashboard, host):
 @pytest.mark.parametrize("host", ["127.0.0.1:{port}", "localhost:{port}", "127.0.0.1:8876", "[::1]:{port}"])
 def test_dashboard_answers_loopback_and_ssh_tunnel(dashboard, host):
     assert _status(dashboard, host.format(port=dashboard)) == 200
+
+
+@pytest.mark.parametrize("host", ["localhost", "127.0.0.1", "::1", "[::1]"])
+def test_is_loopback_accepts_real_loopback_hosts(host):
+    assert is_loopback(host)
+
+
+@pytest.mark.parametrize("host", ["]localhost[", "[[localhost]]", "[]127.0.0.1[]",
+                                  "[[127.0.0.1]]", "[localhost]", "[evil.example]"])
+def test_is_loopback_rejects_malformed_bracketed_hosts(host):
+    assert not is_loopback(host)

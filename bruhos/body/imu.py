@@ -7,6 +7,8 @@ import math
 from bruhos.schemas import Imu
 
 PWR_MGMT_1 = 0x6B
+PWR_MGMT_2 = 0x6C
+ACCEL_STANDBY = 0x38           # STBY_XA | STBY_YA | STBY_ZA (bits 5:3)
 ACCEL_XOUT_H = 0x3B
 ACCEL_SCALE = 16384.0          # LSB/g at the default +-2g range
 
@@ -20,6 +22,14 @@ class MPU6050:
         self.fall_deg = fall_deg
         self.forward_sign = forward_sign      # flip if the board is mounted reversed
         self.bus.write_byte_data(self.addr, PWR_MGMT_1, 0)
+        # Registers survive a process restart (only a power cycle resets
+        # them), and waking alone does not clear per-axis standby: if a
+        # previous program left the accelerometer axes in standby, read()
+        # never sees fresh tilt and fall detection is blind. Clear just the
+        # accel standby bits, preserving the rest (e.g. gyro standby).
+        pwr2 = self.bus.read_byte_data(self.addr, PWR_MGMT_2)
+        if pwr2 & ACCEL_STANDBY:
+            self.bus.write_byte_data(self.addr, PWR_MGMT_2, pwr2 & ~ACCEL_STANDBY)
 
     def _word(self, reg: int) -> int:
         hi, lo = self.bus.read_i2c_block_data(self.addr, reg, 2)

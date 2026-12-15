@@ -8,7 +8,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 
 from bruhos.brain.adapters.openai import OpenAICompatPlanner, http_post
+from bruhos.schemas import Episode
 from bruhos.sim.kinematic import SimBody
+from bruhos.trace.sinks import IpfsSink
 
 TOKEN = "Bearer test-only-not-a-real-key"
 CODES = [301, 302, 303, 307, 308]
@@ -17,8 +19,8 @@ CODES = [301, 302, 303, 307, 308]
 class Server:
     """Loopback HTTP server. ``location`` set: answer every request with that redirect, else 200 + a plan."""
 
-    def __init__(self, location=None, code=302):
-        self.location, self.code, self.requests = location, code, []
+    def __init__(self, location=None, code=302, status=200):
+        self.location, self.code, self.status, self.requests = location, code, status, []
         srv = self
 
         class H(BaseHTTPRequestHandler):
@@ -30,6 +32,12 @@ class Server:
                     self.send_header("Location", srv.location(self))
                     self.send_header("Content-Length", "0")
                     self.end_headers()
+                    return
+                if srv.status != 200:
+                    self.send_response(srv.status)
+                    self.send_header("Content-Length", "2")
+                    self.end_headers()
+                    self.wfile.write(b"{}")
                     return
                 out = json.dumps({"choices": [{"message": {"content": '{"plan": [{"skill": "wave", "args": {}}]}'}}]})
                 self.send_response(200)
@@ -113,3 +121,22 @@ def test_planner_with_default_transport_does_not_leak(servers):
     with pytest.raises(urllib.error.HTTPError):
         planner.plan("Wave.", SimBody().observe(), [])
     assert other.requests == []
+
+
+def test_http_error_closes_the_response_body(servers):
+    # HTTPError doubles as the response object: if http_post lets it escape with
+    # its fp open, nobody upstream closes it and the socket lingers until GC.
+    src = servers(status=500)
+    with pytest.raises(urllib.error.HTTPError) as e:
+        _post(src)
+    assert e.value.code == 500
+    assert e.value.fp.closed
+
+
+def test_ipfs_http_error_closes_the_response_body(servers):
+    src = servers(status=503)
+    ep = Episode(episode_id="ep1", instruction="Wave.", brain="rules", body="sim", started_at=0.0)
+    with pytest.raises(urllib.error.HTTPError) as e:
+        IpfsSink(api=src.url("")).emit(ep)
+    assert e.value.code == 503
+    assert e.value.fp.closed

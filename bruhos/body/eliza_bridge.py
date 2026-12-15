@@ -60,6 +60,10 @@ class ElizaBridgeBody(Body):
         self.fall_deg = float(body.get("fall_deg", 55.0))
         self.forward_sign = int(body.get("forward_sign", 1))
         self.allow_insecure = bool(body.get("allow_insecure", False))
+        # Perception tracks expire: without a fresh telemetry.perception event the last
+        # entities are ghosts, not current objects. <= 0 disables the TTL (disconnect
+        # still expires them).
+        self.perception_ttl_s = float(body.get("perception_ttl_s", 5.0))
         walk = cfg.get("walk", {})
         self.walk = {
             "speed": int(walk.get("speed", 2)),
@@ -77,6 +81,7 @@ class ElizaBridgeBody(Body):
         self._pending: dict[str, tuple[threading.Event, list[dict[str, Any]]]] = {}
         self._telemetry: dict[str, Any] = {}
         self._entities: list[dict[str, Any]] = []
+        self._entities_at: float | None = None
         self._deadman = threading.Event()
         self.frame = 0
         self.holding: str | None = None
@@ -112,6 +117,7 @@ class ElizaBridgeBody(Body):
                     self._telemetry = data
                 elif event == "telemetry.perception":
                     self._entities = list(data.get("entities", []))
+                    self._entities_at = time.monotonic()
                 elif event == "safety.deadman_triggered":
                     self._deadman.set()
         except Exception:
@@ -153,7 +159,12 @@ class ElizaBridgeBody(Body):
         fallen = abs(roll) > self.fall_deg or abs(pitch) > self.fall_deg
         imu = Imu(roll_deg=round(roll, 1), pitch_deg=round(pitch, 1), fallen=fallen,
                   fell_forward=(pitch * self.forward_sign > 0) if fallen else None)
-        return Observation(t=round(time.monotonic(), 3), frame=self.frame,
+        now = time.monotonic()
+        fresh = (not self._closed.is_set() and self._entities_at is not None
+                 and (self.perception_ttl_s <= 0 or now - self._entities_at <= self.perception_ttl_s))
+        if not fresh:
+            self._entities = []
+        return Observation(t=round(now, 3), frame=self.frame,
                            objects=[to_detection(e) for e in self._entities], imu=imu, holding=self.holding)
 
     def act(self, primitive: str) -> bool:

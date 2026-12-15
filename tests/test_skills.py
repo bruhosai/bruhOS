@@ -2,7 +2,7 @@ import pytest
 
 from bruhos.schemas import SkillCall, parse_call
 from bruhos.skills import SKILLS, SkillError, catalog_hash, validate
-from bruhos.skills.registry import positional_args
+from bruhos.skills.registry import SkillSpec, positional_args
 
 V01 = {"look_at", "detect", "walk_toward", "follow_line", "grab", "release", "kick", "wave", "stand_up", "stop"}
 
@@ -62,3 +62,17 @@ def test_shorthand_rejects_duplicate_arg():
 def test_catalog_hash_stable():
     assert catalog_hash() == catalog_hash()
     assert catalog_hash().startswith("sha256:")
+
+
+@pytest.mark.parametrize("name", ["WalkToward", "walk-toward", "2fast", "", " stop", "stop "])
+def test_skill_spec_rejects_name_shorthand_cannot_parse(name):
+    """A spec whose name the shorthand grammar cannot produce registers and is
+    advertised in the catalog, yet no shorthand call can ever dispatch to it
+    (and " stop" shorthand silently parses as the builtin stop instead).
+    Reject it at construction, where the typo was made."""
+    with pytest.raises(SkillError, match="invalid skill name"):
+        SkillSpec(name, "Probe.")
+
+
+def test_skill_spec_accepts_shorthand_name():
+    assert SkillSpec("walk_toward2", "Probe.").name == "walk_toward2"

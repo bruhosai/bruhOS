@@ -10,7 +10,9 @@ from dataclasses import dataclass
 DEFAULT_LANGUAGE = "en"
 
 
-@dataclass
+# Frozen: __post_init__ is the English-first gate, so fields must not be
+# mutated past it after construction (cfg.language = "zh" used to slip through).
+@dataclass(frozen=True)
 class SpeechConfig:
     language: str = DEFAULT_LANGUAGE
     asr_model: str = "base.en"          # faster-whisper English-only checkpoint

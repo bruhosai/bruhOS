@@ -1,4 +1,5 @@
 import json
+import math
 import threading
 import time
 
@@ -143,3 +144,19 @@ def test_runtime_runs_on_bridge(bridge):
     assert ep.success
     assert ("action.play", {"name": "wave"}) in bridge.commands
     body.close()
+
+
+def test_bridge_fall_classification_matches_reported_pitch():
+    # 28.04 degrees is past the 28-degree threshold before rounding, but the
+    # reported pitch_deg is 28.0; fallen must agree with the reported angle
+    # instead of contradicting it in the trace.
+    bridge = FakeBridge(imu_pitch=math.radians(28.04))
+    try:
+        body = _body(bridge)
+        time.sleep(0.1)
+        obs = body.observe()
+        assert obs.imu.pitch_deg == 28.0
+        assert not obs.imu.fallen
+        body.close()
+    finally:
+        bridge.close()

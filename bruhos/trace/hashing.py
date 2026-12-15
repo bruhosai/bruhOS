@@ -44,6 +44,24 @@ def _seed(ep: Episode) -> str:
     return sha256_hex(canonical(header))
 
 
+def _has_aliased_steps(ep: Episode) -> bool:
+    """True when one Step object appears more than once in ``ep.steps``.
+
+    Each position in the chain has its own hash, but aliased positions share
+    the single ``hash`` attribute, so such an episode can never hold the
+    hashes its trace_root commits to: sealing overwrites the first
+    position's hash with the second's, the in-memory episode then verifies
+    against that shared value, and the persisted trace (where the positions
+    load back as distinct steps) fails verification.
+    """
+    seen: set[int] = set()
+    for step in ep.steps:
+        if id(step) in seen:
+            return True
+        seen.add(id(step))
+    return False
+
+
 def seal(ep: Episode) -> str:
     """Fill step hashes and the episode trace_root. Returns trace_root.
 
@@ -51,6 +69,11 @@ def seal(ep: Episode) -> str:
     digest with the Merkle root of the step hashes, so neither the steps nor the
     outcome header can be edited without failing verify_episode.
     """
+    if _has_aliased_steps(ep):
+        raise ValueError(
+            "episode steps contain the same Step object more than once; "
+            "each step needs its own Step so it can hold its own hash"
+        )
     seed = _seed(ep)
     prev = seed
     for s in ep.steps:
@@ -62,6 +85,8 @@ def seal(ep: Episode) -> str:
 
 
 def verify_episode(ep: Episode) -> bool:
+    if _has_aliased_steps(ep):
+        return False
     claimed = [s.hash for s in ep.steps]
     root = ep.trace_root
     try:

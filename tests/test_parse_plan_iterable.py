@@ -46,3 +46,11 @@ def test_bare_string_or_dict_plan_is_still_an_error(bad):
     # A string/dict plan value must never be iterated by character/key.
     with pytest.raises(ValueError):
         parse_plan(bad)
+
+
+@pytest.mark.parametrize("bad", [SkillCall(123, {}),
+                                 SkillCall("walk_toward", [("target", "box")])])
+def test_malformed_skill_call_is_rejected_like_the_dict_form(bad):
+    # The already-parsed path must not skip from_dict's validation.
+    with pytest.raises(ValueError):
+        parse_plan([bad])

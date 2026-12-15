@@ -17,10 +17,11 @@ PROFILE = {"profile": {"actions": {"groups": {"stand": {"duration_s": 0.2}, "wav
 class FakeBridge:
     """Speaks the eliza_robot command-envelope protocol on a local port."""
 
-    def __init__(self, imu_pitch=0.0, deadman_after=None):
+    def __init__(self, imu_pitch=0.0, deadman_after=None, ok_value=True):
         self.commands: list[tuple[str, dict]] = []
         self.imu_pitch = imu_pitch
         self.deadman_after = deadman_after
+        self.ok_value = ok_value
         self.server = serve(self._handle, "127.0.0.1", 0)
         self.url = f"ws://127.0.0.1:{self.server.socket.getsockname()[1]}"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -38,7 +39,7 @@ class FakeBridge:
             self.commands.append((msg["command"], msg["payload"]))
             data = PROFILE if msg["command"] == "profile.describe" else {}
             ws.send(json.dumps({"type": "response", "request_id": msg["request_id"], "timestamp": "t",
-                                "ok": True, "backend": "fake", "message": "ok", "data": data}))
+                                "ok": self.ok_value, "backend": "fake", "message": "ok", "data": data}))
             if msg["command"] == "action.play" and self.deadman_after is not None:
                 time.sleep(self.deadman_after)
                 self._event(ws, "safety.deadman_triggered", {"age_sec": 1.0})
@@ -143,3 +144,17 @@ def test_runtime_runs_on_bridge(bridge):
     assert ep.success
     assert ("action.play", {"name": "wave"}) in bridge.commands
     body.close()
+
+
+def test_quoted_false_ok_is_not_success():
+    # A bridge build that serializes its boolean as a string sends ok="false"
+    # for a refused command; that truthy string must not report the primitive
+    # as done, and a refused profile.describe must not supply action durations.
+    bridge = FakeBridge(ok_value="false")
+    body = _body(bridge)
+    assert body.durations == {}
+    assert not body.act("wave")
+    assert not body.act("forward")
+    assert ("walk.command", {"action": "start"}) not in bridge.commands
+    body.close()
+    bridge.close()

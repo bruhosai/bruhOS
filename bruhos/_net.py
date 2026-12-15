@@ -7,7 +7,18 @@ from urllib.parse import urlsplit
 
 
 def is_loopback(host: str | None) -> bool:
-    host = (host or "").strip("[]").lower()
+    host = (host or "").lower()
+    if "[" in host or "]" in host:
+        # Brackets are only valid as one matching pair around an IP literal
+        # (e.g. "[::1]"). Stripping every bracket character would also
+        # accept malformed hosts like "]localhost[" or "[[127.0.0.1]]".
+        if not (host.startswith("[") and host.endswith("]")):
+            return False
+        host = host[1:-1]
+        try:
+            return ipaddress.ip_address(host).is_loopback
+        except ValueError:
+            return False
     if host == "localhost":
         return True
     try:

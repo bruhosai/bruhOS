@@ -72,6 +72,9 @@ def parse_call(text: str, positional: dict[str, str] | None = None) -> SkillCall
         for part in (p.strip() for p in inner.split(",")):
             if "=" in part:
                 k, v = (s.strip() for s in part.split("=", 1))
+                # Catalog arg names are lowercase snake_case; planners also emit
+                # Target= / stop-distance-m= / "target"= for the same argument.
+                k = k.strip("'\"").lower().replace("-", "_")
             else:
                 k = (positional or {}).get(name)
                 if k is None:

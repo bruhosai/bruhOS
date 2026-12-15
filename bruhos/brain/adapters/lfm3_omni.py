@@ -18,13 +18,12 @@ sliding-window layers drop the cache and every plan re-reads the whole prompt.
 
 from __future__ import annotations
 
-import base64
 import json
 from typing import Any
 
 from bruhos.schemas import Observation
 
-from .qwen_vl import QwenVLPlanner
+from .qwen_vl import QwenVLPlanner, frame_image_part
 
 _JSON_TYPES = {"str": "string", "int": "integer", "float": "number", "bool": "boolean"}
 
@@ -91,8 +90,7 @@ class LFM3OmniPlanner(QwenVLPlanner):
         jpeg = self.frame_provider() if self.frame_provider else None
         if not jpeg:
             return text
-        url = "data:image/jpeg;base64," + base64.b64encode(jpeg).decode()
-        return [{"type": "image_url", "image_url": {"url": url}}, {"type": "text", "text": text}]
+        return [frame_image_part(jpeg), {"type": "text", "text": text}]
 
     def messages(self, instruction: str, obs: Observation, catalog: list[dict[str, Any]],
                  history: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:

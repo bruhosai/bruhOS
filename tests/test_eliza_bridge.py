@@ -143,3 +143,18 @@ def test_runtime_runs_on_bridge(bridge):
     assert ep.success
     assert ("action.play", {"name": "wave"}) in bridge.commands
     body.close()
+
+
+def test_fallen_robot_refuses_walk_but_allows_stand_up():
+    bridge = FakeBridge(imu_pitch=0.9)  # ~51.6 deg, past fall_deg=28
+    body = _body(bridge)
+    body.actions["stand_up_front"] = "stand"
+    time.sleep(0.1)  # let telemetry land
+    assert body.observe().imu.fallen
+    before = len(bridge.commands)
+    assert not body.act("forward")
+    assert not body.act("turn_left")
+    assert len(bridge.commands) == before  # no walk.set / walk.command sent
+    assert body.act("stand_up_front")
+    body.close()
+    bridge.close()

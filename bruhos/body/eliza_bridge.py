@@ -32,6 +32,18 @@ class BridgeError(RuntimeError):
     pass
 
 
+def _walk_turn_yaw(value: Any) -> float:
+    """Bridge walk.set yaw range is -10..10 (configs/eliza_ainex.toml); turn_left sends
+    +turn_yaw and turn_right sends -turn_yaw, so the configured magnitude must be in (0, 10].
+    Reject anything else instead of forwarding an out-of-range yaw the bridge cannot execute."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"walk turn_yaw must be a number in (0, 10], got {value!r}")
+    yaw = float(value)
+    if not math.isfinite(yaw) or not 0.0 < yaw <= 10.0:
+        raise ValueError(f"walk turn_yaw must be a number in (0, 10], got {value!r}")
+    return yaw
+
+
 def to_detection(entity: dict[str, Any]) -> Detection:
     """Bridge perception entity (robot frame: +x forward, +y left) -> bruhOS detection."""
     words = str(entity.get("label", "object")).lower().split()
@@ -65,7 +77,7 @@ class ElizaBridgeBody(Body):
             "speed": int(walk.get("speed", 2)),
             "height": float(walk.get("height", 0.036)),
             "forward_x": float(walk.get("forward_x", 0.02)),
-            "turn_yaw": float(walk.get("turn_yaw", 5.0)),
+            "turn_yaw": _walk_turn_yaw(walk.get("turn_yaw", 5.0)),
             "forward_s": float(walk.get("forward_s", 1.5)),
             "turn_s": float(walk.get("turn_s", 1.0)),
             "heartbeat_s": float(walk.get("heartbeat_s", 0.25)),

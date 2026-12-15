@@ -32,6 +32,15 @@ class BridgeError(RuntimeError):
     pass
 
 
+def _response_ok(resp: dict[str, Any]) -> bool:
+    """Only a real JSON ``true`` means the bridge ran the command.
+
+    A quoted ``"false"`` (or any other truthy non-boolean a bridge build might
+    serialize) must not report a primitive as done when the bridge refused it.
+    """
+    return resp.get("ok") is True
+
+
 def to_detection(entity: dict[str, Any]) -> Detection:
     """Bridge perception entity (robot frame: +x forward, +y left) -> bruhOS detection."""
     words = str(entity.get("label", "object")).lower().split()
@@ -142,6 +151,8 @@ class ElizaBridgeBody(Body):
             resp = self._send("profile.describe", {})
         except BridgeError:
             return {}
+        if not _response_ok(resp):
+            return {}
         groups = resp.get("data", {}).get("profile", {}).get("actions", {}).get("groups", {})
         return {k: float(v.get("duration_s", 1.0)) for k, v in groups.items() if isinstance(v, dict)}
 
@@ -175,7 +186,7 @@ class ElizaBridgeBody(Body):
         group = self.actions.get(primitive)
         if not group:
             return False
-        if not self._send("action.play", {"name": group}).get("ok"):
+        if not _response_ok(self._send("action.play", {"name": group})):
             return False
         end = time.monotonic() + self.durations.get(group, 1.0)
         while time.monotonic() < end:
@@ -189,9 +200,9 @@ class ElizaBridgeBody(Body):
         x = w["forward_x"] if primitive == "forward" else 0.0
         yaw = {"turn_left": w["turn_yaw"], "turn_right": -w["turn_yaw"]}.get(primitive, 0.0)
         params = {"speed": w["speed"], "height": w["height"], "x": x, "y": 0.0, "yaw": yaw}
-        if not self._send("walk.set", params).get("ok"):
+        if not _response_ok(self._send("walk.set", params)):
             return False
-        if not self._send("walk.command", {"action": "start"}).get("ok"):
+        if not _response_ok(self._send("walk.command", {"action": "start"})):
             return False
         ok = True
         end = time.monotonic() + (w["forward_s"] if primitive == "forward" else w["turn_s"])
@@ -201,11 +212,11 @@ class ElizaBridgeBody(Body):
                     ok = False
                     break
                 time.sleep(w["heartbeat_s"])
-                if not self._send("walk.set", params).get("ok"):
+                if not _response_ok(self._send("walk.set", params)):
                     ok = False
                     break
         finally:
-            ok = self._send("walk.command", {"action": "stop"}, preempt=True).get("ok", False) and ok
+            ok = _response_ok(self._send("walk.command", {"action": "stop"}, preempt=True)) and ok
         return ok
 
     def halt(self) -> None:

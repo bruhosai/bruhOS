@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import threading
 import time
@@ -17,6 +18,17 @@ from bruhos.trace.hashing import seal
 from bruhos.trace.sinks import SinkDispatcher
 
 log = logging.getLogger(__name__)
+
+
+def _json_safe(obj: Any) -> Any:
+    """Copy ``obj`` into plain JSON types, repr()-ing anything JSON cannot encode.
+
+    A skill (or body) can put a set/object in Outcome.data; the trace is JSON, so
+    recording it verbatim made seal() raise TypeError in run()'s finally block —
+    losing the whole episode (and its sink submission) after the action already
+    ran. Repr keeps the value visible in the trace instead.
+    """
+    return json.loads(json.dumps(obj, default=repr))
 
 
 @dataclass
@@ -65,9 +77,11 @@ class Runtime:
 
     def _record(self, ep: Episode, kind: str, call: SkillCall, outcome: Outcome,
                 before: Observation, after: Observation | None) -> None:
-        ep.steps.append(Step(index=len(ep.steps), t=before.t, kind=kind, call=call.to_dict(),
-                             outcome=outcome.to_dict(), obs_before=before.to_dict(),
-                             obs_after=after.to_dict() if after else None))
+        ep.steps.append(Step(index=len(ep.steps), t=before.t, kind=kind,
+                             call=_json_safe(call.to_dict()),
+                             outcome=_json_safe(outcome.to_dict()),
+                             obs_before=_json_safe(before.to_dict()),
+                             obs_after=_json_safe(after.to_dict()) if after else None))
 
     def _plan(self, ep: Episode, obs: Observation, history: list[dict[str, Any]] | None) -> list[SkillCall] | None:
         try:

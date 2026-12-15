@@ -70,6 +70,14 @@ def test_detection_from_bridge_entity():
     assert to_detection({"label": "box", "x": 2.0, "y": 0.0, "distance": 2.1}).name == "box"
 
 
+def test_detection_ignores_bool_distance():
+    # A boolean is not a range reading: False must not report the object at 0 m
+    # (walk_toward would claim "reached"), nor True at 1 m; use the x/y hypot.
+    for bad in (False, True):
+        d = to_detection({"label": "box", "x": 2.0, "y": 0.0, "distance": bad})
+        assert d.distance_m == 2.0
+
+
 def test_forward_heartbeats_then_stops(bridge):
     body = _body(bridge)
     assert body.act("forward")

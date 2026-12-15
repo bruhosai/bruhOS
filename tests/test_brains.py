@@ -117,3 +117,12 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+def test_rules_keep_brown_and_grey_in_the_target():
+    brain = make_planner("rules")
+    obs = SimBody().observe()
+    brown = brain.plan("Pick up the brown block.", obs, [])
+    assert [c.args.get("target") for c in brown] == ["brown_block", None]
+    grey = brain.plan("Pick up the grey block.", obs, [])
+    assert [c.args.get("target") for c in grey] == ["gray_block", None]

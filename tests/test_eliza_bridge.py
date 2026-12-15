@@ -143,3 +143,11 @@ def test_runtime_runs_on_bridge(bridge):
     assert ep.success
     assert ("action.play", {"name": "wave"}) in bridge.commands
     body.close()
+
+
+def test_detection_keeps_brown_and_canonicalizes_grey():
+    brown = to_detection({"label": "brown block", "x": 1.0, "y": 0.0})
+    assert (brown.label, brown.color, brown.name) == ("block", "brown", "brown_block")
+    grey = to_detection({"label": "grey ball", "x": 1.0, "y": 0.0})
+    assert (grey.label, grey.color, grey.name) == ("ball", "gray", "gray_ball")
+    assert grey.matches("gray_ball") and grey.matches("grey_block") is False and grey.matches("grey")

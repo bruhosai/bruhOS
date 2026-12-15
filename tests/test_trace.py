@@ -77,3 +77,13 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_load_episode_tolerates_blank_lines_in_steps(tmp_path):
+    ep = _episode()
+    d = LocalSink(tmp_path).emit(ep)["path"]
+    with open(f"{d}/steps.jsonl", "a") as f:
+        f.write("\n\n")
+    loaded = load_episode(d)
+    assert len(loaded.steps) == len(ep.steps)
+    assert verify_episode(loaded)

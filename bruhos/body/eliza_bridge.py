@@ -26,6 +26,10 @@ from bruhos.schemas import Detection, Imu, Observation
 WALK_PRIMITIVES = ("forward", "turn_left", "turn_right")
 COLORS = {"red", "green", "blue", "yellow", "orange", "purple", "black", "white", "pink"}
 TOKEN_ENV = "ELIZA_AINEX_BRIDGE_AUTH_TOKEN"
+# websockets defaults to a 1 MiB incoming-frame cap and closes the connection (1009) past it;
+# a hello/perception frame from a busy bridge can legitimately exceed that, so allow more,
+# but keep a bound so a runaway peer cannot make the reader buffer without limit.
+MAX_FRAME_BYTES = 8 << 20
 
 
 class BridgeError(RuntimeError):
@@ -91,7 +95,7 @@ class ElizaBridgeBody(Body):
         from websockets.sync.client import connect
 
         headers = {"Authorization": f"Bearer {token}"} if token else None
-        self.ws = connect(self.url, additional_headers=headers, open_timeout=self.timeout).__enter__()
+        self.ws = connect(self.url, additional_headers=headers, open_timeout=self.timeout, max_size=MAX_FRAME_BYTES).__enter__()
         self._reader = threading.Thread(target=self._read, name="eliza-bridge-reader", daemon=True)
         self._reader.start()
 

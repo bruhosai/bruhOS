@@ -6,6 +6,7 @@ import json
 import logging
 import queue
 import threading
+import urllib.error
 import urllib.request
 import uuid
 from abc import ABC, abstractmethod
@@ -54,8 +55,12 @@ class IpfsSink(Sink):
                 f"Content-Type: application/json\r\n\r\n").encode() + payload + f"\r\n--{boundary}--\r\n".encode()
         req = urllib.request.Request(f"{self.api}/api/v0/add?pin=true&cid-version=1", data=body, method="POST",
                                      headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
-        with urllib.request.urlopen(req, timeout=self.timeout) as r:
-            res = json.loads(r.read())
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                res = json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            e.close()  # the dispatcher only records str(e); do not leave its socket open
+            raise
         return {"cid": res["Hash"]}
 
 

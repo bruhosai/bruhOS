@@ -44,8 +44,12 @@ PLACEHOLDER_KEYS = ("", "EMPTY")
 
 def http_post(url: str, headers: dict[str, str], body: bytes, timeout: float) -> bytes:
     req = urllib.request.Request(url, data=body, headers=headers, method="POST")
-    with _opener.open(req, timeout=timeout) as r:
-        data = r.read(MAX_RESPONSE_BYTES + 1)
+    try:
+        with _opener.open(req, timeout=timeout) as r:
+            data = r.read(MAX_RESPONSE_BYTES + 1)
+    except urllib.error.HTTPError as e:
+        e.close()  # nobody upstream reads the error body; do not leave its socket open
+        raise
     if len(data) > MAX_RESPONSE_BYTES:
         raise ValueError(f"brain response larger than {MAX_RESPONSE_BYTES} bytes")
     return data

@@ -1,10 +1,11 @@
+import json
 import tomllib
 from pathlib import Path
 
 import pytest
 
 from bruhos.brain.adapters.rules import RulesPlanner
-from bruhos.eval import load_prompts, run_eval
+from bruhos.eval import EvalReport, PromptResult, load_prompts, run_eval
 from bruhos.speech import SpeechConfig
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,3 +45,20 @@ def test_shipped_configs_are_english(cfg):
         speech = tomllib.load(f)["speech"]
     SpeechConfig(**speech)
     assert speech["language"] == "en"
+
+
+def test_summary_json_identifies_failed_prompts():
+    r = EvalReport("rules", 0.0, 0, [
+        PromptResult("Wave hello.", True, "completed", ["wave"], 0, 0),
+        PromptResult("Kick the ball.", False, "kick failed", ["kick"], 1, 0,
+                     ["event:kicked:yellow_ball"]),
+    ])
+    s = json.loads(json.dumps(r.summary()))
+    assert s["passed"] == 1 and s["prompts"] == 2
+    failed = [x for x in s["results"] if not x["passed"]]
+    assert failed == [{"text": "Kick the ball.", "passed": False,
+                       "end_reason": "kick failed", "plan": ["kick"], "falls": 1,
+                       "recovered": 0, "failed_checks": ["event:kicked:yellow_ball"]}]
+    # Serialized results are copies: mutating them must not rewrite the report.
+    s["results"][1]["plan"].append("wave")
+    assert r.results[1].plan == ["kick"]

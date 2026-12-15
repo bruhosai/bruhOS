@@ -27,7 +27,7 @@ function renderEpisodes() {
         "empty",
       ),
     );
-    return;
+    return 0;
   }
   for (const ep of filtered) {
     const detail = node("details", "", "episode");
@@ -75,13 +75,16 @@ function renderEpisodes() {
     detail.append(summary, body);
     list.append(detail);
   }
+  return filtered.length;
 }
 for (const button of document.querySelectorAll("[data-filter]")) {
   button.addEventListener("click", () => {
     selected = button.dataset.filter;
     for (const other of document.querySelectorAll("[data-filter]"))
       other.setAttribute("aria-pressed", String(other === button));
-    renderEpisodes();
+    const shown = renderEpisodes();
+    $("filter-status").textContent =
+      `${button.textContent.trim()}: ${shown} episode${shown === 1 ? "" : "s"} shown.`;
   });
 }
 async function update() {

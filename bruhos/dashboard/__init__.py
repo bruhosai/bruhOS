@@ -4,6 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import mimetypes
 import math
+import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -21,11 +22,15 @@ SUMMARY_FIELDS = (
     'end_reason', 'recoveries', 'trace_root', 'n_steps',
 )
 TRACE_ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError)
+# A trace copied from a robot whose clock runs ahead must not pin itself to the top of the
+# console forever (12 such traces would hide every real episode). Allow small clock skew.
+MAX_FUTURE_SKEW_S = 300.0
 
 
 def status_data(root):
     candidates, episodes = [], []
     skipped = 0
+    latest_plausible = time.time() + MAX_FUTURE_SKEW_S
     # Sort small headers first; read/hash step histories only for the visible page.
     for path in Path(root).glob('*/episode.json'):
         try:
@@ -33,7 +38,7 @@ def status_data(root):
                 raise ValueError('Linked trace')
             header = json.loads(path.read_text())
             started = header['started_at']
-            if type(started) not in (int, float) or not math.isfinite(started):
+            if type(started) not in (int, float) or not math.isfinite(started) or started > latest_plausible:
                 raise ValueError('Invalid episode timestamp')
             json.dumps(header, allow_nan=False)
             candidates.append((started, path.parent))

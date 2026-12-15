@@ -40,6 +40,7 @@ class SkillSpec:
             "args": {
                 k: {"type": a.type.__name__, "required": a.required,
                     **({"choices": list(a.choices)} if a.choices else {}),
+                    **({"minimum": a.minimum} if a.minimum is not None else {}),
                     **({"default": a.default} if a.default is not None else {}),
                     **({"doc": a.doc} if a.doc else {})}
                 for k, a in self.args.items()

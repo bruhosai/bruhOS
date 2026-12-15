@@ -53,12 +53,17 @@ def http_post(url: str, headers: dict[str, str], body: bytes, timeout: float) ->
 
 class OpenAICompatPlanner(Planner):
     name = "openai"
+    # Subclasses override these fallbacks; resolution is explicit arg/config, then
+    # BRUHOS_LLM_BASE_URL / BRUHOS_LLM_MODEL, then the subclass default. Hard-coding the
+    # subclass defaults as __init__ defaults would shadow the environment entirely.
+    default_base_url = "https://api.openai.com/v1"
+    default_model = "gpt-4o-mini"
 
     def __init__(self, base_url: str | None = None, model: str | None = None, api_key: str | None = None,
                  api_key_env: str = "OPENAI_API_KEY", timeout: float = 20.0, json_mode: bool = True,
                  transport: Transport | None = None, allow_insecure: bool = False):
-        self.base_url = (base_url or os.environ.get("BRUHOS_LLM_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
-        self.model = model or os.environ.get("BRUHOS_LLM_MODEL") or "gpt-4o-mini"
+        self.base_url = (base_url or os.environ.get("BRUHOS_LLM_BASE_URL") or self.default_base_url).rstrip("/")
+        self.model = model or os.environ.get("BRUHOS_LLM_MODEL") or self.default_model
         self.api_key = api_key if api_key is not None else os.environ.get(api_key_env, "")
         if self.api_key not in PLACEHOLDER_KEYS:
             require_secure(self.base_url, "the API key", allow_insecure)

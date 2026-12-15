@@ -51,22 +51,33 @@ class TonyPiBody(Body):
     def _setup_sensors(self, cfg: dict[str, Any]) -> None:
         cam = cfg.get("camera", {})
         self.cap = self.detector = self.line = self.imu = None
-        if cam.get("enabled", True):
-            import cv2
+        try:
+            if cam.get("enabled", True):
+                import cv2
 
-            from .perception import CameraModel, ColorBlobDetector, LineDetector
-            self.cap = cv2.VideoCapture(cam.get("device", 0))
-            self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, cam.get("width", 640))
-            self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, cam.get("height", 480))
-            model = CameraModel(cam.get("width", 640), cam.get("height", 480), cam.get("hfov_deg", 62.0))
-            hsv = cfg.get("perception", {}).get("hsv")
-            self.detector = ColorBlobDetector(model, **({"hsv": hsv} if hsv else {}))
-            self.line = LineDetector()
-        imu = cfg.get("imu", {})
-        if imu.get("enabled", True):
-            from .imu import MPU6050
-            self.imu = MPU6050(imu.get("bus", 1), int(str(imu.get("address", "0x68")), 0),
-                               imu.get("fall_deg", 55.0), imu.get("forward_sign", 1))
+                from .perception import CameraModel, ColorBlobDetector, LineDetector
+                self.cap = cv2.VideoCapture(cam.get("device", 0))
+                self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, cam.get("width", 640))
+                self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, cam.get("height", 480))
+                model = CameraModel(cam.get("width", 640), cam.get("height", 480), cam.get("hfov_deg", 62.0))
+                hsv = cfg.get("perception", {}).get("hsv")
+                self.detector = ColorBlobDetector(model, **({"hsv": hsv} if hsv else {}))
+                self.line = LineDetector()
+            imu = cfg.get("imu", {})
+            if imu.get("enabled", True):
+                from .imu import MPU6050
+                self.imu = MPU6050(imu.get("bus", 1), int(str(imu.get("address", "0x68")), 0),
+                                   imu.get("fall_deg", 55.0), imu.get("forward_sign", 1))
+        except BaseException:
+            # The constructor is about to propagate, so the caller never gets
+            # a body to close(): release the camera here or the device stays
+            # held for the rest of the process.
+            if self.cap is not None:
+                try:
+                    self.cap.release()
+                finally:
+                    self.cap = self.detector = self.line = None
+            raise
 
     def observe(self) -> Observation:
         self.frame += 1

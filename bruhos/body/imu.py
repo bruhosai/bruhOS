@@ -13,7 +13,12 @@ ACCEL_SCALE = 16384.0          # LSB/g at the default +-2g range
 
 class MPU6050:
     def __init__(self, bus: int = 1, address: int = 0x68, fall_deg: float = 55.0, forward_sign: int = 1):
-        from smbus2 import SMBus  # optional extra: pip install bruhos[imu]
+        try:
+            from smbus2 import SMBus
+        except ImportError as e:
+            raise RuntimeError(
+                "MPU6050 requires the imu extra: pip install 'bruhos[imu]'"
+            ) from e
 
         self.bus = SMBus(bus)
         self.addr = address

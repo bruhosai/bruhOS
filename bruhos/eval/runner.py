@@ -58,6 +58,22 @@ class PromptResult:
     failed_checks: list[str] = field(default_factory=list)
 
 
+def _summary_rate(numerator: int, denominator: int) -> float:
+    """Round a rate for the summary without rounding it across 0 or 1.
+
+    A plain ``round(rate, 3)`` reports 9999/10000 as 1.0 — a perfect score
+    for a run that did not pass (or recover from) everything — and 1/10000
+    as 0.0. Keep the three-decimal summary, but clamp it inside (0, 1)
+    whenever the underlying count is neither empty nor complete.
+    """
+    rounded = round(numerator / denominator, 3)
+    if numerator < denominator:
+        rounded = min(rounded, 0.999)
+    if numerator > 0:
+        rounded = max(rounded, 0.001)
+    return rounded
+
+
 @dataclass
 class EvalReport:
     brain: str
@@ -82,12 +98,13 @@ class EvalReport:
         return self.recovered / self.falls if self.falls else None
 
     def summary(self) -> dict[str, Any]:
+        passed = sum(r.passed for r in self.results)
         return {
             "brain": self.brain, "fall_prob": self.fall_prob, "seed": self.seed,
-            "prompts": len(self.results), "passed": sum(r.passed for r in self.results),
-            "completion_rate": round(self.completion_rate, 3),
+            "prompts": len(self.results), "passed": passed,
+            "completion_rate": _summary_rate(passed, len(self.results)) if self.results else 0.0,
             "falls": self.falls, "recovered": self.recovered,
-            "recovery_rate": None if self.recovery_rate is None else round(self.recovery_rate, 3),
+            "recovery_rate": None if not self.falls else _summary_rate(self.recovered, self.falls),
         }
 
 

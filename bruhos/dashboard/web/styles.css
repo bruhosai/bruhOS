@@ -439,6 +439,10 @@ footer p {
 .skip:focus {
   transform: none;
 }
+/* Skip-link target: focusable via the link only, no outline around the panel. */
+#activity:focus {
+  outline: none;
+}
 @media (min-width: 1600px) {
   .hero {
     min-height: 500px;

@@ -81,3 +81,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_skip_link_target_is_focusable():
+    from pathlib import Path
+    web = Path(__file__).parents[1] / 'bruhos/dashboard/web'
+    html = (web / 'index.html').read_text()
+    assert 'href="#activity"' in html
+    assert 'id="activity"\n          tabindex="-1"' in html
+    assert '#activity:focus' in (web / 'styles.css').read_text()

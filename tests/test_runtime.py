@@ -5,7 +5,7 @@ from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.brain.base import Planner
 from bruhos.runtime import Runtime
 from bruhos.schemas import SkillCall
-from bruhos.sim.kinematic import SimBody, World
+from bruhos.sim.kinematic import SimBody, World, WorldObject
 from bruhos.trace import Sink, SinkDispatcher
 
 
@@ -93,3 +93,16 @@ def test_failed_sink_does_not_crash():
 def test_out_of_scope_instruction_has_no_plan():
     ep = Runtime(SimBody(), RulesPlanner()).run("Do a backflip.")
     assert not ep.success and ep.end_reason == "no plan for instruction"
+
+
+def test_object_at_robot_position_is_grabbable_at_any_heading():
+    # A fall drops the held object at the robot's exact position; after
+    # standing up it must still be in reach whatever the heading is.
+    for heading in (0.0, 90.0, 180.0, 270.0):
+        world = World(
+            objects=[WorldObject("block", "red", 0.0, 0.0)], heading_deg=heading
+        )
+        assert world.relative(world.objects[0]) == (0.0, 0.0)
+        body = SimBody(world)
+        assert body.act("grab")
+        assert world.holding is world.objects[0]

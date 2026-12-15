@@ -8,6 +8,11 @@ from .base import IntegrationError, Planner, parse_plan
 
 
 def make_planner(name: str, **cfg: Any) -> Planner:
+    # Config files and CLI flags are typed by hand: "Qwen-VL" and " qwen_vl "
+    # name the same brain as "qwen_vl", so fold case, padding and hyphens
+    # before dispatch instead of reporting a known brain as unknown.
+    if isinstance(name, str):
+        name = name.strip().lower().replace("-", "_")
     if name == "rules":
         from .adapters.rules import RulesPlanner
         return RulesPlanner()

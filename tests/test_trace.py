@@ -54,6 +54,14 @@ def test_sealed_header_roundtrip_still_verifies(tmp_path):
     assert loaded.trace_root == ep.trace_root and verify_episode(loaded)
 
 
+def test_verify_episode_rejects_unencodable_trace_instead_of_raising():
+    ep = _episode()
+    root, hashes = ep.trace_root, [s.hash for s in ep.steps]
+    ep.instruction = "\ud800"  # a lone surrogate, as json.loads can produce from a tampered trace
+    assert not verify_episode(ep)
+    assert ep.trace_root == root and [s.hash for s in ep.steps] == hashes
+
+
 def test_reorder_changes_root():
     ep = _episode()
     leaves = [s.hash for s in ep.steps]

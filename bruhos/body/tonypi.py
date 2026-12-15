@@ -103,8 +103,20 @@ class TonyPiBody(Body):
         stop = getattr(self.agc, "stopAction", None) or getattr(self.agc, "stop_action_group", None)
         if stop:
             stop()
-        if self.actions.get("stand"):
+        if self.actions.get("stand") and not self._fallen():
             threading.Thread(target=self.agc.runActionGroup, args=(self.actions["stand"],), daemon=True).start()
+
+    def _fallen(self) -> bool:
+        """True when the IMU reports a fall (or cannot be read): halt must not
+        start the upright ``stand`` pose from lying down — fall recovery is the
+        separate stand_up_front / stand_up_back groups. No IMU configured keeps
+        the previous behaviour, since there is no fall signal to act on."""
+        if not self.imu:
+            return False
+        try:
+            return bool(self.imu.read().fallen)
+        except Exception:
+            return True
 
     def resume(self) -> None:
         self._halted.clear()

@@ -81,3 +81,76 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_expanded_episode_stays_open_across_poll_rerender(tmp_path):
+    # app.js polls /status and re-renders on change; an episode the user
+    # expanded must not collapse when a newer episode arrives.
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    node = shutil.which('node')
+    if node is None:
+        pytest.skip('node not available for dashboard JS test')
+    harness = tmp_path / 'harness.js'
+    harness.write_text(r'''
+const fs = require("fs");
+class El {
+  constructor(tag) {
+    this.tagName = tag.toUpperCase(); this.children = []; this.className = "";
+    this.textContent = ""; this.dataset = {}; this.open = false;
+    this.classList = { add() {}, remove() {} };
+  }
+  append(...kids) { this.children.push(...kids); }
+  replaceChildren(...kids) { this.children = [...kids]; }
+  setAttribute() {}
+  addEventListener() {}
+  get lastElementChild() { return this.children[this.children.length - 1] || new El("span"); }
+  querySelectorAll(sel) {
+    const out = [];
+    const walk = (el) => { for (const c of el.children) {
+      if (sel === "details.episode[open]" && c.tagName === "DETAILS" &&
+          c.className === "episode" && c.open) out.push(c);
+      walk(c); } };
+    walk(this); return out;
+  }
+}
+const byId = {};
+for (const id of ["connection", "mode", "version", "total", "episode-label",
+                  "verified", "verified-label", "refresh", "episodes"])
+  byId[id] = new El("div");
+byId.connection.append(new El("span"));
+const buttons = ["all", "completed", "other"].map((f) => {
+  const b = new El("button"); b.dataset.filter = f; return b;
+});
+global.document = {
+  getElementById: (id) => byId[id],
+  createElement: (tag) => new El(tag),
+  querySelectorAll: (sel) => (sel === "[data-filter]" ? buttons : []),
+};
+const ep = (id) => ({ episode_id: id, instruction: "Wave", body: "sim",
+  brain: "rules", n_steps: 1, success: true, verified: true,
+  end_reason: "completed", recoveries: 0, trace_root: "abc" });
+let payload = { version: "0", episodes: [ep("ep-1")], skipped: 0 };
+global.fetch = async () => ({ ok: true, json: async () => payload });
+let timer = null;
+const realSetTimeout = setTimeout;
+global.setTimeout = (fn) => { timer = fn; return 0; };
+eval(fs.readFileSync(process.argv[2], "utf8"));
+(async () => {
+  await new Promise((r) => realSetTimeout(r, 10));
+  byId.episodes.children[0].open = true;  // user expands ep-1
+  payload = { version: "0", episodes: [ep("ep-2"), ep("ep-1")], skipped: 0 };
+  const next = timer; timer = null; next();  // next poll re-renders
+  await new Promise((r) => realSetTimeout(r, 10));
+  const again = byId.episodes.children.find(
+    (d) => d.dataset.episodeId === "ep-1");
+  if (!again || !again.open) { console.error("ep-1 collapsed"); process.exit(1); }
+  const fresh = byId.episodes.children.find(
+    (d) => d.dataset.episodeId === "ep-2");
+  if (!fresh || fresh.open) { console.error("ep-2 should start closed"); process.exit(1); }
+})();
+''')
+    app_js = Path(__file__).parent.parent / 'bruhos' / 'dashboard' / 'web' / 'app.js'
+    subprocess.run([node, str(harness), str(app_js)], check=True, timeout=30)

@@ -16,6 +16,13 @@ function renderEpisodes() {
       (selected === "completed" ? ep.success : !ep.success),
   );
   const list = $("episodes");
+  // Polling re-renders on every new episode; keep the episodes the user
+  // expanded open instead of collapsing them under the reader.
+  const openIds = new Set(
+    [...list.querySelectorAll("details.episode[open]")].map(
+      (detail) => detail.dataset.episodeId,
+    ),
+  );
   list.replaceChildren();
   if (!filtered.length) {
     list.append(
@@ -31,6 +38,8 @@ function renderEpisodes() {
   }
   for (const ep of filtered) {
     const detail = node("details", "", "episode");
+    detail.dataset.episodeId = ep.episode_id;
+    detail.open = openIds.has(ep.episode_id);
     const summary = node("summary", "");
     const icon = node("span", ep.success ? "✳" : "↻", "episode-icon");
     icon.setAttribute("aria-hidden", "true");

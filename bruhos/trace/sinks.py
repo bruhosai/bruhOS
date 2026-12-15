@@ -93,7 +93,7 @@ class SinkDispatcher:
     """Fire-and-forget fan-out to sinks on a daemon thread."""
 
     def __init__(self, sinks: list[Sink]):
-        self.sinks = sinks
+        self.sinks = list(sinks)
         self.receipts: list[tuple[str, str, dict[str, Any] | str]] = []
         self._q: queue.Queue[Episode | None] = queue.Queue()
         self._t = threading.Thread(target=self._run, name="bruhos-sinks", daemon=True)

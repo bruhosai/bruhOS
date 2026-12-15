@@ -62,3 +62,32 @@ def test_shorthand_rejects_duplicate_arg():
 def test_catalog_hash_stable():
     assert catalog_hash() == catalog_hash()
     assert catalog_hash().startswith("sha256:")
+
+
+def test_detect_scan_stop_during_turn_reports_stopped_not_found():
+    """An e-stop landing during the scan turn that brings the target into view
+    must surface as STOPPED, not a successful find: _scan checked find()
+    before should_stop(), so detect reported OK after the halt."""
+    import math
+
+    from bruhos.schemas import Status
+    from bruhos.sim.kinematic import SimBody, World, WorldObject
+    from bruhos.skills import SkillContext, run_skill
+
+    # 45 deg off-axis: outside the 35 deg FOV until one 15 deg turn_left.
+    world = World(objects=[WorldObject(
+        "block", "red",
+        0.6 * math.cos(math.radians(45)), 0.6 * math.sin(math.radians(45)))])
+    body = SimBody(world)
+    stopped, orig_act = [], body.act
+
+    def act(primitive):
+        result = orig_act(primitive)
+        stopped.append(True)  # e-stop lands while the turn runs
+        body.halt()
+        return result
+
+    body.act = act
+    out = run_skill(SkillContext(body, should_stop=lambda: bool(stopped)),
+                    SkillCall("detect", {"target": "red_block"}))
+    assert out.status is Status.STOPPED

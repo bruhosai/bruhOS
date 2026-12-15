@@ -93,3 +93,29 @@ def test_failed_sink_does_not_crash():
 def test_out_of_scope_instruction_has_no_plan():
     ep = Runtime(SimBody(), RulesPlanner()).run("Do a backflip.")
     assert not ep.success and ep.end_reason == "no plan for instruction"
+
+
+def test_sim_line_is_not_visible_when_facing_away_from_the_tape():
+    # Tape runs (0, 0) -> (0.6, 0); facing 180 degrees puts it behind the robot.
+    body = SimBody(World.tabletop(line_m=0.6))
+    body.world.heading_deg = 180.0
+    assert not body.observe().line.visible
+    ep = Runtime(body, FixedPlanner([SkillCall("follow_line", {"steps": 5})])).run("Follow the line.")
+    assert not ep.success and "no line in view" in ep.end_reason
+    assert body.world.line_m == 0.6
+
+
+def test_sim_line_is_not_visible_beside_or_past_the_tape():
+    beside = SimBody(World.tabletop(line_m=0.6))
+    beside.world.y = 0.5
+    assert not beside.observe().line.visible
+    past_end = SimBody(World.tabletop(line_m=0.6))
+    past_end.world.x = 0.6
+    assert not past_end.observe().line.visible
+
+
+def test_sim_line_still_followed_from_the_start():
+    body = SimBody(World.tabletop(line_m=0.6))
+    ep = Runtime(body, FixedPlanner([SkillCall("follow_line", {"steps": 20})])).run("Follow the line.")
+    assert ep.success, ep.end_reason
+    assert body.world.line_m == 0.0

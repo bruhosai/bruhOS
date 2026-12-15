@@ -99,7 +99,7 @@ class Runtime:
             ep.end_reason = "no plan for instruction"
             return
 
-        replans, i = 0, 0
+        replans, i, fallen_streak = 0, 0, 0
         while i < len(plan):
             call = plan[i]
             if self._stop.is_set() and call.skill != "stop":
@@ -112,6 +112,14 @@ class Runtime:
 
             if outcome.status is Status.FALLEN:
                 ep.falls += 1
+                fallen_streak += 1
+                # Bound resumes even when the after-observation is already upright
+                # (IMU flicker around the fall threshold): _recover then runs no
+                # stand_up, so recoveries never rises and this loop would retry
+                # the same skill forever, appending a step each time.
+                if fallen_streak > self.cfg.max_recoveries:
+                    ep.end_reason = "fallen, recovery budget exhausted"
+                    return
                 if self._recover(ep, after) is None:
                     return
                 continue                     # resume the interrupted skill
@@ -129,8 +137,9 @@ class Runtime:
                 if not new:
                     ep.end_reason = ep.end_reason or f"{call.skill} failed: {outcome.detail}"
                     return
-                plan, i = new, 0
+                plan, i, fallen_streak = new, 0, 0
                 continue
+            fallen_streak = 0
             i += 1
 
         ep.success = True

@@ -4,7 +4,8 @@ import time
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.brain.base import Planner
 from bruhos.runtime import Runtime
-from bruhos.schemas import SkillCall
+from bruhos.body.base import Body
+from bruhos.schemas import Imu, Observation, SkillCall
 from bruhos.sim.kinematic import SimBody, World
 from bruhos.trace import Sink, SinkDispatcher
 
@@ -93,3 +94,33 @@ def test_failed_sink_does_not_crash():
 def test_out_of_scope_instruction_has_no_plan():
     ep = Runtime(SimBody(), RulesPlanner()).run("Do a backflip.")
     assert not ep.success and ep.end_reason == "no plan for instruction"
+
+
+class _FlickerBody(Body):
+    """Fallen inside the skill, upright in the after-observation (IMU flicker)."""
+
+    name = "flicker"
+
+    def __init__(self):
+        self.n = 0
+
+    def observe(self):
+        self.n += 1
+        if self.n > 60:  # fail fast instead of hanging if the resume is unbounded
+            raise RuntimeError("observe cap hit: fallen resume is unbounded")
+        fallen = self.n % 3 == 0
+        return Observation(t=float(self.n), frame=self.n,
+                           imu=Imu(fallen=fallen, fell_forward=True if fallen else None))
+
+    def act(self, primitive):
+        return True
+
+    def halt(self):
+        pass
+
+
+def test_fallen_flicker_resume_is_bounded():
+    ep = Runtime(_FlickerBody(), FixedPlanner([SkillCall("detect", {"target": "red_block"})])).run("Find it.")
+    assert not ep.success
+    assert ep.end_reason == "fallen, recovery budget exhausted"
+    assert ep.falls == 4 and ep.recoveries == 0 and len(ep.steps) == 4

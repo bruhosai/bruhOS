@@ -44,3 +44,23 @@ def test_shipped_configs_are_english(cfg):
         speech = tomllib.load(f)["speech"]
     SpeechConfig(**speech)
     assert speech["language"] == "en"
+
+
+def test_espeak_say_replaces_nul_and_skips_blank(monkeypatch):
+    import bruhos.speech as speech
+
+    calls = []
+    monkeypatch.setattr(speech.subprocess, "run", lambda argv, **kw: calls.append(kw["input"]))
+    tts = speech.EspeakTTS.__new__(speech.EspeakTTS)
+    tts.cfg, tts.bin = SpeechConfig(), "espeak-ng"
+    tts.say("hello\x00the red block is in the box")
+    tts.say("   ")
+    tts.say("")
+    assert calls == [b"hello the red block is in the box"]
+
+
+def test_print_tts_skips_blank(capsys):
+    from bruhos.speech import PrintTTS
+
+    PrintTTS().say("  ")
+    assert capsys.readouterr().out == ""

@@ -8,6 +8,7 @@ v0.1 aligns field names and shapes with the LeRobot dataset convention
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from bruhos.schemas import Episode
@@ -30,12 +31,40 @@ LEROBOT_FEATURES: dict[str, dict[str, Any]] = {
 }
 
 
+def _number(value: Any, field: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise ValueError(f"observation.state field {field} must be a finite number, got {value!r}")
+    return float(value)
+
+
+def _flag(value: Any, field: str) -> float:
+    if not isinstance(value, bool):
+        raise ValueError(f"observation.state field {field} must be a boolean, got {value!r}")
+    return float(value)
+
+
 def _state(obs: dict[str, Any]) -> list[float]:
+    if not isinstance(obs, dict):
+        raise ValueError(f"obs_before must be an object, got {obs!r}")
     imu, line = obs.get("imu", {}), obs.get("line", {})
+    for name, section in (("imu", imu), ("line", line)):
+        if not isinstance(section, dict):
+            raise ValueError(f"obs_before.{name} must be an object, got {section!r}")
+    objects = obs.get("objects", [])
+    if not isinstance(objects, list):
+        raise ValueError(f"obs_before.objects must be a list, got {objects!r}")
+    holding = obs.get("holding")
+    if holding is not None and not isinstance(holding, str):
+        raise ValueError(f"obs_before.holding must be a string or null, got {holding!r}")
+    offset = _number(line.get("offset", 0.0), "line.offset")
+    if not -1.0 <= offset <= 1.0:
+        raise ValueError(f"observation.state field line.offset must be within [-1, 1], got {offset!r}")
     return [
-        float(imu.get("roll_deg", 0.0)), float(imu.get("pitch_deg", 0.0)), float(bool(imu.get("fallen"))),
-        float(obs.get("holding") is not None), float(len(obs.get("objects", []))),
-        float(bool(line.get("visible"))), float(line.get("offset", 0.0)),
+        _number(imu.get("roll_deg", 0.0), "imu.roll_deg"),
+        _number(imu.get("pitch_deg", 0.0), "imu.pitch_deg"),
+        _flag(imu.get("fallen", False), "imu.fallen"),
+        float(holding is not None), float(len(objects)),
+        _flag(line.get("visible", False), "line.visible"), offset,
     ]
 
 

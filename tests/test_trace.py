@@ -1,3 +1,5 @@
+import pytest
+
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.runtime import Runtime
 from bruhos.sim.kinematic import SimBody
@@ -77,3 +79,21 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_lerobot_frames_reject_corrupt_state_fields():
+    ep = _episode()
+    corrupt = [
+        {"imu": {"fallen": "false"}},                 # bool("false") exported fallen=1.0
+        {"line": {"visible": "false"}},               # same for line.visible
+        {"objects": "abc"},                           # len("abc") exported n_objects=3.0
+        {"holding": False},                           # `is not None` exported holding=1.0
+        {"imu": {"roll_deg": float("nan")}},          # non-finite float32 state / invalid JSON
+        {"line": {"offset": float("inf")}},
+        {"line": {"offset": 99.0}},                   # schema range is -1..+1
+        {"imu": []},                                  # was a bare AttributeError
+    ]
+    for obs in corrupt:
+        ep.steps[0].obs_before = obs
+        with pytest.raises(ValueError, match="obs_before|observation.state"):
+            to_lerobot_frames(ep)

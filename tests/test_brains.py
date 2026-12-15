@@ -117,3 +117,42 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+@pytest.mark.parametrize("instruction", [
+    "don't wave",
+    "do not kick the ball",
+    "never pick up the red block",
+    "do not stop",
+    "please don't ever put the red block in the box",
+    "never stand up",
+    "don't say hi",
+    "never say hello",
+    "don't really wave",
+    "do not quickly kick the ball",
+    "never again kick the ball",
+])
+def test_rules_planner_never_executes_a_negated_command(instruction):
+    # The offline planner is the default brain: reading "don't wave" as
+    # "wave" does the opposite of what was asked, on hardware too.
+    plan = make_planner("rules").plan(instruction, SimBody().observe(), [])
+    assert plan == []
+
+
+@pytest.mark.parametrize("instruction,skills", [
+    ("say hi", ["wave"]),
+    ("really wave", ["wave"]),
+    ("quickly kick the ball", ["walk_toward", "kick"]),
+])
+def test_rules_planner_still_plans_positive_adverb_commands(instruction, skills):
+    # Adverbs alone are not negation: only a negator governing the verb
+    # (with any adverbs in between) suppresses the plan.
+    plan = make_planner("rules").plan(instruction, SimBody().observe(), [])
+    assert [c.skill for c in plan] == skills
+
+
+def test_rules_planner_still_plans_a_contrastive_not():
+    # "not" naming the object to skip is not a negated command.
+    plan = make_planner("rules").plan(
+        "put the red block, not the blue one, in the box", SimBody().observe(), [])
+    assert [c.skill for c in plan] == ["detect", "walk_toward", "grab", "walk_toward", "release"]

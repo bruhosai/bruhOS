@@ -35,8 +35,13 @@ function renderEpisodes() {
     const icon = node("span", ep.success ? "✳" : "↻", "episode-icon");
     icon.setAttribute("aria-hidden", "true");
     const title = node("div", "");
+    const instruction = node("div", ep.instruction, "episode-title");
+    // The instruction's language is unknown (traces are not English-only data),
+    // so let the browser pick its direction from the text itself; without
+    // this an RTL instruction renders LTR with misplaced punctuation.
+    instruction.dir = "auto";
     title.append(
-      node("div", ep.instruction, "episode-title"),
+      instruction,
       node(
         "div",
         `${ep.body} · ${ep.n_steps} skill ${ep.n_steps === 1 ? "step" : "steps"}`,
@@ -66,10 +71,9 @@ function renderEpisodes() {
       ["Recoveries", String(ep.recoveries)],
       ["Trace root", ep.trace_root],
     ]) {
-      dl.append(
-        node("dt", label),
-        node("dd", value, label === "Trace root" ? "hash" : ""),
-      );
+      const valueNode = node("dd", value, label === "Trace root" ? "hash" : "");
+      valueNode.dir = "auto";
+      dl.append(node("dt", label), valueNode);
     }
     body.append(dl);
     detail.append(summary, body);

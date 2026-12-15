@@ -8,7 +8,8 @@ from typing import Any
 from bruhos.brain.base import Planner
 from bruhos.schemas import Observation, SkillCall
 
-COLORS = {"red", "blue", "green", "yellow", "black", "white", "orange", "purple"}
+COLORS = {"red", "blue", "green", "yellow", "black", "white", "orange", "purple",
+          "teal", "cyan", "magenta"}
 NOUNS = {"block": "block", "cube": "block", "brick": "block", "box": "box", "bin": "box",
          "basket": "box", "ball": "ball", "line": "line"}
 

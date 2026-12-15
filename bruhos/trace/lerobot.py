@@ -47,7 +47,12 @@ def to_lerobot_frames(ep: Episode, episode_index: int = 0, start_index: int = 0)
         last = i == len(steps) - 1
         frames.append({
             "observation.state": _state(s.obs_before),
-            "action": [float(SKILL_INDEX.get(s.call["skill"], -1)), float(s.outcome["status"] == "ok")],
+            # A stop step's outcome is "stopped", not "ok": labelling the
+            # successful terminal action status_ok=0 contradicts
+            # next.success on the same frame.
+            "action": [float(SKILL_INDEX.get(s.call["skill"], -1)),
+                       float(s.outcome["status"] == "ok"
+                             or (s.kind == "stop" and s.outcome["status"] == "stopped"))],
             "timestamp": round(s.t - t0, 4),
             "frame_index": i,
             "episode_index": episode_index,

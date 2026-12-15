@@ -56,6 +56,16 @@ def test_empty_root_and_http_asset_boundary(tmp_path):
         server.shutdown();server.server_close();worker.join(2)
 
 
+def test_console_prints_dark_on_light():
+    from pathlib import Path
+
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    printed = css.split('@media print', 1)[1].split('@media (prefers-reduced-motion: reduce)', 1)[0]
+    assert 'color: var(--cobalt-d)' in printed
+    assert '.sky' in printed and 'display: none' in printed
+    assert '.intro' in printed
+
+
 def test_latest_twelve_are_sorted_and_external_links_skipped(tmp_path):
     ep = Runtime(SimBody(), make_planner('rules')).run('Wave hello.')
     for index in range(14):

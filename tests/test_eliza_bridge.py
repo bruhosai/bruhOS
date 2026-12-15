@@ -143,3 +143,9 @@ def test_runtime_runs_on_bridge(bridge):
     assert ep.success
     assert ("action.play", {"name": "wave"}) in bridge.commands
     body.close()
+
+def test_detection_with_shade_modifier_before_color():
+    d = to_detection({"label": "dark red block", "x": 1.0, "y": 0.0})
+    assert (d.label, d.color, d.name) == ("block", "red", "red_block")
+    assert d.matches("red_block")
+    assert to_detection({"label": "red traffic cone", "x": 1.0, "y": 0.0}).label == "traffic_cone"

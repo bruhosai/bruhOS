@@ -59,8 +59,10 @@ class RulesPlanner(Planner):
             return [_c("follow_line")]
         if has("wave", "hello", "hi", "greet", "say hi"):
             return [_c("wave")]
-        if has("drop", "release", "let go", "open your hand"):
+        if has("drop", "release", "let go", "open your hand", "open hand", "open your grip", "open grip"):
             return [_c("release")]
+        if has("close your hand", "close hand", "close your grip", "close grip"):
+            return [_c("grab")]
 
         obj = _target(s)
         if has("pick up", "grab", "take", "get", "hold") and obj:

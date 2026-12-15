@@ -148,10 +148,12 @@ class ElizaBridgeBody(Body):
     def observe(self) -> Observation:
         self.frame += 1
         tel = self._telemetry
-        roll = math.degrees(float(tel.get("imu_roll", 0.0)))
-        pitch = math.degrees(float(tel.get("imu_pitch", 0.0)))
+        # Classify from the rounded angles that are reported (see MPU6050.read):
+        # fallen must agree with the pitch/roll a trace reader can see.
+        roll = round(math.degrees(float(tel.get("imu_roll", 0.0))), 1)
+        pitch = round(math.degrees(float(tel.get("imu_pitch", 0.0))), 1)
         fallen = abs(roll) > self.fall_deg or abs(pitch) > self.fall_deg
-        imu = Imu(roll_deg=round(roll, 1), pitch_deg=round(pitch, 1), fallen=fallen,
+        imu = Imu(roll_deg=roll, pitch_deg=pitch, fallen=fallen,
                   fell_forward=(pitch * self.forward_sign > 0) if fallen else None)
         return Observation(t=round(time.monotonic(), 3), frame=self.frame,
                            objects=[to_detection(e) for e in self._entities], imu=imu, holding=self.holding)

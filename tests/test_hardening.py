@@ -9,6 +9,7 @@ import pytest
 
 import bruhos.speech as speech
 from bruhos.body.base import Body
+from bruhos.body.imu import MPU6050
 from bruhos.brain.adapters.openai import OpenAICompatPlanner
 from bruhos.brain.adapters.qwen_vl import QwenVLPlanner
 from bruhos.dashboard import Handler
@@ -116,3 +117,21 @@ def test_dashboard_refuses_foreign_host_headers(dashboard, host):
 @pytest.mark.parametrize("host", ["127.0.0.1:{port}", "localhost:{port}", "127.0.0.1:8876", "[::1]:{port}"])
 def test_dashboard_answers_loopback_and_ssh_tunnel(dashboard, host):
     assert _status(dashboard, host.format(port=dashboard)) == 200
+
+
+def test_mpu6050_fall_classification_matches_reported_pitch():
+    # ax chosen so pitch is ~55.001 degrees: past a 55-degree threshold
+    # before rounding, but the reported pitch_deg is 55.0, so fallen must
+    # agree with the reported angle.
+    words = {0x3B: -23400, 0x3D: 0, 0x3F: 16384}
+
+    class FakeBus:
+        def read_i2c_block_data(self, addr, reg, length):
+            v = words[reg] & 0xFFFF
+            return [v >> 8, v & 0xFF]
+
+    imu = MPU6050.__new__(MPU6050)
+    imu.bus, imu.addr, imu.fall_deg, imu.forward_sign = FakeBus(), 0x68, 55.0, 1
+    reading = imu.read()
+    assert reading.pitch_deg == 55.0
+    assert not reading.fallen

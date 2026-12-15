@@ -10,7 +10,7 @@ from bruhos.schemas import Observation, SkillCall
 
 COLORS = {"red", "blue", "green", "yellow", "black", "white", "orange", "purple"}
 NOUNS = {"block": "block", "cube": "block", "brick": "block", "box": "box", "bin": "box",
-         "basket": "box", "ball": "ball", "line": "line"}
+         "basket": "box", "ball": "ball", "sphere": "ball", "basketball": "ball", "line": "line"}
 
 
 def _target(text: str) -> str | None:
@@ -52,7 +52,7 @@ class RulesPlanner(Planner):
 
         if has("kick"):
             foot = "left" if has("left") else "right"
-            if has("ball"):
+            if has("ball", "sphere", "basketball"):
                 return [_c("walk_toward", target=_target(s) or "ball", stop_distance_m=0.12), _c("kick", foot=foot)]
             return [_c("kick", foot=foot)]
         if has("follow"):

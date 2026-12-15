@@ -77,7 +77,23 @@ class SimBody(Body):
                  falls_at: set[int] | None = None, seed: int = 0):
         self.world = world or World.tabletop()
         self.fall_prob = fall_prob
-        self.falls_at = set(falls_at or ())
+        # n_locomotion is incremented before the check in act(), so the
+        # first locomotion step is 1: entries below 1, and non-int entries
+        # (1.5, "4"), can never match and would silently disable the
+        # deterministic fall injection this parameter exists for. bool is
+        # rejected too: True == 1 would fall on the first step by accident.
+        if isinstance(falls_at, (str, bytes)):
+            raise TypeError("falls_at must be a set of positive ints, not a string")
+        try:
+            falls = set(falls_at or ())
+        except TypeError:
+            raise TypeError("falls_at must be a set of positive ints") from None
+        for step in falls:
+            if isinstance(step, bool) or not isinstance(step, int) or step < 1:
+                raise ValueError(
+                    f"falls_at entries must be positive ints (first locomotion "
+                    f"step is 1), got {step!r}")
+        self.falls_at = falls
         self.rng = random.Random(seed)
         self.t = 0.0
         self.frame = 0

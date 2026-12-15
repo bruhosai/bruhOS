@@ -81,3 +81,16 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_filter_click_before_first_status_does_not_claim_no_activity():
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    node = shutil.which('node')
+    if node is None:
+        pytest.skip('node not available')
+    harness = Path(__file__).with_name('dashboard_filter_harness.js')
+    result = subprocess.run([node, str(harness)], capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr

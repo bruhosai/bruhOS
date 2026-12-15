@@ -117,3 +117,18 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+def test_catalog_and_lfm_schema_carry_arg_minimums():
+    # validate() enforces Arg.minimum, so the catalog brains plan against
+    # (and the LFM JSON schema constraining generation) must carry it too:
+    # otherwise a negative stop_distance_m/steps is generatable and the
+    # whole plan is rejected instead of being constrained up front.
+    from bruhos.skills import CATALOG
+
+    by_skill = {spec["skill"]: spec for spec in CATALOG}
+    assert by_skill["walk_toward"]["args"]["stop_distance_m"]["minimum"] == 0.0
+    assert by_skill["follow_line"]["args"]["steps"]["minimum"] == 0
+    calls = plan_schema(CATALOG)["properties"]["plan"]["items"]["anyOf"]
+    walk = next(c for c in calls if c["properties"]["skill"]["const"] == "walk_toward")
+    assert walk["properties"]["args"]["properties"]["stop_distance_m"]["minimum"] == 0.0

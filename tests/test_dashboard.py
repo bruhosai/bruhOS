@@ -81,3 +81,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_runtime_strip_uses_description_list_semantics():
+    from pathlib import Path
+    html = (Path(__file__).parent.parent / 'bruhos/dashboard/web/index.html').read_text()
+    strip = html.split('class="runtime-strip"', 1)[1].split('</dl>', 1)[0]
+    assert strip.count('<dt ') == 4
+    assert strip.count('<dd>') == 4
+    for term in ('SOURCE', 'ACCESS', 'REFRESH', 'RUNTIME'):
+        assert f'>{term}</dt>' in strip

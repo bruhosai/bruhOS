@@ -58,6 +58,11 @@ class RulesPlanner(Planner):
         if has("follow"):
             return [_c("follow_line")]
         if has("wave", "hello", "hi", "greet", "say hi"):
+            obj = _target(s)
+            if obj and obj != "line":
+                # A greeting named for a target is directed at it: face it first,
+                # so an absent or behind-the-robot target is not waved at blindly.
+                return [_c("look_at", target=obj), _c("wave")]
             return [_c("wave")]
         if has("drop", "release", "let go", "open your hand"):
             return [_c("release")]

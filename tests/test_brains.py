@@ -117,3 +117,28 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+@pytest.mark.parametrize("instruction", [
+    "Shout and wave.",
+    "Wave and scream.",
+    "Yell, then pick up the red block.",
+    "Roar and kick the ball.",
+    "Stand up and shout.",
+])
+def test_rules_no_plan_for_shout_scream_yell_roar(instruction):
+    # No catalog skill can shout/scream/yell/roar, so a compound
+    # instruction must not plan only the supported half and report
+    # success for the rest.
+    planner = make_planner("rules")
+    assert planner.plan(instruction, SimBody().observe(), []) == []
+
+
+def test_rules_shout_guard_keeps_supported_instructions_and_stop():
+    planner = make_planner("rules")
+    obs = SimBody().observe()
+    assert [c.skill for c in planner.plan("Wave.", obs, [])] == ["wave"]
+    assert [c.skill for c in planner.plan("Pick up the red block.", obs, [])] == [
+        "walk_toward", "grab"]
+    # A stop still halts even beside an unsupported vocalisation.
+    assert [c.skill for c in planner.plan("Shout and stop.", obs, [])] == ["stop"]

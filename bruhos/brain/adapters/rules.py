@@ -37,6 +37,15 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        # No catalog skill can shout/scream/yell/roar. In a compound
+        # instruction ("shout and wave") planning only the supported half
+        # would report success for work that was never done, so plan
+        # nothing instead. A stop above still halts: safety first.
+        if has("shout", "shouts", "shouting", "shouted",
+               "scream", "screams", "screaming", "screamed",
+               "yell", "yells", "yelling", "yelled",
+               "roar", "roars", "roaring", "roared"):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

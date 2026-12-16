@@ -32,6 +32,12 @@ def load_episode(path: str | Path) -> Episode:
             steps.append(Step(index=s["index"], t=s["t"], call=s["call"], outcome=s["outcome"],
                               obs_before=s["obs_before"], obs_after=s["obs_after"],
                               kind=s["kind"], hash=s["hash"]))
+    # A record whose header count or step indices disagree with the steps on disk is
+    # truncated or spliced; consumers (dashboard, LeRobot export) assume index == position.
+    if "n_steps" in h and h["n_steps"] != len(steps):
+        raise ValueError(f"episode.json says n_steps={h['n_steps']!r} but steps.jsonl has {len(steps)} steps")
+    if any(type(s.index) is not int or s.index != i for i, s in enumerate(steps)):
+        raise ValueError(f"step indices are not 0..{len(steps) - 1}: {[s.index for s in steps]!r}")
     return Episode(
         episode_id=h["episode_id"], instruction=h["instruction"], brain=h["brain"], body=h["body"],
         started_at=h["started_at"], plan=h["plan"], steps=steps, success=h["success"],

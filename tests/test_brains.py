@@ -117,3 +117,27 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+@pytest.mark.parametrize("finish_reason", ["length", "content_filter"])
+def test_openai_truncated_plan_is_refused(finish_reason):
+    # The content is a complete, valid plan; only the finish reason says the
+    # model was cut off before it finished planning. Executing it would
+    # report success for a partial plan.
+    def transport(url, headers, body, timeout):
+        return json.dumps({"choices": [{"finish_reason": finish_reason,
+                                        "message": {"content": json.dumps(PLAN_JSON)}}]}).encode()
+
+    planner = OpenAICompatPlanner(base_url="https://x/v1", api_key="k", transport=transport)
+    with pytest.raises(ValueError, match="truncated"):
+        planner.plan("Put the red one in the box.", SimBody().observe(), [])
+
+
+def test_openai_stop_finish_reason_still_plans():
+    def transport(url, headers, body, timeout):
+        return json.dumps({"choices": [{"finish_reason": "stop",
+                                        "message": {"content": json.dumps(PLAN_JSON)}}]}).encode()
+
+    planner = OpenAICompatPlanner(base_url="https://x/v1", api_key="k", transport=transport)
+    calls = planner.plan("Put the red one in the box.", SimBody().observe(), [])
+    assert [c.skill for c in calls] == ["detect", "walk_toward", "grab", "walk_toward", "release"]

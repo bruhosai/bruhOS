@@ -10,7 +10,12 @@ from bruhos.schemas import Episode, Step
 
 
 def canonical(obj: Any) -> bytes:
-    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    # allow_nan=False: NaN/Infinity are not JSON (RFC 8259), so the default
+    # dumps would commit the hash chain to bytes no strict parser accepts —
+    # the dashboard already refuses such traces (allow_nan=False there) and
+    # a sink payload built from canonical() would upload an invalid .json.
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+                      allow_nan=False).encode()
 
 
 def sha256_hex(b: bytes) -> str:
@@ -66,6 +71,10 @@ def verify_episode(ep: Episode) -> bool:
     root = ep.trace_root
     try:
         return seal(ep) == root and [s.hash for s in ep.steps] == claimed
+    except ValueError:
+        # A step carrying NaN/Infinity has no canonical JSON form, so it can
+        # never verify; report that instead of raising into the dashboard/CLI.
+        return False
     finally:
         for s, h in zip(ep.steps, claimed):
             s.hash = h

@@ -1,8 +1,11 @@
+import pytest
+
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.runtime import Runtime
 from bruhos.sim.kinematic import SimBody
-from bruhos.trace import (ChainSink, LEROBOT_FEATURES, LocalSink, load_episode, merkle_root,
-                          to_lerobot_frames, verify_episode)
+from bruhos.trace import (ChainSink, LEROBOT_FEATURES, LocalSink, canonical, load_episode,
+                          merkle_root, to_lerobot_frames, verify_episode)
+from bruhos.trace.hashing import seal
 
 
 def _episode():
@@ -77,3 +80,18 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_non_finite_values_have_no_canonical_form():
+    # NaN/Infinity are not JSON: canonical() must refuse them instead of
+    # emitting the bare NaN/Infinity tokens strict parsers reject, sealing
+    # such an episode must fail loudly, and verification reports False
+    # rather than raising.
+    for bad in (float("nan"), float("inf"), float("-inf")):
+        with pytest.raises(ValueError):
+            canonical({"t": bad})
+    ep = _episode()
+    ep.steps[0].t = float("nan")
+    with pytest.raises(ValueError):
+        seal(ep)
+    assert not verify_episode(ep)

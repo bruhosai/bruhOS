@@ -140,6 +140,8 @@ summary:focus-visible {
   gap: 8px;
   border: 1px solid #ffffff80;
   background: #ffffff29;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
   padding: 7px 12px;
   border-radius: 999px;
   font-size: 13px;
@@ -149,6 +151,8 @@ summary:focus-visible {
   height: 7px;
   border-radius: 50%;
   background: #fff;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 .status-pill.offline {
   background: #13246e22;

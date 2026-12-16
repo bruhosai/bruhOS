@@ -9,6 +9,8 @@ from .registry import Arg, SkillContext, SkillSpec, skill
 AIM_DEG = 8.0
 WALK_AIM_DEG = 12.0
 LINE_DEADBAND = 0.2
+GRAB_REACH_M = 0.12
+GRAB_CONE_DEG = 20.0
 
 
 def _fallen(obs: Observation) -> Outcome | None:
@@ -155,8 +157,23 @@ def follow_line(ctx: SkillContext, args: dict) -> Outcome:
     return Outcome(Status.OK, f"followed {done} steps", {"steps": done})
 
 
-@skill(SkillSpec("grab", "Close the hand on the object in reach."))
+@skill(SkillSpec("grab", "Close the hand on the object in reach; with `target`, only grab if that object is nearest in reach.",
+                 {"target": Arg(str, doc="e.g. red_block")}, positional="target"))
 def grab(ctx: SkillContext, args: dict) -> Outcome:
+    target = args.get("target")
+    if target:
+        obs = ctx.body.observe()
+        if (f := _fallen(obs)):
+            return f
+        # The primitive closes on the nearest reachable object, whatever it is;
+        # refuse up front rather than pick up (and certify) the wrong one.
+        in_reach = [d for d in obs.objects if d.label not in {"box", "ball"}
+                    and (d.distance_m is None or d.distance_m <= GRAB_REACH_M)
+                    and abs(d.bearing_deg) <= GRAB_CONE_DEG]
+        if in_reach:
+            nearest = min(in_reach, key=lambda d: d.distance_m if d.distance_m is not None else 1e9)
+            if not nearest.matches(target):
+                return Outcome(Status.FAILED, f"{nearest.name} is nearest in grab reach, not {target}")
     if not ctx.body.act("grab"):
         obs = ctx.body.observe()
         return _fallen(obs) or Outcome(Status.FAILED, "nothing in reach" if not obs.holding else "hand full")

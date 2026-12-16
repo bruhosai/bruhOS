@@ -116,3 +116,18 @@ def test_dashboard_refuses_foreign_host_headers(dashboard, host):
 @pytest.mark.parametrize("host", ["127.0.0.1:{port}", "localhost:{port}", "127.0.0.1:8876", "[::1]:{port}"])
 def test_dashboard_answers_loopback_and_ssh_tunnel(dashboard, host):
     assert _status(dashboard, host.format(port=dashboard)) == 200
+
+
+def test_observation_from_dict_tolerates_newer_fields_and_null_parts():
+    obs = Observation.from_dict({
+        "t": 1.5, "frame": 3, "holding": "red_block", "future_field": True,
+        "objects": [{"label": "block", "color": "red", "name": "red_block",
+                     "bearing_deg": 4.0, "distance_m": 0.5, "confidence": 0.9, "track_id": 7}],
+        "imu": {"roll_deg": 1.0, "pitch_deg": -2.0, "fallen": False, "fell_forward": None, "yaw_deg": 9.0},
+        "line": None,
+    })
+    assert obs.holding == "red_block"
+    assert obs.objects[0].name == "red_block" and obs.objects[0].distance_m == 0.5
+    assert obs.imu.pitch_deg == -2.0 and obs.line.visible is False
+    bare = Observation.from_dict({"t": 0, "frame": 0, "objects": None, "imu": None})
+    assert bare.objects == [] and bare.imu.fallen is False

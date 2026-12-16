@@ -81,3 +81,22 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_filter_controls_use_single_select_radio_semantics():
+    # The episode filter always has exactly one active option and clicking
+    # the active option cannot clear it, so toggle-button semantics
+    # (aria-pressed) would mislead assistive technology.
+    from bruhos.dashboard import WEB
+    html = (WEB / 'index.html').read_text()
+    script = (WEB / 'app.js').read_text()
+    styles = (WEB / 'styles.css').read_text()
+    assert 'role="radiogroup" aria-label="Filter episodes"' in html
+    assert html.count('role="radio"') == 3
+    assert html.count('aria-checked="true"') == 1
+    assert html.count('aria-checked="false"') == 2
+    assert 'aria-pressed' not in html + script + styles
+    assert 'setAttribute("aria-checked"' in script
+    assert '.filters button[aria-checked="true"]' in styles
+    for key in ('ArrowRight', 'ArrowLeft', 'Home', 'End'):
+        assert key in script

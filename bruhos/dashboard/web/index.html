@@ -88,16 +88,17 @@
                   <span id="verified-label">traces verified</span></span
                 >
               </div>
-              <div class="filters" role="group" aria-label="Filter episodes">
-                <button type="button" aria-pressed="true" data-filter="all">
+              <div class="filters" role="radiogroup" aria-label="Filter episodes">
+                <button type="button" role="radio" aria-checked="true" data-filter="all">
                   All</button
                 ><button
                   type="button"
-                  aria-pressed="false"
+                  role="radio"
+                  aria-checked="false"
                   data-filter="completed"
                 >
                   Completed</button
-                ><button type="button" aria-pressed="false" data-filter="other">
+                ><button type="button" role="radio" aria-checked="false" data-filter="other">
                   Stopped / failed
                 </button>
               </div>

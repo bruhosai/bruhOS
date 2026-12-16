@@ -76,14 +76,42 @@ function renderEpisodes() {
     list.append(detail);
   }
 }
-for (const button of document.querySelectorAll("[data-filter]")) {
-  button.addEventListener("click", () => {
-    selected = button.dataset.filter;
-    for (const other of document.querySelectorAll("[data-filter]"))
-      other.setAttribute("aria-pressed", String(other === button));
-    renderEpisodes();
+const filterButtons = [...document.querySelectorAll("[data-filter]")];
+function selectFilter(button, focus = false) {
+  selected = button.dataset.filter;
+  for (const other of filterButtons) {
+    const active = other === button;
+    other.setAttribute("aria-checked", String(active));
+    other.tabIndex = active ? 0 : -1;
+  }
+  if (focus) button.focus();
+  renderEpisodes();
+}
+for (const [index, button] of filterButtons.entries()) {
+  button.addEventListener("click", () => selectFilter(button));
+  button.addEventListener("keydown", (event) => {
+    const last = filterButtons.length - 1;
+    const target =
+      event.key === "ArrowRight" || event.key === "ArrowDown"
+        ? filterButtons[index === last ? 0 : index + 1]
+        : event.key === "ArrowLeft" || event.key === "ArrowUp"
+          ? filterButtons[index === 0 ? last : index - 1]
+          : event.key === "Home"
+            ? filterButtons[0]
+            : event.key === "End"
+              ? filterButtons[last]
+              : null;
+    if (!target) return;
+    event.preventDefault();
+    selectFilter(target, true);
   });
 }
+// Single-select filter: exactly one option is always checked, so expose
+// radio semantics (not toggle buttons, which imply they can be unpressed)
+// with a roving tabindex; applied here so all buttons stay reachable
+// in the static markup if this script fails to load.
+for (const button of filterButtons)
+  button.tabIndex = button.dataset.filter === selected ? 0 : -1;
 async function update() {
   try {
     const response = await fetch("/status", {

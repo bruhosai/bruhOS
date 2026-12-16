@@ -13,8 +13,21 @@ NOUNS = {"block": "block", "cube": "block", "brick": "block", "box": "box", "bin
          "basket": "box", "ball": "ball", "line": "line"}
 
 
-def _target(text: str) -> str | None:
+def _target(text: str, obs: Observation | None = None) -> str | None:
     words = re.findall(r"[a-z]+", text.lower())
+    if obs is not None:
+        # A visible object named in full wins over the built-in noun/color
+        # vocabulary, so bodies that report e.g. a cup are not limited to
+        # block/box/ball. Longest name wins (red_cup over cup).
+        word_set = set(words)
+        observed = [
+            o.name.lower()
+            for o in obs.objects
+            if re.fullmatch(r"[a-z]+(?:_[a-z]+)*", o.name.lower())
+            and set(o.name.lower().split("_")) <= word_set
+        ]
+        if observed:
+            return max(observed, key=lambda name: len(name.split("_")))
     color = next((w for w in words if w in COLORS), None)
     nouns = [NOUNS[w] for w in words if w in NOUNS]
     noun = next((n for n in nouns if n != "box"), "box" if "box" in nouns else None)
@@ -42,7 +55,7 @@ class RulesPlanner(Planner):
 
         into_box = re.search(r"\b(in|into|inside|to)\s+(the\s+)?(box|bin|basket)\b", s)
         if has("put", "place", "drop", "bring", "move", "carry", "throw") and into_box:
-            obj = _target(s[: into_box.start()])
+            obj = _target(s[: into_box.start()], obs)
             if obj in (None, "line") or has(" it "):
                 if obs.holding:
                     return [_c("walk_toward", target="box"), _c("release")]
@@ -53,7 +66,7 @@ class RulesPlanner(Planner):
         if has("kick"):
             foot = "left" if has("left") else "right"
             if has("ball"):
-                return [_c("walk_toward", target=_target(s) or "ball", stop_distance_m=0.12), _c("kick", foot=foot)]
+                return [_c("walk_toward", target=_target(s, obs) or "ball", stop_distance_m=0.12), _c("kick", foot=foot)]
             return [_c("kick", foot=foot)]
         if has("follow"):
             return [_c("follow_line")]
@@ -62,7 +75,7 @@ class RulesPlanner(Planner):
         if has("drop", "release", "let go", "open your hand"):
             return [_c("release")]
 
-        obj = _target(s)
+        obj = _target(s, obs)
         if has("pick up", "grab", "take", "get", "hold") and obj:
             return [_c("walk_toward", target=obj), _c("grab")]
         if has("walk", "go", "come", "approach", "move") and obj:

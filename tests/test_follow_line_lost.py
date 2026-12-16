@@ -79,3 +79,20 @@ def test_runtime_does_not_report_lost_line_as_success():
     # "no line in view", which is what the final end_reason reports.)
     assert ep.steps[0].outcome["status"] == "failed"
     assert ep.steps[0].outcome["detail"] == "lost line"
+
+
+def test_forward_across_the_tape_does_not_consume_it():
+    # The tape runs along +x; a step across it (heading 90) or away from its
+    # end (heading 180) makes no progress along the line, so line_m must not
+    # shrink -- otherwise follow_line can report "end of line" for tape the
+    # robot never traversed.
+    for heading in (90.0, 180.0, 270.0):
+        world = World.tabletop(line_m=0.6)
+        world.heading_deg = heading
+        body = SimBody(world)
+        assert body.act("forward")
+        assert world.line_m == 0.6
+    world = World.tabletop(line_m=0.6)
+    body = SimBody(world)
+    assert body.act("forward")
+    assert abs(world.line_m - 0.55) < 1e-9

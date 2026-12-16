@@ -81,3 +81,17 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_disables_mobile_text_inflation():
+    from pathlib import Path
+    import re
+
+    css = (
+        Path(__file__).parent.parent
+        / 'bruhos' / 'dashboard' / 'web' / 'styles.css'
+    ).read_text()
+    block = re.search(r'(?m)^html\s*\{([^}]*)\}', css)
+    assert block is not None
+    assert '-webkit-text-size-adjust: 100%' in block.group(1)
+    assert re.search(r'(?<!-)text-size-adjust: 100%', block.group(1))

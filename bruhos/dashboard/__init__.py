@@ -5,6 +5,7 @@ import json
 import mimetypes
 import math
 from pathlib import Path
+import socketserver
 from urllib.parse import urlsplit
 
 from bruhos import __version__
@@ -87,8 +88,19 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
+class _Server(ThreadingHTTPServer):
+    def server_bind(self):
+        # HTTPServer.server_bind reverse-resolves the bind host via
+        # socket.getfqdn() before listen() is called, so a slow or broken
+        # resolver leaves this loopback-only console refusing connections
+        # at startup. server_name is never read here; skip the lookup.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name = self.server_address[0]
+        self.server_port = self.server_address[1]
+
+
 def serve(root='traces', port=8765):
-    with ThreadingHTTPServer(('127.0.0.1', port), partial(Handler, root=Path(root))) as server:
+    with _Server(('127.0.0.1', port), partial(Handler, root=Path(root))) as server:
         print(f'bruhOS trace console: http://127.0.0.1:{server.server_port}/', flush=True)
         try:
             server.serve_forever()

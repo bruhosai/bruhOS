@@ -72,6 +72,18 @@ def test_latest_twelve_are_sorted_and_external_links_skipped(tmp_path):
     assert data['skipped'] == 1
 
 
+def test_status_dot_stays_distinguishable_in_forced_colors():
+    from pathlib import Path
+
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    forced = css.split('@media (forced-colors: active)', 1)[1]
+    assert '.status-pill i' in forced
+    assert 'forced-color-adjust: none' in forced
+    assert 'background: CanvasText' in forced
+    assert '.status-pill.offline i' in forced
+    assert 'background: Canvas;' in forced
+
+
 @pytest.mark.parametrize('timestamp', [True, float('nan'), float('inf'), 10**400])
 def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     ep = Runtime(SimBody(), make_planner('rules')).run('Wave hello.')

@@ -72,6 +72,19 @@ def test_latest_twelve_are_sorted_and_external_links_skipped(tmp_path):
     assert data['skipped'] == 1
 
 
+def test_responses_are_not_embeddable_cross_origin(tmp_path):
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    url = f'http://127.0.0.1:{server.server_port}'
+    try:
+        for path in ('/', '/app.js', '/status'):
+            with urlopen(url+path) as response:
+                assert response.headers['Cross-Origin-Resource-Policy'] == 'same-origin'
+    finally:
+        server.shutdown();server.server_close();worker.join(2)
+
+
 @pytest.mark.parametrize('timestamp', [True, float('nan'), float('inf'), 10**400])
 def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     ep = Runtime(SimBody(), make_planner('rules')).run('Wave hello.')

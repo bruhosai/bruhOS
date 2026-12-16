@@ -62,6 +62,19 @@ def test_stop_preempts_running_skill():
     assert body._halted.is_set()
 
 
+def test_stop_does_not_raise_when_body_halt_fails():
+    class BadHaltBody(SimBody):
+        def halt(self):
+            raise RuntimeError("bridge socket already closed")
+
+    body = BadHaltBody()
+    rt = Runtime(body, FixedPlanner([SkillCall("wave")]))
+    rt.stop()                                   # must not raise out of the stop path
+    ep = rt.run("Wave hello.")
+    assert ep.end_reason == "stopped"
+    assert "wave" not in body.world.events
+
+
 def test_slow_sink_does_not_block_control_loop():
     class SlowSink(Sink):
         name = "slow"

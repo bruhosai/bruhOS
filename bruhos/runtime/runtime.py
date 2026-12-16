@@ -40,7 +40,14 @@ class Runtime:
     def stop(self) -> None:
         """Preempt everything. Local only: never waits on brain, sinks or chain."""
         self._stop.set()
-        self.body.halt()
+        try:
+            self.body.halt()
+        except Exception:
+            # A halt that raises (bridge socket already closed, SDK stop
+            # failed) must not escape the stop path: callers stop the robot
+            # from timers/signal handlers, and _stop is already set, so
+            # skills wind down at their next check either way.
+            log.exception("body halt failed")
 
     def reset_stop(self) -> None:
         self._stop.clear()

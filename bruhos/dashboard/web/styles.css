@@ -609,3 +609,9 @@ footer p {
     scroll-behavior: auto;
   }
 }
+@media print {
+  .section-head,
+  .panel-head {
+    break-after: avoid;
+  }
+}

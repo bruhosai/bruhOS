@@ -83,6 +83,10 @@ class LineDetector:
     threshold: int = 70
     band: float = 0.25
 
+    def __post_init__(self) -> None:
+        if isinstance(self.band, bool) or not isinstance(self.band, (int, float)) or not math.isfinite(self.band) or not 0 < self.band <= 1:
+            raise ValueError(f"line band must be a fraction of the frame height in (0, 1], got {self.band!r}")
+
     def read(self, frame) -> LineReading:
         import cv2
 

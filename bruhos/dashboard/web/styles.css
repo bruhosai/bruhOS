@@ -21,6 +21,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 .sky {
+  pointer-events: none;
   position: fixed;
   inset: 0;
   z-index: -1;
@@ -174,6 +175,7 @@ summary:focus-visible {
   filter: drop-shadow(0 20px 35px #13246e24);
 }
 .halo {
+  pointer-events: none;
   position: absolute;
   inset: 6%;
   border-radius: 50%;
@@ -185,6 +187,7 @@ summary:focus-visible {
   );
 }
 .ghost {
+  pointer-events: none;
   position: absolute;
   top: 28%;
   left: 0;

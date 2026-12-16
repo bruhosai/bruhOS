@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,18 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_verified_progressbar_exposes_value():
+    web = Path(__file__).parent.parent / 'bruhos' / 'dashboard' / 'web'
+    html = (web / 'index.html').read_text()
+    assert 'role="progressbar"' in html
+    assert 'aria-label="Traces verified"' in html
+    assert 'aria-valuemin="0"' in html
+    assert 'aria-valuemax="100"' in html
+    # No aria-valuenow in markup: indeterminate until /status data arrives.
+    assert 'aria-valuenow' not in html
+    app = (web / 'app.js').read_text()
+    assert 'setAttribute("aria-valuenow"' in app
+    assert 'removeAttribute("aria-valuenow")' in app
+    assert '.verified-bar' in (web / 'styles.css').read_text()

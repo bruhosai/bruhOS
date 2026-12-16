@@ -27,6 +27,26 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _shake(s: str) -> bool:
+    """True for a shake instruction no skill can express.
+
+    No whitelist skill shakes a target or the body: wave/walk_toward/grab/
+    kick/follow_line/stand_up take no shake argument, so planning the plain
+    action would report success for a shake that never happened. A negated
+    marker ("do not shake", "without shaking", "never shake") is not it,
+    and a handshake ("shake hands") is left to its own gesture handling.
+    """
+    for m in re.finditer(r"\b(?:shake|shakes|shaking|shook|shaken)\b", s):
+        if re.match(r"\s+(?:hands|(?:my|his|her|their)\s+hand)\b", s[m.end():]):
+            continue
+        before = s[max(0, m.start() - 30):m.start()]
+        if re.search(r"\b(?:not|never|no|without|don t|do not|aren t|isn t|is not|are not)"
+                     r"\s+(?:\w+\s+){0,2}$", before):
+            continue
+        return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +57,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _shake(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

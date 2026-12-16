@@ -32,19 +32,30 @@ class BridgeError(RuntimeError):
     pass
 
 
+def _finite_float(value: Any, field: str) -> float:
+    if isinstance(value, bool):
+        raise ValueError(f"entity {field} must be a finite number, got {value!r}")
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError(f"entity {field} must be a finite number, got {value!r}")
+    return number
+
+
 def to_detection(entity: dict[str, Any]) -> Detection:
     """Bridge perception entity (robot frame: +x forward, +y left) -> bruhOS detection."""
+    if not isinstance(entity, dict):
+        raise ValueError(f"entity must be an object, got {entity!r}")
     words = str(entity.get("label", "object")).lower().split()
     color = words[0] if len(words) > 1 and words[0] in COLORS else None
     label = "_".join(words[1:] if color else words) or "object"
-    x, y = float(entity.get("x", 0.0)), float(entity.get("y", 0.0))
+    x, y = _finite_float(entity.get("x", 0.0), "x"), _finite_float(entity.get("y", 0.0), "y")
     dist = entity.get("distance")
     return Detection(
         label=label,
         color=color,
         bearing_deg=round(math.degrees(math.atan2(y, x)), 1) if (x or y) else 0.0,
-        distance_m=round(float(dist), 3) if dist is not None else round(math.hypot(x, y), 3),
-        confidence=float(entity.get("confidence", 1.0)),
+        distance_m=round(_finite_float(dist, "distance"), 3) if dist is not None else round(math.hypot(x, y), 3),
+        confidence=_finite_float(entity.get("confidence", 1.0), "confidence"),
     )
 
 
@@ -153,8 +164,14 @@ class ElizaBridgeBody(Body):
         fallen = abs(roll) > self.fall_deg or abs(pitch) > self.fall_deg
         imu = Imu(roll_deg=round(roll, 1), pitch_deg=round(pitch, 1), fallen=fallen,
                   fell_forward=(pitch * self.forward_sign > 0) if fallen else None)
+        objects = []
+        for entity in self._entities:
+            try:
+                objects.append(to_detection(entity))
+            except (TypeError, ValueError, OverflowError):
+                continue  # one malformed entity must not blind the whole observation
         return Observation(t=round(time.monotonic(), 3), frame=self.frame,
-                           objects=[to_detection(e) for e in self._entities], imu=imu, holding=self.holding)
+                           objects=objects, imu=imu, holding=self.holding)
 
     def act(self, primitive: str) -> bool:
         if self._halted.is_set() or self._closed.is_set():

@@ -18,6 +18,10 @@ class SpeechConfig:
     allow_non_english: bool = False
 
     def __post_init__(self) -> None:
+        # A locale spelling of English ("EN", "en-US", "en_US") is English, not a non-English
+        # language needing the opt-in; Whisper is handed the primary subtag it expects ("en").
+        if isinstance(self.language, str):
+            self.language = self.language.strip().lower().replace("_", "-").split("-", 1)[0]
         if self.language != "en" and not self.allow_non_english:
             raise ValueError(f"bruhOS is English-first; language={self.language!r} needs allow_non_english=True")
 

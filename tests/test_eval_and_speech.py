@@ -5,6 +5,8 @@ import pytest
 
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.eval import load_prompts, run_eval
+from dataclasses import FrozenInstanceError
+
 from bruhos.speech import SpeechConfig
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,3 +46,10 @@ def test_shipped_configs_are_english(cfg):
         speech = tomllib.load(f)["speech"]
     SpeechConfig(**speech)
     assert speech["language"] == "en"
+
+
+def test_speech_config_cannot_be_mutated_past_english_gate():
+    cfg = SpeechConfig()
+    with pytest.raises(FrozenInstanceError):
+        cfg.language = "zh"
+    assert cfg.language == "en"

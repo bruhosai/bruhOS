@@ -10,7 +10,7 @@ from dataclasses import dataclass
 DEFAULT_LANGUAGE = "en"
 
 
-@dataclass
+@dataclass(frozen=True)
 class SpeechConfig:
     language: str = DEFAULT_LANGUAGE
     asr_model: str = "base.en"          # faster-whisper English-only checkpoint

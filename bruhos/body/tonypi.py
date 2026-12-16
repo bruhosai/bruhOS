@@ -80,8 +80,22 @@ class TonyPiBody(Body):
         return Observation(t=round(time.monotonic(), 3), frame=self.frame, objects=objects,
                            imu=imu, line=line, holding=self.holding)
 
+    def _fallen(self) -> bool:
+        if self.imu is None:
+            return False
+        try:
+            return self.imu.read().fallen
+        except Exception:  # an IMU that cannot be read must not clear motion
+            return True
+
     def act(self, primitive: str) -> bool:
         if self._halted.is_set():
+            return False
+        # Like the sim body, only stand-up primitives may run while fallen:
+        # a walk/grab/kick action group on a robot lying on the floor can
+        # damage it or the object it fell on. Skills check the IMU too, but
+        # the body is the last line of defence for direct primitive calls.
+        if primitive not in {"stand_up_front", "stand_up_back"} and self._fallen():
             return False
         group = self.actions.get(primitive)
         if not group:

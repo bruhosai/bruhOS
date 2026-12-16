@@ -62,3 +62,28 @@ def test_shorthand_rejects_duplicate_arg():
 def test_catalog_hash_stable():
     assert catalog_hash() == catalog_hash()
     assert catalog_hash().startswith("sha256:")
+
+
+def test_release_reports_a_fall_during_release():
+    """grab/kick/wave re-check the IMU after acting; release must too, or a fall
+    during release reads as success and the runtime never recovers."""
+    from bruhos.schemas import Imu, Observation, Status
+    from bruhos.skills import SkillContext, run_skill
+
+    class FallingBody:
+        name = "falling"
+        turn_step_deg = 15.0
+        def __init__(self):
+            self.fallen = False
+        def observe(self):
+            return Observation(t=0.0, frame=0, imu=Imu(fallen=self.fallen, fell_forward=True if self.fallen else None),
+                               holding=None if self.fallen else "red_block")
+        def act(self, primitive):
+            assert primitive == "release"
+            self.fallen = True
+            return True
+        def halt(self):
+            pass
+
+    outcome = run_skill(SkillContext(FallingBody()), SkillCall("release"))
+    assert outcome.status is Status.FALLEN

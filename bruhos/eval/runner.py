@@ -96,6 +96,11 @@ def run_eval(make_brain: Callable[[], Planner], fall_prob: float = 0.0, seed: in
     results = []
     for i, p in enumerate(prompts or load_prompts()):
         overrides = dict(p.get("world", {}))
+        if "events" in overrides:
+            # events is the outcome log check("event:...") reads, not scene
+            # setup: seeding it would pass a prompt the robot never acted on.
+            raise ValueError("world override 'events' is not scene setup; "
+                             "events are recorded outcomes of the run")
         world = World.tabletop(line_m=overrides.pop("line_m", 0.0))
         for k, v in overrides.items():
             setattr(world, k, v)

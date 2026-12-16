@@ -32,6 +32,16 @@ def load_episode(path: str | Path) -> Episode:
             steps.append(Step(index=s["index"], t=s["t"], call=s["call"], outcome=s["outcome"],
                               obs_before=s["obs_before"], obs_after=s["obs_after"],
                               kind=s["kind"], hash=s["hash"]))
+    if h.get("n_steps") != len(steps):
+        raise ValueError(
+            f"episode header n_steps={h.get('n_steps')!r} does not match "
+            f"{len(steps)} loaded steps"
+        )
+    for expected, step in enumerate(steps):
+        if step.index != expected:
+            raise ValueError(
+                f"step index {step.index!r} out of sequence at position {expected}"
+            )
     return Episode(
         episode_id=h["episode_id"], instruction=h["instruction"], brain=h["brain"], body=h["body"],
         started_at=h["started_at"], plan=h["plan"], steps=steps, success=h["success"],

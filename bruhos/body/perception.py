@@ -35,8 +35,14 @@ class CameraModel:
         """+ left / - right, degrees."""
         return -math.degrees(math.atan((cx - self.width / 2) / self.focal_px))
 
-    def distance(self, size_px: float, size_m: float) -> float | None:
-        return round(size_m * self.focal_px / size_px, 3) if size_px > 0 else None
+    def distance(self, size_px: float, size_m: float, bearing_deg: float = 0.0) -> float | None:
+        """Range to the object. Apparent size gives forward depth (Z along the
+        optical axis); off-axis, range is Z / cos(bearing), matching the
+        Euclidean distance_m sim and bridge detections report."""
+        if size_px <= 0:
+            return None
+        depth = size_m * self.focal_px / size_px
+        return round(depth / math.cos(math.radians(bearing_deg)), 3)
 
 
 class Detector(Protocol):
@@ -70,8 +76,9 @@ class ColorBlobDetector:
             if area < self.min_area_px:
                 continue
             x, y, w, h = cv2.boundingRect(c)
-            out.append(Detection(self.label, color, round(self.camera.bearing(x + w / 2), 2),
-                                 self.camera.distance(max(w, h), self.size_m),
+            bearing = self.camera.bearing(x + w / 2)
+            out.append(Detection(self.label, color, round(bearing, 2),
+                                 self.camera.distance(max(w, h), self.size_m, bearing),
                                  round(min(1.0, area / (w * h)), 3)))
         return out
 

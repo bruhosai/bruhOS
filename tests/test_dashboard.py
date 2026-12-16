@@ -1,6 +1,8 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
+import re
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +83,16 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_images_never_exceed_their_container():
+    css = (Path(__file__).resolve().parents[1]
+           / 'bruhos/dashboard/web/styles.css').read_text()
+    block = re.search(r'(?m)^img \{([^}]*)\}', css).group(1)
+    assert 'max-width: 100%;' in block
+    # height:auto keeps the aspect ratio when max-width clamps the
+    # brand logo; .portrait img still wins on specificity for its
+    # fixed hero height.
+    assert 'height: auto;' in block
+    portrait = re.search(r'(?m)^\.portrait img \{([^}]*)\}', css).group(1)
+    assert 'width: 100%;' in portrait

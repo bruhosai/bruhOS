@@ -214,6 +214,7 @@ summary:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 7px;
+  min-width: 0;
 }
 .label {
   font-size: 9px;
@@ -223,6 +224,7 @@ summary:focus-visible {
 .runtime-strip strong {
   font-size: 15px;
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 .activity {
   padding: 52px 0 24px;

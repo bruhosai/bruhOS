@@ -116,3 +116,28 @@ def test_dashboard_refuses_foreign_host_headers(dashboard, host):
 @pytest.mark.parametrize("host", ["127.0.0.1:{port}", "localhost:{port}", "127.0.0.1:8876", "[::1]:{port}"])
 def test_dashboard_answers_loopback_and_ssh_tunnel(dashboard, host):
     assert _status(dashboard, host.format(port=dashboard)) == 200
+
+
+def test_tonypi_sdk_without_run_action_group_is_skipped(monkeypatch):
+    from types import SimpleNamespace
+
+    import bruhos.body.tonypi as tonypi
+
+    usable = SimpleNamespace(runActionGroup=lambda group: None)
+    modules = {
+        "hiwonder.ActionGroupControl": SimpleNamespace(),  # imports, but cannot move the robot
+        "HiwonderSDK.ActionGroupControl": usable,
+    }
+    monkeypatch.setattr(tonypi.importlib, "import_module", lambda name: modules[name])
+    assert tonypi._load_agc(None) is usable
+
+
+def test_tonypi_sdk_with_no_usable_module_fails_at_load(monkeypatch):
+    from types import SimpleNamespace
+
+    import bruhos.body.tonypi as tonypi
+
+    monkeypatch.setattr(tonypi.importlib, "import_module",
+                        lambda name: SimpleNamespace(runActionGroup=42))
+    with pytest.raises(ImportError, match="no callable runActionGroup"):
+        tonypi._load_agc(None)

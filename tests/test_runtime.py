@@ -3,7 +3,7 @@ import time
 
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.brain.base import Planner
-from bruhos.runtime import Runtime
+from bruhos.runtime import Runtime, RuntimeConfig
 from bruhos.schemas import SkillCall
 from bruhos.sim.kinematic import SimBody, World
 from bruhos.trace import Sink, SinkDispatcher
@@ -93,3 +93,37 @@ def test_failed_sink_does_not_crash():
 def test_out_of_scope_instruction_has_no_plan():
     ep = Runtime(SimBody(), RulesPlanner()).run("Do a backflip.")
     assert not ep.success and ep.end_reason == "no plan for instruction"
+
+
+def test_failed_stand_up_attempts_are_not_counted_as_recoveries():
+    class NeverStands(SimBody):
+        def act(self, primitive):
+            return False if primitive.startswith("stand_up") else super().act(primitive)
+
+    body = NeverStands(World(objects=[], fallen=True, fell_forward=True))
+    ep = Runtime(body, FixedPlanner([SkillCall("wave")]),
+                 config=RuntimeConfig(max_recoveries=2)).run("Wave hello.")
+    assert not ep.success and ep.end_reason == "fallen, recovery budget exhausted"
+    assert [s.kind for s in ep.steps] == ["recovery", "recovery"]
+    assert ep.recoveries == 0
+
+
+def test_recovery_counts_once_when_stand_up_eventually_succeeds():
+    class StandsOnSecondTry(SimBody):
+        def __init__(self, world):
+            super().__init__(world)
+            self.stand_up_calls = 0
+
+        def act(self, primitive):
+            if primitive.startswith("stand_up"):
+                self.stand_up_calls += 1
+                if self.stand_up_calls == 1:
+                    return False
+            return super().act(primitive)
+
+    body = StandsOnSecondTry(World(objects=[], fallen=True, fell_forward=True))
+    ep = Runtime(body, FixedPlanner([SkillCall("wave")]),
+                 config=RuntimeConfig(max_recoveries=3)).run("Wave hello.")
+    assert ep.success, ep.end_reason
+    assert [s.kind for s in ep.steps].count("recovery") == 2
+    assert ep.recoveries == 1

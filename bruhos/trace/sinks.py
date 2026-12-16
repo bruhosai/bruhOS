@@ -96,10 +96,14 @@ class SinkDispatcher:
         self.sinks = sinks
         self.receipts: list[tuple[str, str, dict[str, Any] | str]] = []
         self._q: queue.Queue[Episode | None] = queue.Queue()
+        self._pending = 0
+        self._drained = threading.Condition()
         self._t = threading.Thread(target=self._run, name="bruhos-sinks", daemon=True)
         self._t.start()
 
     def submit(self, ep: Episode) -> None:
+        with self._drained:
+            self._pending += 1
         self._q.put(ep)
 
     def _run(self) -> None:
@@ -110,12 +114,17 @@ class SinkDispatcher:
                 except Exception as e:  # a failing sink must never take down the runtime
                     log.warning("sink %s failed for %s: %s", s.name, ep.episode_id, e)
                     self.receipts.append((ep.episode_id, s.name, f"error: {e}"))
+            with self._drained:
+                self._pending -= 1
+                self._drained.notify_all()
             self._q.task_done()
 
     def flush(self, timeout: float | None = None) -> bool:
-        done = threading.Event()
-        threading.Thread(target=lambda: (self._q.join(), done.set()), daemon=True).start()
-        return done.wait(timeout)
+        # Wait on the pending count directly: spawning a helper thread per call
+        # leaked one thread blocked in queue.join() for every timed-out poll
+        # while a sink was hung.
+        with self._drained:
+            return self._drained.wait_for(lambda: self._pending == 0, timeout)
 
     def close(self) -> None:
         self._q.put(None)

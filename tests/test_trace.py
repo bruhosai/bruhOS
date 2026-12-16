@@ -1,8 +1,10 @@
+import pytest
+
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.runtime import Runtime
 from bruhos.sim.kinematic import SimBody
-from bruhos.trace import (ChainSink, LEROBOT_FEATURES, LocalSink, load_episode, merkle_root,
-                          to_lerobot_frames, verify_episode)
+from bruhos.trace import (ChainSink, LEROBOT_FEATURES, LocalSink, TraceWriter, load_episode,
+                          merkle_root, to_lerobot_frames, verify_episode)
 
 
 def _episode():
@@ -77,3 +79,37 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+@pytest.mark.parametrize("episode_id", ["../escape", "..", ".", "", "/tmp/escape", "a/b", "a\\b"])
+def test_writer_refuses_an_episode_id_that_escapes_the_root(tmp_path, episode_id):
+    ep = _episode()
+    ep.episode_id = episode_id
+    with pytest.raises(ValueError, match="episode_id"):
+        TraceWriter(tmp_path / "traces").write(ep)
+    assert not (tmp_path / "escape").exists()
+
+
+def test_writer_refuses_a_symlinked_episode_directory(tmp_path):
+    ep = _episode()
+    root = tmp_path / "traces"
+    root.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (root / ep.episode_id).symlink_to(outside, target_is_directory=True)
+    with pytest.raises(ValueError, match="symlink"):
+        TraceWriter(root).write(ep)
+    assert list(outside.iterdir()) == []
+
+
+def test_writer_refuses_a_symlinked_trace_file(tmp_path):
+    ep = _episode()
+    root = tmp_path / "traces"
+    d = root / ep.episode_id
+    d.mkdir(parents=True)
+    target = tmp_path / "victim.txt"
+    target.write_text("keep me")
+    (d / "steps.jsonl").symlink_to(target)
+    with pytest.raises(ValueError, match="symlink"):
+        TraceWriter(root).write(ep)
+    assert target.read_text() == "keep me"

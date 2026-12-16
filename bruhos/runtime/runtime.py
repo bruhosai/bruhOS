@@ -88,16 +88,20 @@ class Runtime:
 
     def _run(self, ep: Episode) -> None:
         obs = self.body.observe()
-        if obs.imu.fallen:
-            obs = self._recover(ep, obs)
-            if obs is None:
-                return
         plan = self._plan(ep, obs, None)
         if plan is None:
             return
         if not plan:
             ep.end_reason = "no plan for instruction"
             return
+        # Recovery moves the robot, so it must not run for an instruction
+        # that produced no plan (handled above) or a bare stop: standing a
+        # fallen robot up is the opposite of what "stop" asked for. Re-observe
+        # first, since the fall may have happened while the brain planned.
+        if not (len(plan) == 1 and plan[0].skill == "stop"):
+            obs = self.body.observe()
+            if obs.imu.fallen and self._recover(ep, obs) is None:
+                return
 
         replans, i = 0, 0
         while i < len(plan):

@@ -83,6 +83,16 @@ class LineDetector:
     threshold: int = 70
     band: float = 0.25
 
+    def __post_init__(self) -> None:
+        # Grayscale pixels are 0..255, so a threshold outside that range can never
+        # separate tape from floor: >255 marks every pixel dark (a phantom centred
+        # line on a blank floor) and <0 marks none. Reject it instead of silently
+        # saturating, e.g. a mistyped 700 for 70.
+        if isinstance(self.threshold, bool) or not isinstance(self.threshold, (int, float)) \
+                or not 0 <= self.threshold <= 255 or int(self.threshold) != self.threshold:
+            raise ValueError(f"line threshold must be an integer in 0..255, got {self.threshold!r}")
+        self.threshold = int(self.threshold)
+
     def read(self, frame) -> LineReading:
         import cv2
 

@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from bruhos._net import require_secure
 from bruhos.brain.base import Planner, parse_plan
 from bruhos.schemas import Observation, SkillCall
 
@@ -21,6 +22,7 @@ class LeRobotPolicyPlanner(Planner):
 
     def __init__(self, url: str = "http://127.0.0.1:8100/plan", timeout: float = 10.0,
                  transport: Transport | None = None):
+        require_secure(url, "the policy-server credential", has_credential=False)
         self.url = url
         self.timeout = timeout
         self.transport = transport or http_post

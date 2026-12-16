@@ -94,6 +94,39 @@ def test_eliza_token_never_sent_over_plain_ws(monkeypatch):
         ElizaBridgeBody({"body": {"url": "ws://203.0.113.9:9100"}})
 
 
+@pytest.mark.parametrize("url", ["http://user:pass@203.0.113.9/v1", "http://user@192.168.1.50:8000/v1"])
+def test_url_embedded_credential_is_never_sent_over_plain_http(url):
+    # A placeholder API key must not let a credential embedded in base_url slip
+    # past: urllib turns the userinfo into a Basic Authorization header.
+    with pytest.raises(ValueError, match="cleartext"):
+        OpenAICompatPlanner(base_url=url, api_key="EMPTY")
+    with pytest.raises(ValueError, match="cleartext"):
+        QwenVLPlanner(base_url=url)
+
+
+def test_url_embedded_credential_allowed_over_tls_loopback_or_opt_in():
+    OpenAICompatPlanner(base_url="https://user:pass@example.com/v1", api_key="EMPTY")
+    OpenAICompatPlanner(base_url="http://user:pass@127.0.0.1:8000/v1", api_key="EMPTY")
+    OpenAICompatPlanner(base_url="http://user:pass@192.168.1.50:8000/v1", api_key="EMPTY",
+                        allow_insecure=True)
+
+
+def test_eliza_url_embedded_credential_never_sent_over_plain_ws(monkeypatch):
+    from bruhos.body.eliza_bridge import TOKEN_ENV, ElizaBridgeBody
+
+    monkeypatch.delenv(TOKEN_ENV, raising=False)
+    with pytest.raises(ValueError, match="cleartext"):
+        ElizaBridgeBody({"body": {"url": "ws://user:pass@203.0.113.9:9100"}})
+
+
+def test_lerobot_url_embedded_credential_never_sent_over_plain_http():
+    from bruhos.brain.adapters.lerobot_policy import LeRobotPolicyPlanner
+
+    with pytest.raises(ValueError, match="cleartext"):
+        LeRobotPolicyPlanner(url="http://user:pass@203.0.113.9:8100/plan")
+    LeRobotPolicyPlanner(url="http://192.168.1.50:8100/plan")  # no credential: LAN server still works
+
+
 @pytest.fixture
 def dashboard(tmp_path):
     srv = ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, root=tmp_path))

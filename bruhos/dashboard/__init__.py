@@ -29,8 +29,13 @@ def status_data(root):
     # Sort small headers first; read/hash step histories only for the visible page.
     for path in Path(root).glob('*/episode.json'):
         try:
-            if path.parent.is_symlink() or path.is_symlink() or (path.parent / 'steps.jsonl').is_symlink():
+            steps = path.parent / 'steps.jsonl'
+            if path.parent.is_symlink() or path.is_symlink() or steps.is_symlink():
                 raise ValueError('Linked trace')
+            if not path.is_file() or not steps.is_file():
+                # Opening a FIFO (or other non-regular file) would block the
+                # status poll forever instead of skipping that one episode.
+                raise ValueError('Non-regular trace file')
             header = json.loads(path.read_text())
             started = header['started_at']
             if type(started) not in (int, float) or not math.isfinite(started):

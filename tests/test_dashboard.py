@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+import os
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,20 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+@pytest.mark.skipif(not hasattr(os, 'mkfifo'), reason='needs mkfifo')
+def test_non_regular_trace_files_are_skipped_not_blocking(tmp_path):
+    ep = Runtime(SimBody(), make_planner('rules')).run('Wave hello.')
+    TraceWriter(tmp_path).write(ep)
+    fifo_header = tmp_path/'fifo-header'
+    fifo_header.mkdir()
+    os.mkfifo(fifo_header/'episode.json')
+    fifo_steps = tmp_path/'fifo-steps'
+    fifo_steps.mkdir()
+    (fifo_steps/'episode.json').write_text(
+        (tmp_path/ep.episode_id/'episode.json').read_text())
+    os.mkfifo(fifo_steps/'steps.jsonl')
+    data = status_data(tmp_path)
+    assert [e['episode_id'] for e in data['episodes']] == [ep.episode_id]
+    assert data['skipped'] == 2

@@ -92,6 +92,14 @@ class OpenAICompatPlanner(Planner):
             headers["Authorization"] = f"Bearer {self.api_key}"
         raw = self.transport(f"{self.base_url}/chat/completions", headers, json.dumps(payload).encode(), self.timeout)
         content = json.loads(raw)["choices"][0]["message"]["content"]
+        if isinstance(content, list):
+            # Some OpenAI-compatible servers return content as an array of
+            # parts ({"type": "text", "text": ...}) instead of a string.
+            content = "".join(part.get("text", "") for part in content
+                              if isinstance(part, dict) and part.get("type") == "text"
+                              and isinstance(part.get("text"), str))
+            if not content:
+                raise ValueError("brain response content parts contain no text")
         return parse_plan(content)
 
     def plan(self, instruction: str, obs: Observation, catalog: list[dict[str, Any]]) -> list[SkillCall]:

@@ -56,7 +56,17 @@ class ElizaBridgeBody(Body):
         self.name = body.get("name", "eliza_bridge")
         self.url = body.get("url", "ws://127.0.0.1:9100")
         self.turn_step_deg = float(body.get("turn_step_deg", 15.0))
-        self.timeout = float(body.get("timeout_s", 5.0))
+        raw_timeout = body.get("timeout_s", 5.0)
+        try:
+            self.timeout = float(raw_timeout)
+        except (TypeError, ValueError, OverflowError) as e:
+            raise ValueError(f"[body] timeout_s must be a finite positive number, got {raw_timeout!r}") from e
+        if isinstance(raw_timeout, bool) or not math.isfinite(self.timeout) or self.timeout <= 0:
+            # _send waits on this after the command is already on the wire:
+            # 0/negative/NaN reports "no response" for a command the robot
+            # may be executing, and inf raises OverflowError out of
+            # Event.wait, escaping act()/halt() (which catch BridgeError).
+            raise ValueError(f"[body] timeout_s must be a finite positive number, got {raw_timeout!r}")
         self.fall_deg = float(body.get("fall_deg", 55.0))
         self.forward_sign = int(body.get("forward_sign", 1))
         self.allow_insecure = bool(body.get("allow_insecure", False))

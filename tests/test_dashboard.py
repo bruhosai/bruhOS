@@ -1,6 +1,8 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
+import re
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +83,14 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_print_avoids_widows_and_orphans():
+    css = (Path(__file__).resolve().parents[1]
+           / 'bruhos/dashboard/web/styles.css').read_text()
+    print_css = css.split('@media print {', 1)[1]
+    for selector in ('.intro', '.episode-title', '.episode-meta',
+                     '.detail dd', '.empty', '.trace-note', 'footer p'):
+        assert selector in print_css
+    assert 'widows: 3;' in print_css
+    assert 'orphans: 3;' in print_css

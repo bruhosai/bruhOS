@@ -609,3 +609,15 @@ footer p {
     scroll-behavior: auto;
   }
 }
+@media print {
+  .intro,
+  .episode-title,
+  .episode-meta,
+  .detail dd,
+  .empty,
+  .trace-note,
+  footer p {
+    widows: 3;
+    orphans: 3;
+  }
+}

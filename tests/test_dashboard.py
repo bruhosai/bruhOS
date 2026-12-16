@@ -42,7 +42,7 @@ def test_empty_root_and_http_asset_boundary(tmp_path):
     worker.start()
     url = f'http://127.0.0.1:{server.server_port}'
     try:
-        for path in ('/', '/app.js', '/styles.css', '/assets/favicon.png'):
+        for path in ('/', '/app.js', '/styles.css', '/assets/favicon.png', '/favicon.ico'):
             with urlopen(url+path) as response:
                 assert response.status == 200
                 assert response.headers['X-Content-Type-Options'] == 'nosniff'

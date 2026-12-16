@@ -1,3 +1,5 @@
+import io
+import sys
 import tomllib
 from pathlib import Path
 
@@ -5,7 +7,7 @@ import pytest
 
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.eval import load_prompts, run_eval
-from bruhos.speech import SpeechConfig
+from bruhos.speech import PrintTTS, SpeechConfig
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -44,3 +46,18 @@ def test_shipped_configs_are_english(cfg):
         speech = tomllib.load(f)["speech"]
     SpeechConfig(**speech)
     assert speech["language"] == "en"
+
+
+def test_print_tts_flushes_so_piped_output_is_not_buffered(monkeypatch):
+    class RecordingStream(io.StringIO):
+        flushed = False
+
+        def flush(self):
+            self.flushed = True
+            super().flush()
+
+    stream = RecordingStream()
+    monkeypatch.setattr(sys, "stdout", stream)
+    PrintTTS().say("hello now")
+    assert stream.getvalue() == "[bruh] hello now\n"
+    assert stream.flushed

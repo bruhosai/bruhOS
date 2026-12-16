@@ -78,6 +78,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Type', kind)
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
+        # The page links out (bruhos.ai, github.com); don't let the browser
+        # speculatively resolve those hosts just for opening this local console.
+        self.send_header('X-DNS-Prefetch-Control', 'off')
         self.send_header('Content-Security-Policy', "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
         self.send_header('Content-Length', str(len(data)))
         self.end_headers()

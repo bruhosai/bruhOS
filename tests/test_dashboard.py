@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import Handler, WEB, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_disclosure_glyph_is_decorative():
+    # The +/- glyph only mirrors the native details expanded state, so it
+    # must carry empty alternative text instead of joining the summary's
+    # accessible name. The plain declaration stays as a fallback for
+    # browsers without generated-content alternative text support.
+    css = (WEB / 'styles.css').read_text()
+    assert 'content: "+";\n  content: "+" / "";' in css
+    assert 'content: "−";\n  content: "−" / "";' in css

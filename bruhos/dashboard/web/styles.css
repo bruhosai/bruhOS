@@ -268,6 +268,10 @@ summary:focus-visible {
   display: flex;
   gap: 24px;
   font-size: 13px;
+  min-width: 0;
+}
+.summary > span {
+  min-width: 0;
 }
 .summary b {
   font-weight: 600;
@@ -276,6 +280,8 @@ summary:focus-visible {
 }
 .filters {
   display: flex;
+  min-width: 0;
+  max-width: 100%;
   gap: 3px;
   padding: 4px;
   background: #2443d80a;
@@ -290,6 +296,9 @@ summary:focus-visible {
   border-radius: 999px;
   padding: 7px 12px;
   white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .filters button[aria-pressed="true"] {
   background: #fff;

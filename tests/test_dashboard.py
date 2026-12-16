@@ -81,3 +81,15 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_filter_buttons_can_shrink_and_truncate():
+    from pathlib import Path
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    # Flex items default to min-width:auto, so nowrap filter labels could
+    # not shrink below their content and overflowed narrow panels.
+    assert '.filters {\n  display: flex;\n  min-width: 0;' in css
+    button = css.split('.filters button {', 1)[1].split('}', 1)[0]
+    assert 'min-width: 0;' in button
+    assert 'overflow: hidden;' in button
+    assert 'text-overflow: ellipsis;' in button

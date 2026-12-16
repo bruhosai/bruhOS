@@ -81,3 +81,9 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_images_decode_asynchronously():
+    from bruhos.dashboard import WEB
+    html = (WEB / 'index.html').read_text()
+    assert html.count('<img') == html.count('decoding="async"') > 0

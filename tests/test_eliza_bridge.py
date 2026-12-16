@@ -126,6 +126,22 @@ def test_halt_stops_walking_and_blocks_motion(bridge):
     body.close()
 
 
+def test_halt_during_heartbeat_sleep_sends_no_further_walk_set(bridge):
+    body = _body(bridge, forward_s=2.0, heartbeat_s=0.3)
+    walker = threading.Thread(target=body.act, args=("forward",))
+    walker.start()
+    time.sleep(0.1)  # walker is inside the heartbeat sleep
+    body.halt()
+    halt_stop = len(bridge.commands) - 1
+    assert bridge.commands[halt_stop] == ("walk.command", {"action": "stop"})
+    walker.join(timeout=3)
+    assert not walker.is_alive()
+    # Only the walk loop's final stop may follow halt's stop; a heartbeat
+    # walk.set here would re-energize motion after halt() already returned.
+    assert "walk.set" not in [c for c, _ in bridge.commands[halt_stop + 1:]]
+    body.close()
+
+
 def test_fall_detected_from_bridge_imu():
     bridge = FakeBridge(imu_pitch=0.9)
     body = _body(bridge)

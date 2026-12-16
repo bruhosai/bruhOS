@@ -27,6 +27,27 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _hide(s: str) -> bool:
+    """True for a hide instruction no skill can express.
+
+    No whitelist skill can hide: wave/walk_toward/grab/kick/follow_line/
+    stand_up/release take no hide argument, and none of them alone
+    does it, so planning the plain action would report success for
+    hiding that never happened. A marker negated directly before it
+    ("do not hide", "without hiding", "never hide", allowing only
+    "ever"/"please"/an -ly adverb between) is not it; a negator from an
+    earlier clause does not negate it. A noun/adjective use (see the
+    controls in tests/test_rules_hide.py) is not an instruction either.
+    """
+    for m in re.finditer(r"\b(?:hide|hides|hiding|hid|hidden)\b", s):
+        if re.search(r"\b(?:not|never|no|without|don t|do not|cannot|can t|won t|shouldn t|mustn t|doesn t|isn t|aren t|wasn t|weren t|hasn t|haven t|hadn t)"
+                     r"\s+(?:(?:ever|please|\w+ly)\s+)*$", s[:m.start()]):
+            continue
+        if (re.search(r"\b(?:(?:a|an|the|my|your|his|her|their|our|its|this|that|these|those)(?:\s+\w+)?)\s+$", s[:m.start()]) or re.match(r"\s+(?:place|spot|places|spots)\b", s[m.end():]) or (m.group() == 'hid' and re.search(r"\b(?:i|you|he|she|we|they)\s+$", s[:m.start()]))):
+            continue  # noun/adjective/compound use, not a hide instruction
+        return True
+    return False
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +58,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _hide(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

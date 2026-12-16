@@ -93,3 +93,30 @@ def test_failed_sink_does_not_crash():
 def test_out_of_scope_instruction_has_no_plan():
     ep = Runtime(SimBody(), RulesPlanner()).run("Do a backflip.")
     assert not ep.success and ep.end_reason == "no plan for instruction"
+
+
+def test_planned_stop_halts_even_if_observation_then_fails():
+    class FlakyBody(SimBody):
+        def __init__(self):
+            super().__init__()
+            self.observes = 0
+
+        def observe(self):
+            self.observes += 1
+            if self.observes >= 2:      # planning read works, later reads glitch
+                raise RuntimeError("imu i2c glitch")
+            return super().observe()
+
+    body = FlakyBody()
+    ep = Runtime(body, FixedPlanner([SkillCall("stop")])).run("Stop.")
+    assert body._halted.is_set()
+    assert ep.success and ep.end_reason == "stopped"
+    assert ep.steps[-1].kind == "stop" and ep.steps[-1].obs_after is None
+
+
+def test_planned_stop_still_records_after_observation():
+    body = SimBody()
+    ep = Runtime(body, FixedPlanner([SkillCall("stop")])).run("Stop.")
+    assert body._halted.is_set()
+    assert ep.success and ep.end_reason == "stopped"
+    assert ep.steps[-1].kind == "stop" and ep.steps[-1].obs_after is not None

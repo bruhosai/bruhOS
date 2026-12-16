@@ -1,3 +1,4 @@
+import argparse
 import tomllib
 from pathlib import Path
 
@@ -44,3 +45,16 @@ def test_shipped_configs_are_english(cfg):
         speech = tomllib.load(f)["speech"]
     SpeechConfig(**speech)
     assert speech["language"] == "en"
+
+
+def test_eval_cli_exit_code_reflects_failures(capsys):
+    from bruhos.cli import cmd_eval
+
+    def args(fall_prob):
+        return argparse.Namespace(config=None, brain="rules", fall_prob=fall_prob, seed=3)
+
+    assert cmd_eval(args(0.0)) == 0
+    capsys.readouterr()
+    # 13 of 20 prompts fail at this fall rate/seed; the CLI must not report success.
+    assert cmd_eval(args(0.9)) == 1
+    assert "FAIL" in capsys.readouterr().out

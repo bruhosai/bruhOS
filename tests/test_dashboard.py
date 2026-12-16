@@ -81,3 +81,11 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_buttons_reset_native_appearance():
+    css = (Path(__file__).resolve().parents[1]
+           / 'bruhos/dashboard/web/styles.css').read_text()
+    block = re.search(r'(?m)^button \{([^}]*)\}', css).group(1)
+    assert '-webkit-appearance: none;' in block
+    assert 'appearance: none;' in block

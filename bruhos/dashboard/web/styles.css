@@ -36,6 +36,14 @@ button {
   font: inherit;
   cursor: pointer;
 }
+a,
+button,
+summary {
+  /* Filter buttons and episode summaries are tapped repeatedly; opt out
+     of double-tap zoom so taps are not delayed or turned into a zoom.
+     manipulation keeps panning and pinch zoom available. */
+  touch-action: manipulation;
+}
 a:focus-visible,
 button:focus-visible,
 summary:focus-visible {

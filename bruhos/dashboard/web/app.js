@@ -34,27 +34,36 @@ function renderEpisodes() {
     const summary = node("summary", "");
     const icon = node("span", ep.success ? "✳" : "↻", "episode-icon");
     icon.setAttribute("aria-hidden", "true");
-    const title = node("div", "");
+    // <summary> only allows phrasing/heading content, so its children
+    // must be spans, not divs; CSS keeps the same block layout.
+    const title = node("span", "");
     title.append(
-      node("div", ep.instruction, "episode-title"),
+      node("span", ep.instruction, "episode-title"),
       node(
-        "div",
+        "span",
         `${ep.body} · ${ep.n_steps} skill ${ep.n_steps === 1 ? "step" : "steps"}`,
         "episode-meta mono",
       ),
     );
-    const result = node("div", "", "result");
+    const result = node("span", "", "result");
+    const verified = node(
+      "span",
+      "",
+      ep.verified ? "verified mono" : "unverified mono",
+    );
+    if (ep.verified) {
+      const check = node("span", "✓ ");
+      check.setAttribute("aria-hidden", "true");
+      verified.append(check);
+    }
+    verified.append(ep.verified ? "Trace verified" : "Trace unverified");
     result.append(
       node(
         "span",
         ep.success ? "Completed" : "Stopped / failed",
         "result-status",
       ),
-      node(
-        "span",
-        ep.verified ? "✓ Trace verified" : "Trace unverified",
-        ep.verified ? "verified mono" : "unverified mono",
-      ),
+      verified,
     );
     summary.append(icon, title, result);
     const body = node("div", "", "detail");

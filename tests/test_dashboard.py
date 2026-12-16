@@ -81,3 +81,23 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_summary_uses_phrasing_content_and_hides_checkmark():
+    # <summary> allows phrasing/heading content only, so the episode
+    # title/meta/result built inside it must be spans, not divs, and the
+    # decorative verified checkmark must not reach the accessible name.
+    from pathlib import Path
+    web = Path(__file__).parents[1] / 'bruhos' / 'dashboard' / 'web'
+    js = (web / 'app.js').read_text()
+    css = (web / 'styles.css').read_text()
+    assert 'const title = node("span", "");' in js
+    assert 'node("span", ep.instruction, "episode-title")' in js
+    assert 'const result = node("span", "", "result");' in js
+    assert 'node("div", ep.instruction' not in js
+    assert 'const title = node("div"' not in js
+    assert 'const result = node("div"' not in js
+    assert 'check.setAttribute("aria-hidden", "true")' in js
+    assert '"✓ Trace verified"' not in js
+    assert '.episode-title {\n  display: block;' in css
+    assert '.episode-meta {\n  display: block;' in css

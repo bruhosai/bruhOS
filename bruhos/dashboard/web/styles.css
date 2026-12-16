@@ -12,6 +12,10 @@
 }
 html {
   scroll-behavior: smooth;
+  /* Reserve the scrollbar gutter so filtering/expanding episodes (which
+     changes page height) does not shift the centered layout sideways when
+     the viewport scrollbar appears or disappears. */
+  scrollbar-gutter: stable;
 }
 body {
   margin: 0;

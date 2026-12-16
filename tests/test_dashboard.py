@@ -81,3 +81,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_respects_safe_area_insets():
+    from bruhos.dashboard import WEB
+    html = (WEB / 'index.html').read_text()
+    css = (WEB / 'styles.css').read_text()
+    # env(safe-area-inset-*) stays 0 unless the viewport opts into cover.
+    assert 'viewport-fit=cover' in html
+    for inset in ('top', 'right', 'bottom', 'left'):
+        assert f'env(safe-area-inset-{inset}' in css

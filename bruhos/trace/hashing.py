@@ -4,13 +4,63 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from typing import Any
 
 from bruhos.schemas import Episode, Step
 
+_NUMBER = re.compile(r"-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?")
+
+
+def _js_spelling(token: str) -> str:
+    """Respell a small-magnitude float the way JSON.stringify does.
+
+    Python's json emits 1e-05 / 1e-07 where JS emits 0.00001 / 1e-7, so a
+    verifier canonicalizing the parsed trace in JS recomputes a different
+    step hash and a sealed trace reads as tampered. Only 0 < |x| < 1e-4
+    differs; every other token is already JS-stable and passes through.
+    """
+    if "e" not in token:
+        return token
+    mantissa, _, exponent = token.partition("e")
+    exp = int(exponent)
+    if not 0 < abs(float(token)) < 1e-4:
+        return token
+    if exp < -6:
+        return f"{mantissa}e{exp}"
+    sign = "-" if mantissa.startswith("-") else ""
+    digits = mantissa.lstrip("-").replace(".", "")
+    return f"{sign}0.{'0' * (-exp - 1)}{digits}"
+
 
 def canonical(obj: Any) -> bytes:
-    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    text = json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    out: list[str] = []
+    i, in_string, escaped = 0, False, False
+    while i < len(text):
+        ch = text[i]
+        if in_string:
+            out.append(ch)
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+            i += 1
+        elif ch == '"':
+            in_string = True
+            out.append(ch)
+            i += 1
+        elif ch == "-" or ch.isdigit():
+            match = _NUMBER.match(text, i)
+            assert match is not None
+            out.append(_js_spelling(match.group()))
+            i = match.end()
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out).encode()
 
 
 def sha256_hex(b: bytes) -> str:

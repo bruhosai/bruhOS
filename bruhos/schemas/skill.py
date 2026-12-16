@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import re
 from dataclasses import asdict, dataclass, field
 from enum import Enum
@@ -31,7 +32,9 @@ class SkillCall:
         args = d.get("args") or {}
         if not isinstance(args, dict):
             raise ValueError(f"args must be an object: {d!r}")
-        return cls(skill=d["skill"], args=args)
+        # Copy at the wire boundary: later mutation of the call (or of the
+        # source payload) must not rewrite the other side, nested values too.
+        return cls(skill=d["skill"], args=copy.deepcopy(args))
 
     def __str__(self) -> str:
         inner = ", ".join(f"{k}={v}" for k, v in self.args.items())
@@ -49,7 +52,11 @@ class Outcome:
         return self.status is Status.OK
 
     def to_dict(self) -> dict[str, Any]:
-        return {"status": self.status.value, "detail": self.detail, "data": self.data}
+        return {
+            "status": self.status.value,
+            "detail": self.detail,
+            "data": copy.deepcopy(self.data),
+        }
 
 
 _CALL = re.compile(r"^\s*([a-z_][a-z0-9_]*)\s*(?:\((.*)\))?\s*$")

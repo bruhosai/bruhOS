@@ -1,6 +1,7 @@
 import pytest
 
 from bruhos.schemas import SkillCall, parse_call
+from bruhos.schemas.skill import Outcome, Status
 from bruhos.skills import SKILLS, SkillError, catalog_hash, validate
 from bruhos.skills.registry import positional_args
 
@@ -62,3 +63,18 @@ def test_shorthand_rejects_duplicate_arg():
 def test_catalog_hash_stable():
     assert catalog_hash() == catalog_hash()
     assert catalog_hash().startswith("sha256:")
+
+
+def test_skill_call_from_dict_copies_args() -> None:
+    payload = {"skill": "grab", "args": {"target": "box", "meta": {"tags": ["red"]}}}
+    call = SkillCall.from_dict(payload)
+    call.args["target"] = "ball"
+    call.args["meta"]["tags"].append("blue")
+    assert payload["args"] == {"target": "box", "meta": {"tags": ["red"]}}
+
+
+def test_outcome_to_dict_copies_data() -> None:
+    outcome = Outcome(Status.OK, data={"seen": ["box"]})
+    rendered = outcome.to_dict()
+    rendered["data"]["seen"].append("ball")
+    assert outcome.data == {"seen": ["box"]}

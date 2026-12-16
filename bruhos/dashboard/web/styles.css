@@ -1,4 +1,5 @@
 :root {
+  interpolate-size: allow-keywords;
   --sky-l: #cfeaff;
   --ice: #f4faff;
   --cobalt: #2443d8;
@@ -326,6 +327,18 @@ summary:focus-visible {
 .episode[open] summary:after {
   content: "−";
 }
+@supports (interpolate-size: allow-keywords) {
+  .episode::details-content {
+    height: 0;
+    overflow: hidden;
+    transition:
+      height 240ms ease,
+      content-visibility 240ms allow-discrete;
+  }
+  .episode[open]::details-content {
+    height: auto;
+  }
+}
 .episode-icon {
   width: 36px;
   height: 36px;
@@ -607,5 +620,8 @@ footer p {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .episode::details-content {
+    transition: none;
   }
 }

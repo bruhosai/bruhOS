@@ -45,7 +45,10 @@ def status_data(root):
             header = episode.header()
             json.dumps(header, allow_nan=False)
             summary = {key: header[key] for key in SUMMARY_FIELDS}
-            episodes.append(dict(summary, verified=verify_episode(episode)))
+            outcome = ('completed' if header['success'] is True
+                       else 'no_plan' if header['end_reason'] == 'no plan for instruction'
+                       else 'stopped' if header['end_reason'] == 'stopped' else 'failed')
+            episodes.append(dict(summary, verified=verify_episode(episode), outcome=outcome))
         except TRACE_ERRORS:
             # Concurrent/incomplete records do not hide other readable episodes.
             skipped += 1

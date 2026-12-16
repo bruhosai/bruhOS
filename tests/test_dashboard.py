@@ -81,3 +81,11 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_no_plan_episode_is_not_labelled_stopped_or_failed(tmp_path):
+    ep = Runtime(SimBody(), make_planner('rules')).run('Do a backflip.')
+    assert not ep.success and ep.end_reason == 'no plan for instruction'
+    TraceWriter(tmp_path).write(ep)
+    data = status_data(tmp_path)
+    assert data['episodes'][0]['outcome'] == 'no_plan'

@@ -116,3 +116,46 @@ def test_dashboard_refuses_foreign_host_headers(dashboard, host):
 @pytest.mark.parametrize("host", ["127.0.0.1:{port}", "localhost:{port}", "127.0.0.1:8876", "[::1]:{port}"])
 def test_dashboard_answers_loopback_and_ssh_tunnel(dashboard, host):
     assert _status(dashboard, host.format(port=dashboard)) == 200
+
+
+def test_lateral_fall_does_not_guess_fell_forward():
+    """A sideways fall (roll past fall_deg, pitch near zero) used to report
+    fell_forward from the sign of that near-zero pitch, so stand_up tried
+    the front/back recovery first on a coin flip. Direction is only known
+    when the pitch itself is past the fall threshold; otherwise None."""
+    import math
+
+    from bruhos.body.eliza_bridge import ElizaBridgeBody
+    from bruhos.body.imu import MPU6050
+
+    body = ElizaBridgeBody.__new__(ElizaBridgeBody)
+    body.frame, body.holding, body._entities = 0, None, []
+    body.fall_deg, body.forward_sign = 55.0, 1
+    body._telemetry = {"imu_roll": math.radians(80.0), "imu_pitch": math.radians(2.0)}
+    obs = body.observe()
+    assert obs.imu.fallen and obs.imu.fell_forward is None
+    body._telemetry = {"imu_roll": 0.0, "imu_pitch": math.radians(80.0)}
+    obs = body.observe()
+    assert obs.imu.fallen and obs.imu.fell_forward is True
+    body._telemetry = {"imu_roll": 0.0, "imu_pitch": math.radians(-80.0)}
+    obs = body.observe()
+    assert obs.imu.fallen and obs.imu.fell_forward is False
+
+    class FakeBus:
+        def __init__(self, accel):
+            self.words = {}
+            for i, v in enumerate(accel):
+                raw = int(round(v * 16384.0)) & 0xFFFF
+                self.words[0x3B + 2 * i] = [raw >> 8, raw & 0xFF]
+
+        def read_i2c_block_data(self, addr, reg, n):
+            return self.words[reg]
+
+    imu = MPU6050.__new__(MPU6050)
+    imu.addr, imu.fall_deg, imu.forward_sign = 0x68, 55.0, 1
+    imu.bus = FakeBus((-0.03, 0.985, 0.174))   # roll ~80 deg, pitch ~2 deg
+    reading = imu.read()
+    assert reading.fallen and reading.fell_forward is None
+    imu.bus = FakeBus((-0.985, 0.0, 0.174))    # pitch ~80 deg forward
+    reading = imu.read()
+    assert reading.fallen and reading.fell_forward is True

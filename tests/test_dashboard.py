@@ -72,6 +72,24 @@ def test_latest_twelve_are_sorted_and_external_links_skipped(tmp_path):
     assert data['skipped'] == 1
 
 
+@pytest.mark.parametrize('field,value', [
+    ('success', 'false'), ('instruction', 123), ('body', None),
+    ('brain', []), ('end_reason', {}), ('trace_root', 0),
+    ('recoveries', 'many'), ('recoveries', True), ('recoveries', -1),
+    ('episode_id', 1),
+])
+def test_malformed_summary_fields_are_skipped(tmp_path, field, value):
+    ep = Runtime(SimBody(), make_planner('rules')).run('Wave hello.')
+    TraceWriter(tmp_path).write(ep)
+    header_path = tmp_path/ep.episode_id/'episode.json'
+    header = json.loads(header_path.read_text())
+    header[field] = value
+    header_path.write_text(json.dumps(header))
+    data = status_data(tmp_path)
+    assert data['episodes'] == []
+    assert data['skipped'] == 1
+
+
 @pytest.mark.parametrize('timestamp', [True, float('nan'), float('inf'), 10**400])
 def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     ep = Runtime(SimBody(), make_planner('rules')).run('Wave hello.')

@@ -27,6 +27,27 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _talk(s: str) -> bool:
+    """True for a talk instruction no skill can express.
+
+    No whitelist skill can talk: wave/walk_toward/grab/kick/follow_line/
+    stand_up/release take no talk argument, and none of them alone
+    does it, so planning the plain action would report success for
+    talking that never happened. A marker negated directly before it
+    ("do not talk", "without talking", "never talk", allowing only
+    "ever"/"please"/an -ly adverb between) is not it; a negator from an
+    earlier clause does not negate it. A noun/adjective use (see the
+    controls in tests/test_rules_talk.py) is not an instruction either.
+    """
+    for m in re.finditer(r"\b(?:talk|talks|talking|talked)\b", s):
+        if re.search(r"\b(?:not|never|no|without|don t|do not|cannot|can t|won t|shouldn t|mustn t|doesn t|isn t|aren t|wasn t|weren t|hasn t|haven t|hadn t)"
+                     r"\s+(?:(?:ever|please|\w+ly)\s+)*$", s[:m.start()]):
+            continue
+        if (re.search(r"\b(?:(?:a|an|the|my|your|his|her|their|our|its|this|that|these|those)(?:\s+\w+)?|small|pep)\s+$", s[:m.start()]) or re.match(r"\s+(?:show|shows)\b", s[m.end():]) or (m.group() == 'talked' and (re.search(r"\b(?:i|you|he|she|we|they)\s+$", s[:m.start()]) or re.match(r"\s+(?:earlier|yesterday)\b", s[m.end():])))):
+            continue  # noun/adjective/compound use, not a talk instruction
+        return True
+    return False
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +58,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _talk(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

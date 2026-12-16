@@ -7,6 +7,8 @@ import math
 from bruhos.schemas import Imu
 
 PWR_MGMT_1 = 0x6B
+WHO_AM_I = 0x75
+WHO_AM_I_VALUE = 0x68  # fixed identity; unchanged when AD0 selects address 0x69
 ACCEL_XOUT_H = 0x3B
 ACCEL_SCALE = 16384.0          # LSB/g at the default +-2g range
 
@@ -19,7 +21,16 @@ class MPU6050:
         self.addr = address
         self.fall_deg = fall_deg
         self.forward_sign = forward_sign      # flip if the board is mounted reversed
-        self.bus.write_byte_data(self.addr, PWR_MGMT_1, 0)
+        try:
+            who = self.bus.read_byte_data(self.addr, WHO_AM_I)
+            if who != WHO_AM_I_VALUE:
+                raise RuntimeError(
+                    f"no MPU-6050 at I2C address {self.addr:#04x}: "
+                    f"WHO_AM_I is {who:#04x}, expected {WHO_AM_I_VALUE:#04x}")
+            self.bus.write_byte_data(self.addr, PWR_MGMT_1, 0)
+        except Exception:
+            self.bus.close()
+            raise
 
     def _word(self, reg: int) -> int:
         hi, lo = self.bus.read_i2c_block_data(self.addr, reg, 2)

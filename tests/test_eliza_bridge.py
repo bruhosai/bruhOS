@@ -17,10 +17,11 @@ PROFILE = {"profile": {"actions": {"groups": {"stand": {"duration_s": 0.2}, "wav
 class FakeBridge:
     """Speaks the eliza_robot command-envelope protocol on a local port."""
 
-    def __init__(self, imu_pitch=0.0, deadman_after=None):
+    def __init__(self, imu_pitch=0.0, deadman_after=None, stop_ack_delay=0.0):
         self.commands: list[tuple[str, dict]] = []
         self.imu_pitch = imu_pitch
         self.deadman_after = deadman_after
+        self.stop_ack_delay = stop_ack_delay
         self.server = serve(self._handle, "127.0.0.1", 0)
         self.url = f"ws://127.0.0.1:{self.server.socket.getsockname()[1]}"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -36,6 +37,8 @@ class FakeBridge:
         for raw in ws:
             msg = json.loads(raw)
             self.commands.append((msg["command"], msg["payload"]))
+            if msg["command"] == "walk.command" and msg["payload"].get("action") == "stop":
+                time.sleep(self.stop_ack_delay)
             data = PROFILE if msg["command"] == "profile.describe" else {}
             ws.send(json.dumps({"type": "response", "request_id": msg["request_id"], "timestamp": "t",
                                 "ok": True, "backend": "fake", "message": "ok", "data": data}))
@@ -119,10 +122,39 @@ def test_deadman_during_action_reports_failure():
 def test_halt_stops_walking_and_blocks_motion(bridge):
     body = _body(bridge)
     body.halt()
+    # halt() is fire-and-forget, so poll briefly for the stop frame to land.
+    deadline = time.monotonic() + 2.0
+    while bridge.commands[-1] != ("walk.command", {"action": "stop"}) and time.monotonic() < deadline:
+        time.sleep(0.01)
     assert bridge.commands[-1] == ("walk.command", {"action": "stop"})
     assert not body.act("forward")
     body.resume()
     assert body.act("forward")
+    body.close()
+
+
+def test_halt_does_not_wait_for_the_stop_ack():
+    # A wedged bridge that is slow to ack must not block the emergency stop:
+    # Runtime.stop() / the stop skill call halt() directly.
+    bridge = FakeBridge(stop_ack_delay=1.0)
+    body = _body(bridge)
+    t0 = time.monotonic()
+    body.halt()
+    assert time.monotonic() - t0 < 0.5
+    assert not body.act("forward")
+    body.close()
+    bridge.close()
+
+
+def test_halt_swallows_socket_errors(bridge):
+    body = _body(bridge)
+
+    def boom(*args, **kwargs):
+        raise ConnectionError("socket closed mid-halt")
+
+    body.ws.send = boom
+    body.halt()  # must not raise into Runtime.stop() / the stop skill
+    assert not body.act("forward")
     body.close()
 
 

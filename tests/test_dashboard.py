@@ -1,6 +1,8 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
+import re
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +83,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_has_navigation_landmark():
+    html = (Path(__file__).parents[1] / 'bruhos/dashboard/web/index.html').read_text()
+    nav = re.search(r'<nav\b[^>]*aria-label="Primary"[^>]*>(.*?)</nav>', html, re.S)
+    assert nav, 'header links need a labelled <nav> landmark'
+    assert 'https://bruhos.ai' in nav.group(1)
+    assert 'https://github.com/bruhosdotai/bruhOS' in nav.group(1)
+    for landmark in ('header', 'main', 'footer'):
+        assert len(re.findall(rf'<{landmark}[\s>]', html)) == 1

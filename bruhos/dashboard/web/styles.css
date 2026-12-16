@@ -36,6 +36,10 @@ button {
   font: inherit;
   cursor: pointer;
 }
+img {
+  max-width: 100%;
+  height: auto;
+}
 a:focus-visible,
 button:focus-visible,
 summary:focus-visible {

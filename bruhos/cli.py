@@ -123,6 +123,13 @@ def cmd_dashboard(a: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # A non-UTF-8 console locale (e.g. cp1252/ascii) must not crash printing
+    # non-ASCII step details or prompt text; replace unencodable characters.
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError, OSError):
+            pass
     p = argparse.ArgumentParser(prog="bruhos", description="bruhOS — the skill OS that stands next to the robot.")
     p.add_argument("--version", action="version", version=f"bruhos {__version__}")
     sub = p.add_subparsers(dest="cmd", required=True)

@@ -57,6 +57,11 @@ class OpenAICompatPlanner(Planner):
     def __init__(self, base_url: str | None = None, model: str | None = None, api_key: str | None = None,
                  api_key_env: str = "OPENAI_API_KEY", timeout: float = 20.0, json_mode: bool = True,
                  transport: Transport | None = None, allow_insecure: bool = False):
+        # Config files can quote a boolean (allow_insecure = "false"); a non-empty
+        # string is truthy, so it must never be treated as the flag being on.
+        for flag, value in (("json_mode", json_mode), ("allow_insecure", allow_insecure)):
+            if not isinstance(value, bool):
+                raise TypeError(f"{flag} must be a boolean, got {value!r}")
         self.base_url = (base_url or os.environ.get("BRUHOS_LLM_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
         self.model = model or os.environ.get("BRUHOS_LLM_MODEL") or "gpt-4o-mini"
         self.api_key = api_key if api_key is not None else os.environ.get(api_key_env, "")

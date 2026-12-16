@@ -18,6 +18,7 @@ import time
 import uuid
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import urlsplit
 
 from bruhos._net import require_secure
 from bruhos.body.base import PRIMITIVES, Body
@@ -55,6 +56,10 @@ class ElizaBridgeBody(Body):
         body = cfg.get("body", {})
         self.name = body.get("name", "eliza_bridge")
         self.url = body.get("url", "ws://127.0.0.1:9100")
+        parsed_url = urlsplit(self.url) if isinstance(self.url, str) else None
+        if (parsed_url is None or self.url != self.url.strip()
+                or parsed_url.scheme not in {"ws", "wss"} or not parsed_url.hostname):
+            raise ValueError(f"bridge url must be ws:// or wss:// with a host, got {self.url!r}")
         self.turn_step_deg = float(body.get("turn_step_deg", 15.0))
         self.timeout = float(body.get("timeout_s", 5.0))
         self.fall_deg = float(body.get("fall_deg", 55.0))

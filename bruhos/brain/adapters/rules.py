@@ -27,6 +27,26 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _pray_meditate(s: str) -> bool:
+    """True for a pray/meditate no skill can express.
+
+    No whitelist skill prays or meditates: wave/walk_toward/grab/kick/
+    follow_line/stand_up take no prayer/meditation argument, so planning
+    the plain action would report success for a prayer/meditation that
+    never happened. A negated marker ("do not pray", "without
+    meditating", "never pray") is not it.
+    """
+    for m in re.finditer(
+            r"\b(?:pray|prays|praying|prayed|prayer|prayers"
+            r"|meditate|meditates|meditating|meditated|meditation)\b", s):
+        before = s[max(0, m.start() - 30):m.start()]
+        if re.search(r"\b(?:not|never|no|without|don t|do not|aren t|isn t|is not|are not)"
+                     r"\s+(?:\w+\s+){0,2}$", before):
+            continue
+        return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +57,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _pray_meditate(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

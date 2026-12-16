@@ -81,3 +81,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episodes_skip_offscreen_rendering():
+    from bruhos.dashboard import WEB
+    css = (WEB / 'styles.css').read_text()
+    episode = css.split('.episode {', 1)[1].split('}', 1)[0]
+    assert 'content-visibility: auto;' in episode
+    # auto remembers the rendered height (open/variable rows); 96px is the
+    # pre-render estimate so the scrollbar does not jump.
+    assert 'contain-intrinsic-block-size: auto 96px;' in episode

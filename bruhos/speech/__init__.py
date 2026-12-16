@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+import sys
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
@@ -59,4 +60,10 @@ class EspeakTTS(TTS):
 
 class PrintTTS(TTS):
     def say(self, text: str) -> None:
+        # Same non-UTF-8 console guard as the CLI: never crash on text the
+        # locale encoding cannot represent.
+        try:
+            sys.stdout.reconfigure(errors="replace")
+        except (AttributeError, ValueError, OSError):
+            pass
         print(f"[bruh] {text}")

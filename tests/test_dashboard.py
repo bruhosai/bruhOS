@@ -81,3 +81,54 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_static_range_requests(tmp_path):
+    import http.client
+
+    from bruhos.dashboard import PUBLIC
+
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+
+    def get(path, headers=None):
+        conn = http.client.HTTPConnection('127.0.0.1', server.server_port, timeout=5)
+        conn.request('GET', path, headers=headers or {})
+        response = conn.getresponse()
+        body = response.read()
+        conn.close()
+        return response.status, dict(response.getheaders()), body
+
+    try:
+        asset = PUBLIC['/assets/bruh.webp'].read_bytes()
+        size = len(asset)
+        status, headers, body = get('/assets/bruh.webp')
+        assert (status, body) == (200, asset)
+        assert headers['Accept-Ranges'] == 'bytes'
+        for spec, start, end in [('bytes=0-9', 0, 9), ('bytes=-10', size - 10, size - 1),
+                                 (f'bytes={size - 5}-', size - 5, size - 1),
+                                 ('bytes=0-999999999', 0, size - 1)]:
+            status, headers, body = get('/assets/bruh.webp', {'Range': spec})
+            assert status == 206
+            assert headers['Content-Range'] == f'bytes {start}-{end}/{size}'
+            assert headers['Content-Length'] == str(end - start + 1)
+            assert body == asset[start:end + 1]
+        status, headers, body = get('/assets/bruh.webp', {'Range': f'bytes={size}-'})
+        assert status == 416
+        assert headers['Content-Range'] == f'bytes */{size}'
+        assert body == b''
+        # Invalid, multi-range, unknown-unit and If-Range requests get the full file.
+        for headers_in in [{'Range': 'bytes=abc'}, {'Range': 'bytes=5-2'},
+                           {'Range': 'bytes=0-1,3-4'}, {'Range': 'items=0-9'},
+                           {'Range': 'bytes=0-9', 'If-Range': '"stale"'}]:
+            status, headers, body = get('/assets/bruh.webp', headers_in)
+            assert (status, body) == (200, asset)
+            assert 'Content-Range' not in headers
+        # Dynamic status JSON is not rangeable.
+        status, headers, body = get('/status', {'Range': 'bytes=0-9'})
+        assert status == 200
+        assert json.loads(body)['episodes'] == []
+        assert 'Content-Range' not in headers
+    finally:
+        server.shutdown();server.server_close();worker.join(2)

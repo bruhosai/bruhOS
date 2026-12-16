@@ -23,6 +23,41 @@ SUMMARY_FIELDS = (
 TRACE_ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError)
 
 
+def parse_range(header, size):
+    """Single byte range as (start, end) inclusive, 'unsatisfiable', or None to ignore.
+
+    Invalid syntax, unknown units and multi-range requests are ignored (full
+    200), as RFC 9110 allows; only a well-formed range that starts past the
+    end of the file is unsatisfiable.
+    """
+    if not header or ',' in header:
+        return None
+    unit, sep, spec = header.replace(' ', '').partition('=')
+    first, dash, last = spec.partition('-')
+    if unit.lower() != 'bytes' or not sep or not dash:
+        return None
+    if not all(part == '' or (part.isascii() and part.isdigit()) for part in (first, last)):
+        return None
+    if first == '' and last == '':
+        return None
+
+    def number(part):  # cap absurd digit counts instead of tripping int()'s limit
+        return int(part) if len(part) <= 18 else 10 ** 18
+    if first == '':  # suffix range: last N bytes
+        suffix = number(last)
+        if suffix == 0:
+            return None
+        if size == 0:
+            return 'unsatisfiable'
+        return (max(0, size - suffix), size - 1)
+    start = number(first)
+    if last != '' and number(last) < start:
+        return None
+    if start >= size:
+        return 'unsatisfiable'
+    return (start, size - 1 if last == '' else min(number(last), size - 1))
+
+
 def status_data(root):
     candidates, episodes = [], []
     skipped = 0
@@ -66,6 +101,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(421)
             return
         path = urlsplit(self.path).path
+        status, extra = 200, []
         if path == '/status':
             data, kind = json.dumps(status_data(self.root)).encode(), 'application/json'
         else:
@@ -74,7 +110,21 @@ class Handler(BaseHTTPRequestHandler):
                 return
             data = PUBLIC[path].read_bytes()
             kind = mimetypes.guess_type(str(PUBLIC[path]))[0] or 'application/octet-stream'
-        self.send_response(200)
+            extra.append(('Accept-Ranges', 'bytes'))
+            # No validator is issued, so an If-Range can never match: send the full file.
+            size = len(data)
+            byte_range = None if self.headers.get('If-Range') else parse_range(
+                self.headers.get('Range'), size)
+            if byte_range == 'unsatisfiable':
+                status, data = 416, b''
+                extra.append(('Content-Range', f'bytes */{size}'))
+            elif byte_range is not None:
+                start, end = byte_range
+                status, data = 206, data[start:end + 1]
+                extra.append(('Content-Range', f'bytes {start}-{end}/{size}'))
+        self.send_response(status)
+        for name, value in extra:
+            self.send_header(name, value)
         self.send_header('Content-Type', kind)
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')

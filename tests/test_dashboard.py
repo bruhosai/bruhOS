@@ -81,3 +81,18 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_missing_root_is_reported_not_an_empty_trace_directory(tmp_path):
+    # A mistyped --traces path used to glob to the same empty page as a real
+    # trace directory with no episodes yet: "No robot activity yet."
+    missing = status_data(tmp_path/'no-such-traces')
+    assert missing['episodes'] == []
+    assert missing['skipped'] == 0
+    assert missing['root_missing'] is True
+    # A root that exists but holds no episodes is not missing.
+    assert status_data(tmp_path)['root_missing'] is False
+    # Neither is a root that is a plain file a trace directory.
+    plain_file = tmp_path/'traces.txt'
+    plain_file.write_text('not a directory')
+    assert status_data(plain_file)['root_missing'] is True

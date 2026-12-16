@@ -27,6 +27,25 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _poke(s: str) -> bool:
+    """True for a poke instruction no skill can express.
+
+    No whitelist skill pokes a target: wave/walk_toward/grab/kick/
+    follow_line/stand_up/release take no poke argument, and grab alone
+    does not poke, so planning the plain action would report success
+    for poking that never happened. A marker negated directly before
+    it ("do not poke", "without poking", "never poke", allowing only
+    "ever"/"please" between) is not it; a negator from an earlier
+    clause does not negate it.
+    """
+    for m in re.finditer(r"\b(?:poke|pokes|poking|poked)\b", s):
+        if re.search(r"\b(?:not|never|no|without|don t|do not)"
+                     r"\s+(?:ever\s+|please\s+)?$", s[:m.start()]):
+            continue
+        return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +56,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _poke(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

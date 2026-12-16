@@ -361,6 +361,7 @@ summary:focus-visible {
   color: #355f69;
 }
 .unverified {
+  font-size: 10px;
   color: #8b4a31;
 }
 .detail {

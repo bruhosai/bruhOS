@@ -60,6 +60,12 @@ def test_reorder_changes_root():
     assert merkle_root(leaves) != merkle_root(leaves[::-1])
 
 
+def test_merkle_root_commits_to_leaf_count():
+    leaves = [c * 32 for c in ("aa", "bb", "cc")]
+    # Duplicating the odd leaf would make these two roots identical.
+    assert merkle_root(leaves) != merkle_root(leaves + leaves[-1:])
+
+
 def test_chain_payload_has_hashes_not_video():
     ep = _episode()
     p = ChainSink.anchor_payload(ep)

@@ -2,7 +2,7 @@ import pytest
 
 from bruhos.schemas import SkillCall, parse_call
 from bruhos.skills import SKILLS, SkillError, catalog_hash, validate
-from bruhos.skills.registry import positional_args
+from bruhos.skills.registry import Arg, SkillSpec, positional_args
 
 V01 = {"look_at", "detect", "walk_toward", "follow_line", "grab", "release", "kick", "wave", "stand_up", "stop"}
 
@@ -62,3 +62,12 @@ def test_shorthand_rejects_duplicate_arg():
 def test_catalog_hash_stable():
     assert catalog_hash() == catalog_hash()
     assert catalog_hash().startswith("sha256:")
+
+
+def test_skill_spec_args_cannot_be_rewritten_after_registration():
+    args = {"target": Arg(str, required=True)}
+    spec = SkillSpec("probe", "doc", args)
+    args["extra"] = Arg(int)
+    assert set(spec.args) == {"target"}
+    with pytest.raises(TypeError):
+        spec.args["extra"] = Arg(int)

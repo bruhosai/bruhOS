@@ -142,6 +142,10 @@ class ElizaBridgeBody(Body):
             resp = self._send("profile.describe", {})
         except BridgeError:
             return {}
+        if resp.get("ok") is not True:
+            # A failed profile.describe must not supply the durations act() waits on,
+            # even if the error response still carries a data payload.
+            return {}
         groups = resp.get("data", {}).get("profile", {}).get("actions", {}).get("groups", {})
         return {k: float(v.get("duration_s", 1.0)) for k, v in groups.items() if isinstance(v, dict)}
 

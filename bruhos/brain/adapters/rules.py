@@ -27,6 +27,35 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _spray(s: str) -> bool:
+    """True for a spray instruction no skill can express.
+
+    No whitelist skill can spray: wave/walk_toward/grab/kick/follow_line/
+    stand_up/release take no spray argument, and none of them alone
+    does it, so planning the plain action would report success for
+    spraying that never happened. A marker negated directly before it
+    ("do not spray", "without spraying", "never spray", allowing only
+    "ever"/"please"/an -ly adverb between) is not it; a negator from an
+    earlier clause does not negate it. A negator scoping over a
+    coordinated verb phrase ("do not wave or spray") negates it too.
+    A noun/adjective/compound use (article, possessive,
+    demonstrative or quantifier before it, one modifier word
+    allowed; see the controls in tests/test_rules_spray.py) is
+    not an instruction either.
+    """
+    for m in re.finditer(r"\b(?:spray|sprays|spraying|sprayed)\b", s):
+        if re.search(r"\b(?:not|never|no|without|don t|do not|cannot|can t|won t|shouldn t|mustn t|doesn t|isn t|aren t|wasn t|weren t|hasn t|haven t|hadn t)"
+                     r"\s+(?:(?:ever|please|\w+ly)\s+)*$", s[:m.start()]):
+            continue
+        if re.search(r"\b(?:not|never|no|without|don t|do not|cannot|can t|won t|shouldn t|mustn t|doesn t|isn t|aren t|wasn t|weren t|hasn t|haven t|hadn t)"
+                     r"\s+(?:\w+\s+){0,3}?(?:or|and)\s+(?:(?:ever|please|\w+ly)\s+)*$", s[:m.start()]):
+            continue  # negator scopes over a coordinated verb phrase
+        if re.search(r"\b(?:a|an|the|my|your|his|her|its|our|their|this|that|these|those|some|any|each|every)\s+(?:\w+\s+)?$", s[:m.start()]):
+            continue  # noun/adjective/compound use, not a spray instruction
+        return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +66,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _spray(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

@@ -74,6 +74,10 @@ summary:focus-visible {
 .brand b {
   font-weight: 600;
 }
+.brand img,
+.portrait img {
+  image-rendering: high-quality;
+}
 .nav-right {
   display: flex;
   align-items: center;

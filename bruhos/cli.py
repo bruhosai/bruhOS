@@ -118,7 +118,14 @@ def cmd_lerobot(a: argparse.Namespace) -> int:
 def cmd_dashboard(a: argparse.Namespace) -> int:
     from bruhos.dashboard import serve
 
-    serve(a.traces, a.port)
+    try:
+        serve(a.traces, a.port)
+    except OSError as e:
+        # e.g. the port is already in use: a plain CLI error, not a
+        # socketserver traceback.
+        print(f"bruhos dashboard: cannot listen on 127.0.0.1:{a.port}: "
+              f"{e.strerror or e}", file=sys.stderr)
+        return 1
     return 0
 
 

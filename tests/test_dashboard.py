@@ -81,3 +81,14 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_heading_word_spacing_offsets_negative_tracking():
+    import re
+    from pathlib import Path
+    css = (Path(__file__).parent.parent / 'bruhos/dashboard/web/styles.css').read_text()
+    for selector in ('.hero h1', '.section-head h2'):
+        block = re.search(re.escape(selector) + r' \{([^}]*)\}', css).group(1)
+        letter = float(re.search(r'letter-spacing: (-[\d.]+)em', block).group(1))
+        word = float(re.search(r'word-spacing: ([\d.]+)em', block).group(1))
+        assert letter + word == 0

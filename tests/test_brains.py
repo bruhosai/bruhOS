@@ -1,4 +1,5 @@
 import json
+import math
 
 import pytest
 
@@ -117,3 +118,16 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+@pytest.mark.parametrize("bad", [0, -1, math.inf, -math.inf, math.nan, True, "20", None])
+def test_planner_timeout_must_be_positive_finite(bad):
+    with pytest.raises(ValueError, match="timeout"):
+        OpenAICompatPlanner(api_key="EMPTY", timeout=bad)
+    with pytest.raises(ValueError, match="timeout"):
+        LeRobotPolicyPlanner(timeout=bad)
+
+
+def test_planner_timeout_accepts_positive_numbers():
+    assert OpenAICompatPlanner(api_key="EMPTY", timeout=5).timeout == 5.0
+    assert LeRobotPolicyPlanner(timeout=2.5).timeout == 2.5

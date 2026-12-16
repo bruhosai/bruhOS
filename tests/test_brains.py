@@ -117,3 +117,14 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+def test_rules_time_of_day_greetings_wave():
+    from bruhos.brain.adapters.rules import RulesPlanner
+    from bruhos.schemas import Observation
+    planner = RulesPlanner()
+    for greeting in ("Good morning.", "Good afternoon.", "Good evening."):
+        plan = planner.plan(greeting, Observation(t=0.0, frame=0), [])
+        assert [c.skill for c in plan] == ["wave"], greeting
+    # A bare "Good." is not a greeting and must not wave.
+    assert planner.plan("Good.", Observation(t=0.0, frame=0), []) == []

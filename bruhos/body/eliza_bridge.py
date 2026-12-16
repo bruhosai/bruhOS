@@ -20,7 +20,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from bruhos._net import require_secure
-from bruhos.body.base import PRIMITIVES, Body
+from bruhos.body.base import PRIMITIVES, Body, grabbed_name
 from bruhos.schemas import Detection, Imu, Observation
 
 WALK_PRIMITIVES = ("forward", "turn_left", "turn_right")
@@ -80,6 +80,7 @@ class ElizaBridgeBody(Body):
         self._deadman = threading.Event()
         self.frame = 0
         self.holding: str | None = None
+        self._last_seen: list[Detection] = []
         self.hello: dict[str, Any] = {}
         self._connect()
         self.durations = self._action_durations()
@@ -153,8 +154,10 @@ class ElizaBridgeBody(Body):
         fallen = abs(roll) > self.fall_deg or abs(pitch) > self.fall_deg
         imu = Imu(roll_deg=round(roll, 1), pitch_deg=round(pitch, 1), fallen=fallen,
                   fell_forward=(pitch * self.forward_sign > 0) if fallen else None)
+        objects = [to_detection(e) for e in self._entities]
+        self._last_seen = objects
         return Observation(t=round(time.monotonic(), 3), frame=self.frame,
-                           objects=[to_detection(e) for e in self._entities], imu=imu, holding=self.holding)
+                           objects=objects, imu=imu, holding=self.holding)
 
     def act(self, primitive: str) -> bool:
         if self._halted.is_set() or self._closed.is_set():
@@ -166,7 +169,7 @@ class ElizaBridgeBody(Body):
             except BridgeError:
                 return False
         if ok and primitive == "grab":
-            self.holding = "object"
+            self.holding = grabbed_name(self._last_seen)
         elif ok and primitive == "release":
             self.holding = None
         return ok

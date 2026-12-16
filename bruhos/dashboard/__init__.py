@@ -22,6 +22,15 @@ SUMMARY_FIELDS = (
 )
 TRACE_ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError)
 
+# Saved traces are untrusted display data. Unicode bidi embedding/override/isolate
+# controls (U+202A-U+202E, U+2066-U+2069) can visually reorder an episode title or
+# result in the console; textContent stops HTML injection, not bidi spoofing.
+_BIDI_CONTROLS = dict.fromkeys(map(ord, "\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"))
+
+
+def _display(value):
+    return value.translate(_BIDI_CONTROLS) if isinstance(value, str) else value
+
 
 def status_data(root):
     candidates, episodes = [], []
@@ -44,7 +53,7 @@ def status_data(root):
             episode = load_episode(directory)
             header = episode.header()
             json.dumps(header, allow_nan=False)
-            summary = {key: header[key] for key in SUMMARY_FIELDS}
+            summary = {key: _display(header[key]) for key in SUMMARY_FIELDS}
             episodes.append(dict(summary, verified=verify_episode(episode)))
         except TRACE_ERRORS:
             # Concurrent/incomplete records do not hide other readable episodes.

@@ -14,13 +14,22 @@ NOUNS = {"block": "block", "cube": "block", "brick": "block", "box": "box", "bin
 
 
 def _target(text: str) -> str | None:
+    """The first named object, with the color that modifies *its* noun.
+
+    Pairing the first color in the sentence with the first noun misreads
+    "the block next to the red box" as ``red_block`` (and "the box next to
+    the red block" likewise): the color belongs to the landmark, not to the
+    target. A color only counts when it directly precedes the noun (one
+    intervening adjective allowed, as in "red wooden box").
+    """
     words = re.findall(r"[a-z]+", text.lower())
-    color = next((w for w in words if w in COLORS), None)
-    nouns = [NOUNS[w] for w in words if w in NOUNS]
-    noun = next((n for n in nouns if n != "box"), "box" if "box" in nouns else None)
-    if color and noun:
-        return f"{color}_{noun}"
-    return color or noun
+    for i, word in enumerate(words):
+        if word in NOUNS:
+            noun = NOUNS[word]
+            color = next((words[j] for j in (i - 1, i - 2)
+                          if j >= 0 and words[j] in COLORS), None)
+            return f"{color}_{noun}" if color else noun
+    return next((w for w in words if w in COLORS), None)
 
 
 def _c(skill: str, **args: Any) -> SkillCall:

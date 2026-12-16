@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+import re
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -8,7 +9,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import WEB, Handler, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +82,10 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_controls_have_active_press_feedback():
+    css = (WEB / 'styles.css').read_text()
+    for selector in ('.pill:active', '.filters button:active',
+                     '.episode summary:active .episode-title'):
+        assert re.search(re.escape(selector) + r'\s*\{[^}]+\}', css), selector

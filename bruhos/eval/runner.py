@@ -31,11 +31,15 @@ def check(expect: str, ep: Episode, world: World) -> bool:
     if kind == "event":
         return arg in world.events
     if kind == "holding":
+        if world.get(arg) is None:
+            raise ValueError(f"unknown object {arg!r} in expectation {expect!r}")
         return world.holding is not None and world.holding.name == arg
     if kind in {"near", "facing"}:
         o = world.get(arg)
         if o is None:
-            return False
+            # Objects are never removed from world.objects, so an unknown name
+            # can never pass: it is a prompt-set typo, not a brain failure.
+            raise ValueError(f"unknown object {arg!r} in expectation {expect!r}")
         dist, bearing = world.relative(o)
         return ep.success and (dist <= NEAR_M if kind == "near" else abs(bearing) <= FACING_DEG)
     if kind == "success":

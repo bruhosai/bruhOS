@@ -70,6 +70,14 @@ def test_detection_from_bridge_entity():
     assert to_detection({"label": "box", "x": 2.0, "y": 0.0, "distance": 2.1}).name == "box"
 
 
+def test_detection_negative_distance_falls_back_to_xy_hypot():
+    # A negative explicit distance is not a magnitude; trusting it would
+    # make walk_toward report "reached" (distance_m <= stop_distance_m)
+    # for an object 2 m away. Fall back to the x/y hypot instead.
+    d = to_detection({"label": "box", "x": 2.0, "y": 0.0, "distance": -1.0})
+    assert d.distance_m == 2.0
+
+
 def test_forward_heartbeats_then_stops(bridge):
     body = _body(bridge)
     assert body.act("forward")

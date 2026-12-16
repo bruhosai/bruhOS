@@ -27,6 +27,28 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+
+def _dust(s: str) -> bool:
+    """True for a dust instruction no skill can express.
+
+    No whitelist skill can dust: wave/walk_toward/grab/kick/follow_line/
+    stand_up/release take no dust argument, and none of them alone
+    does it, so planning the plain action would report success for
+    dusting that never happened. A marker negated directly before it
+    ("do not dust", "without dusting", "never dust", allowing only
+    "ever"/"please" between) is not it; a negator from an earlier
+    clause does not negate it. A noun use after a/an/the ("the dust")
+    is not an instruction either.
+    """
+    for m in re.finditer(r"\b(?:dust|dusts|dusting|dusted)\b", s):
+        if re.search(r"\b(?:not|never|no|without|don t|do not|cannot|can t|won t|shouldn t|mustn t|doesn t|isn t|aren t|wasn t|weren t|hasn t|haven t|hadn t)"
+                     r"\s+(?:(?:ever|please|\w+ly)\s+)*$", s[:m.start()]):
+            continue
+        if (m.group() in ("dust", "dusts") and re.search(r"\b(?:a|an|the)(?:\s+(?:saw|coal|gold|fairy))?\s+$", s[:m.start()]) or re.match(r"\s+pile\b", s[m.end():])):
+            continue  # the dust (the noun), not a dust instruction
+        return True
+    return False
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +59,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _dust(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

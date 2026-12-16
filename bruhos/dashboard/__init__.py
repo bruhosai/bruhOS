@@ -23,13 +23,18 @@ SUMMARY_FIELDS = (
 TRACE_ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError)
 
 
+def _linked(directory):
+    return (directory.is_symlink() or (directory / 'episode.json').is_symlink()
+            or (directory / 'steps.jsonl').is_symlink())
+
+
 def status_data(root):
     candidates, episodes = [], []
     skipped = 0
     # Sort small headers first; read/hash step histories only for the visible page.
     for path in Path(root).glob('*/episode.json'):
         try:
-            if path.parent.is_symlink() or path.is_symlink() or (path.parent / 'steps.jsonl').is_symlink():
+            if _linked(path.parent):
                 raise ValueError('Linked trace')
             header = json.loads(path.read_text())
             started = header['started_at']
@@ -41,7 +46,13 @@ def status_data(root):
             skipped += 1
     for _, directory in sorted(candidates, key=lambda item: item[0], reverse=True):
         try:
+            # Re-check: pass one only read headers, so a trace swapped for a
+            # link since then must not be followed out of the root here.
+            if _linked(directory):
+                raise ValueError('Linked trace')
             episode = load_episode(directory)
+            if _linked(directory):
+                raise ValueError('Linked trace')
             header = episode.header()
             json.dumps(header, allow_nan=False)
             summary = {key: header[key] for key in SUMMARY_FIELDS}

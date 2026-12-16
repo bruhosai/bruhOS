@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import math
+import time
 
 from bruhos.schemas import Imu
 
 PWR_MGMT_1 = 0x6B
+DEVICE_RESET = 0x80        # PWR_MGMT_1 bit 7: restore every register default
 ACCEL_XOUT_H = 0x3B
 ACCEL_SCALE = 16384.0          # LSB/g at the default +-2g range
 
@@ -19,6 +21,13 @@ class MPU6050:
         self.addr = address
         self.fall_deg = fall_deg
         self.forward_sign = forward_sign      # flip if the board is mounted reversed
+        # The chip can keep power (and its register state) across a Pi or
+        # process restart, so waking alone can inherit another program's
+        # accel range, sample-rate divider, DLPF or axis-standby settings --
+        # while ACCEL_SCALE assumes the +-2g power-on default. Reset
+        # first to restore every default, then wake (reset leaves SLEEP set).
+        self.bus.write_byte_data(self.addr, PWR_MGMT_1, DEVICE_RESET)
+        time.sleep(0.1)
         self.bus.write_byte_data(self.addr, PWR_MGMT_1, 0)
 
     def _word(self, reg: int) -> int:

@@ -1,8 +1,12 @@
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.runtime import Runtime
 from bruhos.sim.kinematic import SimBody
+import pytest
+
+from bruhos.schemas import Episode
 from bruhos.trace import (ChainSink, LEROBOT_FEATURES, LocalSink, load_episode, merkle_root,
                           to_lerobot_frames, verify_episode)
+from bruhos.trace.writer import TraceWriter
 
 
 def _episode():
@@ -77,3 +81,12 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_writer_refuses_an_episode_id_that_escapes_the_trace_root(tmp_path):
+    # A header read back by load_episode carries its episode_id with it; writing that
+    # episode must not let a crafted id place steps.jsonl outside the trace root.
+    ep = Episode(episode_id="../escape", instruction="x", brain="b", body="sim", started_at=0.0)
+    with pytest.raises(ValueError, match="single directory name"):
+        TraceWriter(tmp_path / "traces").write(ep)
+    assert not (tmp_path / "escape").exists()

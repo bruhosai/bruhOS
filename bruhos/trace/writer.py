@@ -13,6 +13,11 @@ class TraceWriter:
         self.root = Path(root)
 
     def write(self, ep: Episode) -> Path:
+        # episode_id comes from the episode header, which load_episode reads back from disk:
+        # it must name one directory under root, never a path out of it.
+        if (not ep.episode_id or ep.episode_id in {".", ".."}
+                or "/" in ep.episode_id or "\\" in ep.episode_id or "\x00" in ep.episode_id):
+            raise ValueError(f"episode_id must be a single directory name: {ep.episode_id!r}")
         d = self.root / ep.episode_id
         d.mkdir(parents=True, exist_ok=True)
         with (d / "steps.jsonl").open("w") as f:

@@ -77,3 +77,17 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_seal_is_public_and_seals_a_hand_built_episode():
+    from bruhos.schemas import Episode, Step
+    from bruhos.trace import seal
+
+    ep = Episode(episode_id="manual-1", instruction="Wave hello.", brain="rules",
+                 body="sim", started_at=0.0, success=True, end_reason="completed")
+    ep.steps.append(Step(index=0, t=0.0, call={"skill": "wave", "args": {}},
+                         outcome={"status": "ok", "detail": "waved", "data": {}},
+                         obs_before={}, kind="skill"))
+    root = seal(ep)
+    assert root == ep.trace_root and len(root) == 64
+    assert verify_episode(ep)

@@ -102,7 +102,10 @@ class TonyPiBody(Body):
         self._halted.set()
         stop = getattr(self.agc, "stopAction", None) or getattr(self.agc, "stop_action_group", None)
         if stop:
-            stop()
+            try:
+                stop()
+            except Exception:
+                pass  # halt is the safety path: a failing stop must not skip the stand below
         if self.actions.get("stand"):
             threading.Thread(target=self.agc.runActionGroup, args=(self.actions["stand"],), daemon=True).start()
 

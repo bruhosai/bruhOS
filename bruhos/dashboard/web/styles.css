@@ -274,6 +274,22 @@ summary:focus-visible {
   font-size: 18px;
   margin-right: 5px;
 }
+.verified-bar {
+  width: 120px;
+  height: 8px;
+  border-radius: 999px;
+  background: #2443d81a;
+  overflow: hidden;
+  align-self: center;
+}
+.verified-bar span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--cobalt);
+  border-radius: inherit;
+  transition: width 0.3s ease;
+}
 .filters {
   display: flex;
   gap: 3px;
@@ -607,5 +623,8 @@ footer p {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .verified-bar span {
+    transition: none;
   }
 }

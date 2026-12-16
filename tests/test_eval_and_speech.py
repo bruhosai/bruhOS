@@ -22,6 +22,32 @@ def test_rules_baseline_on_sim():
     assert r.completion_rate == 1.0, [x for x in r.results if not x.passed]
 
 
+def test_rules_bare_grab_and_detect_plan_the_no_arg_skill():
+    # grab takes no args and detect's target is optional, so the bare verbs are
+    # complete instructions (like bare kick/wave/release), not no-plan refusals.
+    from bruhos.schemas import Observation
+
+    obs = Observation(t=0.0, frame=1)
+    planner = RulesPlanner()
+    for instruction, skill in [("Grab.", "grab"), ("Pick up.", "grab"),
+                               ("Detect.", "detect"), ("Search.", "detect")]:
+        plan = planner.plan(instruction, obs, [])
+        assert [(c.skill, c.args) for c in plan] == [(skill, {})], instruction
+    # A named target still walks to it first / scans for it.
+    plan = planner.plan("Grab the red block.", obs, [])
+    assert [c.skill for c in plan] == ["walk_toward", "grab"]
+    plan = planner.plan("Detect the red block.", obs, [])
+    assert [(c.skill, c.args) for c in plan] == [("detect", {"target": "red_block"})]
+    # Pronoun forms are still bare; an unrecognised named target is not --
+    # it must stay no-plan instead of a blind grab / targetless scan.
+    for instruction, skill in [("Grab it.", "grab"), ("Pick it up please.", "grab"),
+                               ("Search for it.", "detect")]:
+        plan = planner.plan(instruction, obs, [])
+        assert [(c.skill, c.args) for c in plan] == [(skill, {})], instruction
+    for instruction in ("Grab the spoon.", "Pick up the cup.", "Search for my keys."):
+        assert planner.plan(instruction, obs, []) == [], instruction
+
+
 def test_recovery_reported_separately():
     r = run_eval(RulesPlanner, fall_prob=0.05, seed=1)
     s = r.summary()

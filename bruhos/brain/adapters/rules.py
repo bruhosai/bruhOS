@@ -63,6 +63,13 @@ class RulesPlanner(Planner):
             return [_c("release")]
 
         obj = _target(s)
+        # Bare/pronoun forms only ("Grab.", "Grab it please."): an instruction
+        # naming an object _target does not recognise ("Grab the spoon.") must
+        # stay no-plan, not become a blind grab of whatever is in reach.
+        bare = " ".join(w for w in s.split()
+                        if w not in {"please", "it", "that", "this", "for", "now"})
+        if bare in {"grab", "pick up"}:
+            return [_c("grab")]                     # bare verb: close the hand on what is in reach
         if has("pick up", "grab", "take", "get", "hold") and obj:
             return [_c("walk_toward", target=obj), _c("grab")]
         if has("walk", "go", "come", "approach", "move") and obj:
@@ -71,6 +78,6 @@ class RulesPlanner(Planner):
             return [_c("look_at", target=obj)]
         if has("find", "where", "locate", "search", "detect", "see") and obj:
             return [_c("detect", target=obj)]
-        if has("what do you see", "look around", "what s around", "scan"):
+        if bare in {"detect", "search"} or has("what do you see", "look around", "what s around", "scan"):
             return [_c("detect")]
         return []

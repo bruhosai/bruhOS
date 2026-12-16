@@ -26,9 +26,16 @@ class GR00TS2Planner(Planner):
     name = "groot_s2"
     version = "groot_s2-stub-0.1"
 
-    def __init__(self, reasoner: Reasoner | None = None, frame_provider: Callable[[], bytes | None] | None = None):
+    def __init__(self, reasoner: Reasoner | None = None, frame_provider: Callable[[], bytes | None] | None = None,
+                 version: str | None = None):
+        if version is not None and (not isinstance(version, str) or not version.strip()):
+            raise ValueError("version must be a non-blank string")
         self.reasoner = reasoner
         self.frame_provider = frame_provider
+        # The trace header records brain_version, so a real reasoner must not be
+        # labelled as the stub; wrappers can pass their own version label.
+        self.version = version.strip() if version else (
+            "groot_s2-stub-0.1" if reasoner is None else "groot_s2-reasoner")
 
     def plan(self, instruction: str, obs: Observation, catalog: list[dict[str, Any]]) -> list[SkillCall]:
         if self.reasoner is None:

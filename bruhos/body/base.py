@@ -24,6 +24,7 @@ PRIMITIVES = (
 class Body(ABC):
     name: str = "body"
     turn_step_deg: float = 15.0
+    forward_step_m: float = 0.05   # one forward primitive's travel; calibrate per body
 
     @abstractmethod
     def observe(self) -> Observation:

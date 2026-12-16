@@ -62,3 +62,21 @@ def test_shorthand_rejects_duplicate_arg():
 def test_catalog_hash_stable():
     assert catalog_hash() == catalog_hash()
     assert catalog_hash().startswith("sha256:")
+
+
+def test_walk_toward_stop_distance_below_half_a_gait_step():
+    """stop_at under half the forward step is unreachable from some starts:
+    0.05 m steps toward a target 0.13 m away land at 0.03 m, then overshoot
+    to 0.02 m past it, and the skill oscillated across the target until the
+    step budget ran out instead of accepting the closest approach."""
+    from bruhos.schemas import Status
+    from bruhos.sim.kinematic import SimBody, World, WorldObject
+    from bruhos.skills import SkillContext, run_skill
+
+    world = World(objects=[WorldObject("block", "red", 0.13, 0.0)])
+    body = SimBody(world)
+    out = run_skill(SkillContext(body, max_steps=120),
+                    SkillCall("walk_toward", {"target": "red_block", "stop_distance_m": 0.01}))
+    assert out.status is Status.OK
+    assert out.data["distance_m"] <= body.forward_step_m / 2
+    assert body.t < 30  # converged; the oscillation burned 156 s of sim time

@@ -38,6 +38,7 @@ class TonyPiBody(Body):
         body = cfg.get("body", {})
         self.name = body.get("name", "tonypi")
         self.turn_step_deg = float(body.get("turn_step_deg", 15.0))
+        self.forward_step_m = float(body.get("forward_step_m", 0.05))
         self.actions: dict[str, str | None] = {p: None for p in PRIMITIVES} | cfg.get("actions", {})
         self.agc = _load_agc(body.get("sdk_path"))
         self.action_path = body.get("action_path")

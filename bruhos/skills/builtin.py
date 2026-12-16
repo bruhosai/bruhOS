@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 from bruhos.schemas import Observation, Outcome, Status
 
 from .registry import Arg, SkillContext, SkillSpec, skill
@@ -93,6 +95,15 @@ def look_at(ctx: SkillContext, args: dict) -> Outcome:
                   "stop_distance_m": Arg(float, default=0.1, minimum=0.0)}, positional="target"))
 def walk_toward(ctx: SkillContext, args: dict) -> Outcome:
     target, stop_at = args["target"], args["stop_distance_m"]
+    # A gait step is quantized: from some starts no whole number of forward
+    # primitives lands within stop_at (e.g. 0.05 m steps toward a target
+    # 0.13 m away reach 0.03 m, then overshoot to 0.02 m past it), so a
+    # stop_at below half a step made the robot oscillate across the target
+    # until the step budget ran out. Half a step is the closest approach
+    # the gait can guarantee, so it floors the success band.
+    step = getattr(ctx.body, "forward_step_m", 0.0) or 0.0
+    if math.isfinite(step) and step > 0:
+        stop_at = max(stop_at, step / 2)
     err, obs = _scan(ctx, target)
     if err:
         return err

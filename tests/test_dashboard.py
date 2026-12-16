@@ -81,3 +81,21 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_document_overscroll_is_contained():
+    # The console polls /status every 2s, so a pull-to-refresh reload only
+    # loses the selected filter and expanded episode details. Containing
+    # document overscroll prevents that gesture from reloading the page.
+    # It must be declared on body: with html overflow visible, the viewport
+    # propagates overscroll-behavior from body, not from html.
+    import re
+    from pathlib import Path
+
+    css = (
+        Path(__file__).parent.parent
+        / 'bruhos' / 'dashboard' / 'web' / 'styles.css'
+    ).read_text()
+    body = re.search(r'(?m)^body\s*\{([^}]*)\}', css)
+    assert body is not None
+    assert re.search(r'overscroll-behavior-y\s*:\s*contain\s*;', body.group(1))

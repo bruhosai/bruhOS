@@ -42,10 +42,40 @@ MAX_RESPONSE_BYTES = 4 << 20
 PLACEHOLDER_KEYS = ("", "EMPTY")
 
 
+def _error_detail(raw: bytes) -> str:
+    """The server's own explanation from an error body, bounded: OpenAI-style
+    ``{"error": {"message": ...}}``, Ollama/vLLM ``{"error": "..."}`` / ``{"detail": ...}``,
+    else the plain-text body. Empty when the body carries nothing usable."""
+    text = raw.decode("utf-8", "replace").strip()
+    try:
+        parsed = json.loads(text)
+    except ValueError:
+        parsed = None
+    if isinstance(parsed, dict):
+        err = parsed.get("error")
+        detail = err.get("message") if isinstance(err, dict) else err
+        if not isinstance(detail, str) or not detail.strip():
+            detail = parsed.get("detail") or parsed.get("message")
+        text = detail.strip() if isinstance(detail, str) else ""
+    return text[:500]
+
+
 def http_post(url: str, headers: dict[str, str], body: bytes, timeout: float) -> bytes:
     req = urllib.request.Request(url, data=body, headers=headers, method="POST")
-    with _opener.open(req, timeout=timeout) as r:
-        data = r.read(MAX_RESPONSE_BYTES + 1)
+    try:
+        with _opener.open(req, timeout=timeout) as r:
+            data = r.read(MAX_RESPONSE_BYTES + 1)
+    except urllib.error.HTTPError as e:
+        # urllib raises before the body is read, so without this the runtime can only
+        # record "HTTP Error 404: Not Found" and the server's reason (unknown model,
+        # bad request, quota) is lost. Re-raise the same HTTPError/code with it attached.
+        try:
+            detail = _error_detail(e.read(8192))
+        except Exception:
+            detail = ""
+        if detail and detail not in str(e):
+            raise urllib.error.HTTPError(e.url, e.code, f"{e.msg}: {detail}", e.headers, None) from None
+        raise
     if len(data) > MAX_RESPONSE_BYTES:
         raise ValueError(f"brain response larger than {MAX_RESPONSE_BYTES} bytes")
     return data

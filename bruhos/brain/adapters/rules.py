@@ -27,6 +27,26 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _hug_kiss(s: str) -> bool:
+    """True for a hug/kiss no skill can express.
+
+    No whitelist skill hugs or kisses: wave/walk_toward/grab/kick/
+    follow_line/stand_up take no embrace/kiss argument, so planning the
+    plain action would report success for a hug/kiss that never happened.
+    A negated marker ("do not hug", "without kissing", "never kiss")
+    is not it.
+    """
+    for m in re.finditer(
+            r"\b(?:hug|hugs|hugging|hugged"
+            r"|kiss|kisses|kissing|kissed)\b", s):
+        before = s[max(0, m.start() - 30):m.start()]
+        if re.search(r"\b(?:not|never|no|without|don t|do not|aren t|isn t|is not|are not)"
+                     r"\s+(?:\w+\s+){0,2}$", before):
+            continue
+        return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +57,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _hug_kiss(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

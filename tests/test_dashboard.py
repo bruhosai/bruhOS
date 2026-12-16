@@ -81,3 +81,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_status_pill_print_color_adjust_exact():
+    from pathlib import Path
+    css = (Path(__file__).parent.parent
+           / 'bruhos' / 'dashboard' / 'web' / 'styles.css').read_text()
+    for selector in ('.status-pill {', '.status-pill i {'):
+        block = css.split(selector, 1)[1].split('}', 1)[0]
+        assert 'print-color-adjust: exact;' in block
+        assert '-webkit-print-color-adjust: exact;' in block

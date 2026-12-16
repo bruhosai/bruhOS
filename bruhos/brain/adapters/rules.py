@@ -15,12 +15,16 @@ NOUNS = {"block": "block", "cube": "block", "brick": "block", "box": "box", "bin
 
 def _target(text: str) -> str | None:
     words = re.findall(r"[a-z]+", text.lower())
-    color = next((w for w in words if w in COLORS), None)
-    nouns = [NOUNS[w] for w in words if w in NOUNS]
-    noun = next((n for n in nouns if n != "box"), "box" if "box" in nouns else None)
-    if color and noun:
-        return f"{color}_{noun}"
-    return color or noun
+    nouns = [(i, NOUNS[w]) for i, w in enumerate(words) if w in NOUNS]
+    if not nouns:
+        return next((w for w in words if w in COLORS), None)
+    # A color only describes the noun it immediately precedes. Taking the
+    # first color anywhere in the sentence paired it with the first noun,
+    # so "the ball next to the red block" targeted a (nonexistent) red_ball.
+    index, noun = next(((i, n) for i, n in nouns if n != "box"), nouns[0])
+    if index and words[index - 1] in COLORS:
+        return f"{words[index - 1]}_{noun}"
+    return noun
 
 
 def _c(skill: str, **args: Any) -> SkillCall:

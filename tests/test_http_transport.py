@@ -113,3 +113,17 @@ def test_planner_with_default_transport_does_not_leak(servers):
     with pytest.raises(urllib.error.HTTPError):
         planner.plan("Wave.", SimBody().observe(), [])
     assert other.requests == []
+
+
+def test_refused_redirect_does_not_echo_location_credentials(servers):
+    # The refusal message lands in the episode end_reason and the sealed trace, so a
+    # Location carrying userinfo / a signed query must not be copied into it.
+    other = servers()
+    secret = "s3cr3t-location-value"
+    target = f"http://user:{secret}@127.0.0.1:{other.port}/steal?sig={secret}"
+    src = servers(location=lambda h: target, code=302)
+    with pytest.raises(urllib.error.HTTPError) as e:
+        _post(src)
+    assert e.value.code == 302 and "refused" in str(e.value)
+    assert secret not in str(e.value)
+    assert other.requests == []

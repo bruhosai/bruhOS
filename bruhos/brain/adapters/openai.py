@@ -31,7 +31,10 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
     and a redirected POST becomes a GET without the body anyway. Point base_url at the final endpoint."""
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        raise urllib.error.HTTPError(req.full_url, code, f"redirect to {newurl} refused (brain calls never follow "
+        # Never put newurl in the message: a Location can carry userinfo or a signed query,
+        # and this error text is recorded in the episode end_reason / sealed trace (and can
+        # be published by trace sinks), so echoing it would persist the credential.
+        raise urllib.error.HTTPError(req.full_url, code, "redirect refused (brain calls never follow "
                                      "redirects; set base_url to the final endpoint)", headers, fp)
 
 

@@ -81,3 +81,16 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_responses_are_inline(tmp_path):
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    url = f'http://127.0.0.1:{server.server_port}'
+    try:
+        for path in ('/', '/status', '/app.js', '/assets/NOTICE.md'):
+            with urlopen(url + path) as response:
+                assert response.headers['Content-Disposition'] == 'inline'
+    finally:
+        server.shutdown(); server.server_close(); worker.join(2)

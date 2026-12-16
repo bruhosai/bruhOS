@@ -19,8 +19,15 @@ class QwenVLPlanner(OpenAICompatPlanner):
     name = "qwen_vl"
 
     def __init__(self, base_url: str = "http://127.0.0.1:8000/v1", model: str = "Qwen/Qwen2.5-VL-7B-Instruct",
-                 api_key: str = "EMPTY", frame_provider: Callable[[], bytes | None] | None = None, **kw: Any):
-        super().__init__(base_url=base_url, model=model, api_key=api_key, **kw)
+                 api_key: str | None = None, api_key_env: str | None = None,
+                 frame_provider: Callable[[], bytes | None] | None = None, **kw: Any):
+        # Local servers accept the placeholder key, but an explicit api_key_env
+        # must not be dead config: only fall back to the placeholder when
+        # neither a key nor an env var name was given.
+        if api_key is None and api_key_env is None:
+            api_key = "EMPTY"
+        super().__init__(base_url=base_url, model=model, api_key=api_key,
+                         api_key_env=api_key_env or "OPENAI_API_KEY", **kw)
         self.frame_provider = frame_provider
 
     def user_content(self, instruction: str, obs: Observation) -> Any:

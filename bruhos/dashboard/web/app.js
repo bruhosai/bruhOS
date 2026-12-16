@@ -103,6 +103,22 @@ async function update() {
     $("verified").textContent = verifiedCount;
     $("verified-label").textContent = verifiedCount === 1
       ? "trace verified" : "traces verified";
+    const bar = $("verified-bar");
+    if (data.episodes.length) {
+      const percent = Math.round(
+        (verifiedCount / data.episodes.length) * 100,
+      );
+      bar.setAttribute("aria-valuenow", String(percent));
+      bar.setAttribute(
+        "aria-valuetext",
+        `${verifiedCount} of ${data.episodes.length} traces verified`,
+      );
+      $("verified-fill").style.width = `${percent}%`;
+    } else {
+      bar.removeAttribute("aria-valuenow");
+      bar.removeAttribute("aria-valuetext");
+      $("verified-fill").style.width = "0%";
+    }
     $("refresh").textContent = data.skipped
       ? `UPDATED JUST NOW · ${data.skipped} UNREADABLE EPISODES SKIPPED`
       : "LOCAL DATA · UPDATED JUST NOW";

@@ -339,7 +339,9 @@ summary:focus-visible {
   font-size: 19px;
   font-weight: 500;
   letter-spacing: -0.02em;
-  overflow-wrap: anywhere;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  overflow-wrap: break-word;
 }
 .episode-meta {
   font-size: 11px;

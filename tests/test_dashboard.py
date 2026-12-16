@@ -81,3 +81,24 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_trace_swapped_for_a_link_between_passes_is_skipped(tmp_path):
+    import shutil
+    root, outside = tmp_path / 'traces', tmp_path / 'outside'
+    ep = Runtime(SimBody(), make_planner('rules')).run('Wave hello.')
+    ep.episode_id = 'ep1'
+    TraceWriter(root).write(ep)
+    shutil.copytree(root / 'ep1', outside)
+    real_loads, swapped = json.loads, []
+    def loads(text, *args, **kwargs):
+        result = real_loads(text, *args, **kwargs)
+        if not swapped:  # swap after the first-pass link check and header read
+            swapped.append(True)
+            shutil.rmtree(root / 'ep1')
+            (root / 'ep1').symlink_to(outside, target_is_directory=True)
+        return result
+    with patch('bruhos.dashboard.json.loads', loads):
+        data = status_data(root)
+    assert data['episodes'] == []
+    assert data['skipped'] == 1

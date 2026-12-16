@@ -58,13 +58,14 @@ def cmd_run(a: argparse.Namespace) -> int:
     body = _body(a.body, cfg, a.fall_prob, a.seed)
     sinks = SinkDispatcher([LocalSink(a.traces or cfg.get("trace", {}).get("root", "traces"))])
     rt = Runtime(body, _brain(a.brain, cfg), sinks)
+    flushed = True
     try:
         ep = rt.run(a.instruction)
     except KeyboardInterrupt:
         rt.stop()
         return 130
     finally:
-        sinks.flush(5)
+        flushed = sinks.flush(5)
         body.close()
     for s in ep.steps:
         o = s.outcome
@@ -74,6 +75,13 @@ def cmd_run(a: argparse.Namespace) -> int:
                       "falls": ep.falls, "recoveries": ep.recoveries, "trace_root": ep.trace_root}, indent=2))
     for _, sink, receipt in sinks.receipts:
         print(f"  {sink}: {receipt}")
+    sink_failed = not flushed or any(
+        isinstance(receipt, str) and receipt.startswith("error:")
+        for _, _, receipt in sinks.receipts
+    )
+    if sink_failed:
+        print("  trace sink did not persist the episode", file=sys.stderr)
+        return 1
     return 0 if ep.success else 1
 
 

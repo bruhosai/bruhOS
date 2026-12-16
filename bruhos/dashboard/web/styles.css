@@ -336,6 +336,7 @@ summary:focus-visible {
   font-size: 18px;
 }
 .episode-title {
+  margin: 0;
   font-size: 19px;
   font-weight: 500;
   letter-spacing: -0.02em;

@@ -27,6 +27,18 @@ class CameraModel:
     height: int = 480
     hfov_deg: float = 62.0
 
+    def __post_init__(self) -> None:
+        # Dimensions come straight from [camera] config; a zero/negative width
+        # would crash bearing() (focal_px == 0) or silently invert bearing and
+        # distance signs, so fail loudly at construction instead.
+        for name in ("width", "height"):
+            value = getattr(self, name)
+            if isinstance(value, float) and value.is_integer():
+                value = int(value)
+                setattr(self, name, value)
+            if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+                raise ValueError(f"camera {name} must be a positive integer, got {value!r}")
+
     @property
     def focal_px(self) -> float:
         return (self.width / 2) / math.tan(math.radians(self.hfov_deg / 2))

@@ -1,4 +1,5 @@
 from functools import partial
+import http.client
 from http.server import ThreadingHTTPServer
 import json
 import threading
@@ -81,3 +82,26 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_error_responses_carry_security_headers(tmp_path):
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    try:
+        for method, path, host, code in (
+            ('GET', '/missing', '127.0.0.1', 404),
+            ('GET', '/status', 'evil.example', 421),
+            ('POST', '/status', '127.0.0.1', 501),
+        ):
+            conn = http.client.HTTPConnection('127.0.0.1', server.server_port)
+            conn.request(method, path, headers={'Host': host})
+            response = conn.getresponse()
+            response.read()
+            conn.close()
+            assert response.status == code
+            assert response.headers['Cache-Control'] == 'no-store'
+            assert response.headers['X-Content-Type-Options'] == 'nosniff'
+            assert "frame-ancestors 'none'" in response.headers['Content-Security-Policy']
+    finally:
+        server.shutdown();server.server_close();worker.join(2)

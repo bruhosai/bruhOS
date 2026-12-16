@@ -81,3 +81,11 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_mono_and_hash_use_slashed_zero():
+    from bruhos.dashboard import WEB
+    css = (WEB/'styles.css').read_text()
+    for selector in ('.mono', '.hash'):
+        block = css.split(selector+' {', 1)[1].split('}', 1)[0]
+        assert 'font-variant-numeric: slashed-zero' in block

@@ -27,6 +27,27 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _heat(s: str) -> bool:
+    """True for a heat instruction no skill can express.
+
+    No whitelist skill can heat: wave/walk_toward/grab/kick/follow_line/
+    stand_up/release take no heat argument, and none of them alone
+    does it, so planning the plain action would report success for
+    heating that never happened. A marker negated directly before it
+    ("do not heat", "without heating", "never heat", allowing only
+    "ever"/"please"/an -ly adverb between) is not it; a negator from an
+    earlier clause does not negate it. A noun/adjective use (see the
+    controls in tests/test_rules_heat.py) is not an instruction either.
+    """
+    for m in re.finditer(r"\b(?:heat|heats|heating|heated)\b", s):
+        if re.search(r"\b(?:not|never|no|without|don t|do not|cannot|can t|won t|shouldn t|mustn t|doesn t|isn t|aren t|wasn t|weren t|hasn t|haven t|hadn t)"
+                     r"\s+(?:(?:ever|please|\w+ly)\s+)*$", s[:m.start()]):
+            continue
+        if re.search(r"\b(?:a|an|the)\s+$", s[:m.start()]):
+            continue  # noun/adjective/compound use, not a heat instruction
+        return True
+    return False
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +58,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _heat(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

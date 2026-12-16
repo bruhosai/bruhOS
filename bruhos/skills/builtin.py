@@ -9,6 +9,8 @@ from .registry import Arg, SkillContext, SkillSpec, skill
 AIM_DEG = 8.0
 WALK_AIM_DEG = 12.0
 LINE_DEADBAND = 0.2
+KICK_REACH_M = 0.15
+KICK_CONE_DEG = 30.0
 
 
 def _fallen(obs: Observation) -> Outcome | None:
@@ -173,9 +175,20 @@ def release(ctx: SkillContext, args: dict) -> Outcome:
     return Outcome(Status.OK, f"released {before}", {"released": before})
 
 
-@skill(SkillSpec("kick", "Kick with the given foot.",
-                 {"foot": Arg(str, default="right", choices=("left", "right"))}, positional="foot"))
+@skill(SkillSpec("kick", "Kick with the given foot; with `target`, only kick if that ball is nearest in reach.",
+                 {"foot": Arg(str, default="right", choices=("left", "right")),
+                  "target": Arg(str, doc="e.g. yellow_ball")}, positional="foot"))
 def kick(ctx: SkillContext, args: dict) -> Outcome:
+    target = args.get("target")
+    if target:
+        obs = ctx.body.observe()
+        in_reach = [d for d in obs.objects if d.label == "ball"
+                    and (d.distance_m is None or d.distance_m <= KICK_REACH_M)
+                    and abs(d.bearing_deg) <= KICK_CONE_DEG]
+        if in_reach:
+            nearest = min(in_reach, key=lambda d: d.distance_m if d.distance_m is not None else 1e9)
+            if not nearest.matches(target):
+                return Outcome(Status.FAILED, f"{nearest.name} is nearest in kick reach, not {target}")
     prim = f"kick_{args['foot']}"
     if not ctx.body.act(prim):
         return _refused(ctx, prim)

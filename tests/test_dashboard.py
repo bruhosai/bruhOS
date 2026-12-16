@@ -89,3 +89,6 @@ def test_disconnected_poll_clears_the_updated_refresh_line():
     catch = app.split('} catch {', 1)[1]
     assert '"CONNECTION LOST · SHOWING LAST RECEIVED DATA"' in catch
     assert '"CONNECTION LOST · WAITING FOR TRACE CONSOLE"' in catch
+    # Exactly one refresh assignment in the catch path: a second, later
+    # assignment would silently overwrite the CONNECTION LOST wording.
+    assert catch.count('$("refresh").textContent =') == 1

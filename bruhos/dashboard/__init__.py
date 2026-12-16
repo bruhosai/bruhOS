@@ -27,7 +27,7 @@ def status_data(root):
     candidates, episodes = [], []
     skipped = 0
     # Sort small headers first; read/hash step histories only for the visible page.
-    for path in Path(root).glob('*/episode.json'):
+    for path in Path(root).expanduser().glob('*/episode.json'):
         try:
             if path.parent.is_symlink() or path.is_symlink() or (path.parent / 'steps.jsonl').is_symlink():
                 raise ValueError('Linked trace')
@@ -88,7 +88,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def serve(root='traces', port=8765):
-    with ThreadingHTTPServer(('127.0.0.1', port), partial(Handler, root=Path(root))) as server:
+    with ThreadingHTTPServer(('127.0.0.1', port), partial(Handler, root=Path(root).expanduser())) as server:
         print(f'bruhOS trace console: http://127.0.0.1:{server.server_port}/', flush=True)
         try:
             server.serve_forever()

@@ -81,3 +81,16 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_poll_does_not_rewrite_unchanged_status_text():
+    # The connection pill is role="status" (a live region): assigning the
+    # same textContent on every 2s poll replaces the text node and
+    # re-announces an unchanged status. Poll writes must go through the
+    # change-guarded setText helper (the only direct assignments left are
+    # node() creation, the helper itself, and the guarded connection label).
+    from pathlib import Path
+    app = (Path(__file__).parents[1] / 'bruhos/dashboard/web/app.js').read_text()
+    assert 'const setText' in app
+    assert '"refresh",' in app
+    assert app.count('textContent =') == 4

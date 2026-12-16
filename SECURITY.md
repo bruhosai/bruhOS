@@ -5,7 +5,7 @@ bruhOS drives a physical robot, so we treat security bugs as safety bugs.
 ## Reporting
 
 Please report vulnerabilities privately through
-[GitHub private vulnerability reporting](https://github.com/bruhosdotai/bruhOS/security/advisories/new)
+[GitHub private vulnerability reporting](https://github.com/bruhosai/bruhOS/security/advisories/new)
 or by email to admin@bruhos.ai. Public issues are fine for low-risk hardening.
 
 Include what an attacker controls (brain output, network, config, a web page), what they gain, and a

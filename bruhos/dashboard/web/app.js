@@ -127,6 +127,8 @@ async function update() {
         ),
       );
   }
+  // Initial load has settled; later 2s polls must not toggle busy (SR noise).
+  $("episodes").setAttribute("aria-busy", "false");
 }
 async function poll() {
   await update();

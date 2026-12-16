@@ -14,7 +14,7 @@ from typing import Any, Callable
 
 from bruhos.schemas import Episode
 
-from .hashing import canonical
+from .hashing import canonical, sha256_hex
 from .writer import TraceWriter
 
 log = logging.getLogger(__name__)
@@ -77,7 +77,7 @@ class ChainSink(Sink):
             "episode_id": ep.episode_id,
             "trace_root": "0x" + ep.trace_root,
             "skillpack_hash": ep.skillpack_hash,
-            "brain_version": ep.brain_version,
+            "brain_version_hash": "sha256:" + sha256_hex(ep.brain_version.encode()),
             "success": ep.success,
             "n_steps": len(ep.steps),
         }

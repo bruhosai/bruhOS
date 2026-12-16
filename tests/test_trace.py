@@ -1,3 +1,5 @@
+import hashlib
+
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.runtime import Runtime
 from bruhos.sim.kinematic import SimBody
@@ -65,7 +67,10 @@ def test_chain_payload_has_hashes_not_video():
     p = ChainSink.anchor_payload(ep)
     assert p["trace_root"] == "0x" + ep.trace_root
     assert p["skillpack_hash"].startswith("sha256:")
-    assert set(p) == {"episode_id", "trace_root", "skillpack_hash", "brain_version", "success", "n_steps"}
+    # The anchor carries the brain version hash, never the raw version string.
+    assert p["brain_version_hash"] == "sha256:" + hashlib.sha256(ep.brain_version.encode()).hexdigest()
+    assert ep.brain_version not in p.values()
+    assert set(p) == {"episode_id", "trace_root", "skillpack_hash", "brain_version_hash", "success", "n_steps"}
 
 
 def test_lerobot_frames_match_features():

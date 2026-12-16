@@ -20,6 +20,13 @@ body {
   background: #3a8fec;
   -webkit-font-smoothing: antialiased;
 }
+h1,
+h2 {
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
 .sky {
   position: fixed;
   inset: 0;

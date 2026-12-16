@@ -27,6 +27,39 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+# A compound instruction made only of these target-free actions ("wave and
+# kick", "stand up then wave") can be planned in full, in order. Anything
+# with a target or another verb falls through to the single-action branches
+# below unchanged, so delivery phrases keep their existing plans.
+_SIMPLE_ACTIONS = (
+    (re.compile(r"^\s*(?:please\s+)?(?:stand up|get up|get back up)(?:\s+please)?\s*$"),
+     lambda m: _c("stand_up")),
+    (re.compile(r"^\s*(?:please\s+)?(?:wave(?:\s+(?:hello|hi|goodbye))?|say hi(?:\s+to me)?|hello|hi|greet)(?:\s+please)?\s*$"),
+     lambda m: _c("wave")),
+    (re.compile(r"^\s*(?:please\s+)?kick(?:\s+with your\s+(left|right)\s+foot|\s+(left|right))?(?:\s+please)?\s*$"),
+     lambda m: _c("kick", foot=m.group(1) or m.group(2) or "right")),
+    (re.compile(r"^\s*(?:please\s+)?(?:release(?:\s+it)?|drop it|let go|open your hand)(?:\s+please)?\s*$"),
+     lambda m: _c("release")),
+    (re.compile(r"^\s*(?:please\s+)?follow(?:\s+the)?\s+line(?:\s+please)?\s*$"),
+     lambda m: _c("follow_line")),
+)
+
+
+def _compound_simple(s: str) -> list[SkillCall] | None:
+    parts = re.split(r"\b(?:and then|then|and)\b", s)
+    if len(parts) < 2:
+        return None
+    calls = []
+    for part in parts:
+        for pattern, make in _SIMPLE_ACTIONS:
+            if (m := pattern.match(part)):
+                calls.append(make(m))
+                break
+        else:
+            return None
+    return calls
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +70,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if (compound := _compound_simple(s)) is not None:
+            return compound
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

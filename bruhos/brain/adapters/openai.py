@@ -7,6 +7,7 @@ import os
 import urllib.error
 import urllib.request
 from typing import Any, Callable
+from urllib.parse import urlsplit
 
 from bruhos._net import require_secure
 from bruhos.brain.base import Planner, parse_plan
@@ -58,6 +59,13 @@ class OpenAICompatPlanner(Planner):
                  api_key_env: str = "OPENAI_API_KEY", timeout: float = 20.0, json_mode: bool = True,
                  transport: Transport | None = None, allow_insecure: bool = False):
         self.base_url = (base_url or os.environ.get("BRUHOS_LLM_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
+        # urllib turns URL userinfo into a Basic Authorization header: it would replace the
+        # Bearer key below, and with a placeholder key the cleartext guard never runs at all,
+        # so an http://user:pass@host base_url would send that password in cleartext.
+        # Credentials belong in api_key/api_key_env, never in the URL. Do not echo the URL
+        # in the error -- it contains the credential being rejected.
+        if urlsplit(self.base_url).username is not None:
+            raise ValueError("base_url must not contain credentials; pass the API key via api_key/api_key_env")
         self.model = model or os.environ.get("BRUHOS_LLM_MODEL") or "gpt-4o-mini"
         self.api_key = api_key if api_key is not None else os.environ.get(api_key_env, "")
         if self.api_key not in PLACEHOLDER_KEYS:

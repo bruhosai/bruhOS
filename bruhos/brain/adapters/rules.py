@@ -27,6 +27,27 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _chamfer(s: str) -> bool:
+    """True for a chamfer instruction no skill can express.
+
+    No whitelist skill can chamfer: wave/walk_toward/grab/kick/follow_line/
+    stand_up/release take no chamfer argument, and none of them alone
+    does it, so planning the plain action would report success for
+    chamfering that never happened. A marker negated directly before it
+    ("do not chamfer", "without chamfering", "never chamfer", allowing only
+    "ever"/"please"/an -ly adverb between) is not it; a negator from an
+    earlier clause does not negate it. A noun/adjective use (see the controls in tests/test_rules_chamfer.py) is not an instruction either.
+    """
+    for m in re.finditer(r"\b(?:chamfer|chamfers|chamfering|chamfered)\b", s):
+        if re.search(r"\b(?:not|never|no|without|don t|do not|cannot|can t|won t|shouldn t|mustn t|doesn t|isn t|aren t|wasn t|weren t|hasn t|haven t|hadn t)"
+                     r"\s+(?:(?:ever|please|\w+ly)\s+)*$", s[:m.start()]):
+            continue
+        if (m.group() != 'chamfering' and re.search(r"\b(?:a|an|the)\s+$", s[:m.start()])):
+            continue  # noun/adjective use, not a chamfer instruction
+        return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +58,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _chamfer(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

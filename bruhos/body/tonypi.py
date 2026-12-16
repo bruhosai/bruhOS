@@ -65,7 +65,13 @@ class TonyPiBody(Body):
         imu = cfg.get("imu", {})
         if imu.get("enabled", True):
             from .imu import MPU6050
-            self.imu = MPU6050(imu.get("bus", 1), int(str(imu.get("address", "0x68")), 0),
+            raw_address = imu.get("address", "0x68")
+            try:
+                address = raw_address if isinstance(raw_address, int) else int(str(raw_address), 0)
+            except ValueError:
+                raise ValueError(f"[imu] address must be an integer or hex string like '0x68', "
+                                 f"got {raw_address!r}") from None
+            self.imu = MPU6050(imu.get("bus", 1), address,
                                imu.get("fall_deg", 55.0), imu.get("forward_sign", 1))
 
     def observe(self) -> Observation:

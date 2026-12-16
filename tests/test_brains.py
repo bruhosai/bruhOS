@@ -4,7 +4,7 @@ import pytest
 
 from bruhos.brain import IntegrationError, make_planner, parse_plan
 from bruhos.brain.adapters.groot_s2 import GR00TS2Planner
-from bruhos.brain.adapters.lfm3_omni import LFM3OmniPlanner, plan_schema
+from bruhos.brain.adapters.lfm3_omni import EXAMPLES, LFM3OmniPlanner, plan_schema
 from bruhos.brain.adapters.lerobot_policy import LeRobotPolicyPlanner
 from bruhos.brain.adapters.openai import OpenAICompatPlanner
 from bruhos.brain.adapters.qwen_vl import QwenVLPlanner
@@ -117,3 +117,18 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+def test_lfm3_examples_cannot_be_mutated_by_an_importer():
+    """EXAMPLES used to be a module-level list that messages() re-read on every
+    plan, so any importer could append/clear few-shot examples and silently
+    change every LFM planner's prompt while brain_version stayed the same."""
+    assert isinstance(EXAMPLES, tuple)
+    with pytest.raises(AttributeError):
+        EXAMPLES.append(("injected ask", "injected plan"))  # type: ignore[attr-defined]
+    cap = []
+    LFM3OmniPlanner(transport=fake_chat(cap)).plan("Wave.", SimBody().observe(), [])
+    msgs = cap[0][2]["messages"]
+    # system + one user/assistant pair per example + the real instruction
+    assert len(msgs) == 1 + 2 * len(EXAMPLES) + 1
+    assert msgs[-1]["content"].endswith("Instruction: Wave.")

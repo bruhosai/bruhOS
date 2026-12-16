@@ -12,11 +12,55 @@ from __future__ import annotations
 
 import argparse
 import json
+import signal
 import sys
 import tomllib
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from typing import Any
 
 from bruhos import __version__
+
+
+class _TerminalHangup(Exception):
+    """Raised in the main thread when the controlling terminal hangs up."""
+
+
+@contextmanager
+def _hangup_guard(on_hangup: Callable[[], None] | None = None) -> Iterator[None]:
+    """Turn SIGHUP into an exception so run cleanup (halt/flush/close) runs.
+
+    Without this, closing the terminal or dropping the SSH session kills
+    ``bruhos run`` mid-motion with the default disposition: ``body.halt()``,
+    the sink flush and ``body.close()`` in ``cmd_run`` never execute.
+    Further hangups are ignored once the first starts unwinding, so cleanup
+    itself cannot be interrupted by a repeated SIGHUP.
+    """
+    if not hasattr(signal, "SIGHUP"):
+        yield
+        return
+
+    def handler(signum: int, frame: Any) -> None:
+        signal.signal(signal.SIGHUP, signal.SIG_IGN)
+        if on_hangup is not None:
+            try:
+                on_hangup()
+            except Exception:
+                pass  # best effort: unwinding to cleanup matters more
+        raise _TerminalHangup
+
+    try:
+        previous = signal.signal(signal.SIGHUP, handler)
+    except (ValueError, OSError):
+        yield  # not the main thread / unsupported: keep default behaviour
+        return
+    try:
+        yield
+    finally:
+        try:
+            signal.signal(signal.SIGHUP, previous)
+        except (ValueError, OSError):
+            pass
 
 
 def _load_config(path: str | None) -> dict[str, Any]:
@@ -58,14 +102,17 @@ def cmd_run(a: argparse.Namespace) -> int:
     body = _body(a.body, cfg, a.fall_prob, a.seed)
     sinks = SinkDispatcher([LocalSink(a.traces or cfg.get("trace", {}).get("root", "traces"))])
     rt = Runtime(body, _brain(a.brain, cfg), sinks)
-    try:
-        ep = rt.run(a.instruction)
-    except KeyboardInterrupt:
-        rt.stop()
-        return 130
-    finally:
-        sinks.flush(5)
-        body.close()
+    with _hangup_guard(rt.stop):
+        try:
+            ep = rt.run(a.instruction)
+        except _TerminalHangup:
+            return 129  # 128 + SIGHUP
+        except KeyboardInterrupt:
+            rt.stop()
+            return 130
+        finally:
+            sinks.flush(5)
+            body.close()
     for s in ep.steps:
         o = s.outcome
         args = ", ".join(f"{k}={v}" for k, v in s.call["args"].items())

@@ -62,3 +62,32 @@ def test_shorthand_rejects_duplicate_arg():
 def test_catalog_hash_stable():
     assert catalog_hash() == catalog_hash()
     assert catalog_hash().startswith("sha256:")
+
+
+@pytest.mark.parametrize("skill", ["grab", "release", "stand_up"])
+def test_stop_during_skill_reports_stopped_not_failed(skill):
+    """An e-stop landing mid-primitive must surface as STOPPED (like kick/wave via
+    _refused), not FAILED — FAILED sends the runtime down the replan path and
+    mislabels the trace. stand_up must also not dispatch its second recovery
+    primitive after the stop."""
+    from bruhos.schemas import Status
+    from bruhos.sim import SimBody, World
+    from bruhos.skills import SkillContext, run_skill
+
+    body = SimBody(World.tabletop())
+    if skill == "stand_up":
+        body.world.fallen, body.world.fell_forward = True, True
+    stopped, dispatched = [], []
+    orig_act = body.act
+
+    def act(primitive):
+        dispatched.append(primitive)
+        stopped.append(True)  # stop lands while the primitive runs
+        body.halt()
+        return orig_act(primitive)
+
+    body.act = act
+    out = run_skill(SkillContext(body, should_stop=lambda: bool(stopped)), SkillCall(skill, {}))
+    assert out.status is Status.STOPPED
+    if skill == "stand_up":
+        assert dispatched == ["stand_up_front"]  # no second dispatch after the stop

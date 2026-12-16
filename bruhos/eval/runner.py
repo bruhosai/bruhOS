@@ -27,7 +27,11 @@ def load_prompts(path: str | Path = PROMPTS) -> list[dict[str, Any]]:
 
 
 def check(expect: str, ep: Episode, world: World) -> bool:
-    kind, _, arg = expect.partition(":")
+    kind, sep, arg = expect.partition(":")
+    if kind in {"event", "holding", "near", "facing"} and not arg:
+        raise ValueError(f"expectation {expect!r} needs an argument after ':'")
+    if kind in {"success", "stopped", "no_plan"} and sep:
+        raise ValueError(f"expectation {expect!r} takes no argument")
     if kind == "event":
         return arg in world.events
     if kind == "holding":

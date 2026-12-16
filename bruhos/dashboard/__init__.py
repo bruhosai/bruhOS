@@ -56,6 +56,11 @@ def status_data(root):
 
 
 class Handler(BaseHTTPRequestHandler):
+    # Every reply carries Content-Length, so HTTP/1.1 keep-alive is safe and
+    # the console's 2-second /status poll reuses one connection instead of
+    # paying a fresh TCP connection (and server thread) per request.
+    protocol_version = 'HTTP/1.1'
+
     def __init__(self, *args, root, **kwargs):
         self.root = root
         super().__init__(*args, **kwargs)

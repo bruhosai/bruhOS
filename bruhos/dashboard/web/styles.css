@@ -609,3 +609,43 @@ footer p {
     scroll-behavior: auto;
   }
 }
+@media (prefers-contrast: more) {
+  .activity-panel {
+    background: #fff;
+    border-color: var(--cobalt-d);
+  }
+  .panel-head,
+  .episode {
+    border-bottom-color: #2443d866;
+  }
+  .filters {
+    background: #fff;
+    border-color: var(--cobalt);
+  }
+  .filters button[aria-pressed="true"] {
+    background: var(--cobalt);
+    color: #fff;
+    box-shadow: none;
+  }
+  .status-pill {
+    background: #fff;
+    border-color: var(--cobalt-d);
+    color: var(--cobalt-d);
+  }
+  .status-pill i {
+    background: var(--cobalt-d);
+  }
+  .status-pill.offline i {
+    background: #8b4a31;
+  }
+  .pill {
+    border: 1px solid var(--cobalt-d);
+  }
+  .runtime-strip,
+  footer {
+    border-color: var(--cobalt-d);
+  }
+  .trace-note {
+    opacity: 1;
+  }
+}

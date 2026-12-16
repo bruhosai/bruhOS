@@ -46,6 +46,7 @@ def test_empty_root_and_http_asset_boundary(tmp_path):
             with urlopen(url+path) as response:
                 assert response.status == 200
                 assert response.headers['X-Content-Type-Options'] == 'nosniff'
+                assert "form-action 'none'" in response.headers['Content-Security-Policy']
         with urlopen(url+'/status') as response:
             assert json.load(response)['episodes'] == []
         for path in ('/secret.txt', '/../secret.txt', '/camera.jpg'):

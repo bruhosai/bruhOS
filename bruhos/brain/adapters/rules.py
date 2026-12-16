@@ -26,6 +26,38 @@ def _target(text: str) -> str | None:
 def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
+_NUM = (r"(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
+        r"fifteen|twenty|thirty|forty|fifty|sixty|few|several|couple(?:\s+of)?)")
+_UNIT = r"(?:seconds?|minutes?|hours?|moments?|meters?|metres?|centimeters?|centimetres?|feet|foot|yards?|inches|inch)"
+_EXTENT = re.compile(
+    r"\b(?:halfway|partway)\b"
+    r"|\bfor\s+(?:a\s+|an\s+|the\s+next\s+|next\s+)?" + _NUM + r"?\s*" + _UNIT + r"\b(?!\s+time\b)"
+    r"|\bwithin\s+(?:a\s+|an\s+)?" + _NUM + r"?\s*"
+    r"(?:meters?|metres?|centimeters?|centimetres?|feet|foot|yards?|inches|inch)\b"
+    r"|\b" + _NUM + r"\s+(?:meters?|metres?|feet|foot|yards?)\s+(?:from|short\s+of)\b")
+
+
+def _bounded_extent(s: str) -> bool:
+    """True when an explicit distance/duration bound is named.
+
+    No whitelist skill can stop halfway, walk only two metres, stay a
+    metre away, or wave/hold/look for ten seconds: walk_toward takes only
+    a target/stop distance the planner never derives from the bound,
+    follow_line only a step count, kick only a foot, and
+    grab/release/wave/stand_up/look_at take no duration. Planning the
+    skill anyway runs it to completion and reports success for a
+    different extent than asked. Digits are stripped before planning, so
+    "for 10 seconds" arrives as "for seconds" and still matches. A
+    negated bound ("not halfway") does not fire, and "for me" / "for the
+    second time" name no bound.
+    """
+    for m in _EXTENT.finditer(s):
+        before = s[max(0, m.start() - 20):m.start()]
+        if re.search(r"\b(not|no|never)\s+(?:only\s+)?$", before):
+            continue
+        return True
+    return False
+
 
 class RulesPlanner(Planner):
     name = "rules"
@@ -37,6 +69,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _bounded_extent(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

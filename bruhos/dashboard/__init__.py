@@ -12,7 +12,7 @@ from bruhos._net import is_loopback
 from bruhos.trace import load_episode, verify_episode
 
 WEB = Path(__file__).with_name('web')
-PUBLIC = {'/': WEB / 'index.html'} | {
+PUBLIC = {'/': WEB / 'index.html', '/favicon.ico': WEB / 'assets' / 'favicon.png'} | {
     '/' + p.relative_to(WEB).as_posix(): p
     for p in WEB.rglob('*') if p.is_file()
 }

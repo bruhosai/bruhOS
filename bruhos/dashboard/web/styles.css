@@ -74,6 +74,10 @@ summary:focus-visible {
 .brand b {
   font-weight: 600;
 }
+.brand img {
+  aspect-ratio: 1;
+  flex: none;
+}
 .nav-right {
   display: flex;
   align-items: center;
@@ -170,6 +174,7 @@ summary:focus-visible {
   position: relative;
   height: 400px;
   width: 100%;
+  aspect-ratio: 1;
   object-fit: contain;
   filter: drop-shadow(0 20px 35px #13246e24);
 }

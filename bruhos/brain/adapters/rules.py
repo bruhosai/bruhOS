@@ -27,6 +27,26 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _backwards(s: str) -> bool:
+    """True for a backwards/reverse action no skill can perform as asked.
+
+    "Walk backwards to the red block" / "Kick the ball backwards" /
+    "Follow the line backwards" drop the direction word and plan the
+    forward action, reporting success for the opposite motion. No
+    whitelist skill takes a direction, so the faithful plan is no plan.
+    A negated marker ("walk to the block, not backwards") is not a
+    backwards instruction and still plans.
+    """
+    markers = [m for m in re.finditer(r"\b(?:backwards?|in reverse|reversed?)\b", s)
+               if not re.search(r"\b(?:not|never|no|instead of)\s+(?:\w+\s+){0,2}$",
+                                s[: m.start()])]
+    if not markers:
+        return False
+    return bool(re.search(
+        r"\b(?:walk|go|come|approach|move|kick|follow|look|face|turn|"
+        r"wave|grab|put|bring|carry|stand)\b", s))
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +57,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _backwards(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

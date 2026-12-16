@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from bruhos._net import require_secure
 from bruhos.brain.base import Planner, parse_plan
 from bruhos.schemas import Observation, SkillCall
 
@@ -20,7 +21,10 @@ class LeRobotPolicyPlanner(Planner):
     name = "lerobot_policy"
 
     def __init__(self, url: str = "http://127.0.0.1:8100/plan", timeout: float = 10.0,
-                 transport: Transport | None = None):
+                 transport: Transport | None = None, allow_insecure: bool = False):
+        # Every plan request carries the instruction and the full observation:
+        # refuse to send them in cleartext to anything but this machine.
+        require_secure(url, "the instruction and observation", allow_insecure)
         self.url = url
         self.timeout = timeout
         self.transport = transport or http_post

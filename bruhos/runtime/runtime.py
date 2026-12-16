@@ -114,7 +114,17 @@ class Runtime:
                 ep.falls += 1
                 if self._recover(ep, after) is None:
                     return
-                continue                     # resume the interrupted skill
+                # Resume the interrupted skill. follow_line's progress is
+                # internal to the skill, so resume it with only the steps
+                # it had not completed when it fell.
+                done_steps = outcome.data.get("steps")
+                if call.skill == "follow_line" and isinstance(done_steps, int):
+                    remaining = call.args.get("steps", 0) - done_steps
+                    if remaining <= 0:
+                        i += 1
+                        continue
+                    plan[i] = SkillCall("follow_line", {"steps": remaining})
+                continue
             if outcome.status is Status.STOPPED:
                 ep.end_reason = "stopped"
                 ep.success = call.skill == "stop" and plan[-1].skill == "stop"

@@ -141,11 +141,15 @@ def follow_line(ctx: SkillContext, args: dict) -> Outcome:
             prim = "forward"
         if not ctx.body.act(prim):
             return _refused(ctx, prim)
-        if prim == "forward":
-            done += 1
         obs = ctx.body.observe()
         if (f := _fallen(obs)):
-            return f
+            # Report progress so the runtime resumes with only the remaining
+            # steps; the primitive that fell did not move the robot, so it
+            # is not counted in `done`.
+            return Outcome(Status.FALLEN, f.detail,
+                           {**f.data, "steps": done})
+        if prim == "forward":
+            done += 1
         if not obs.line.visible:
             if done == 0:
                 return Outcome(Status.FAILED, "lost line", {"steps": done})

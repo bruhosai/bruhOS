@@ -127,10 +127,13 @@ class ElizaBridgeBody(Body):
         box: list[dict[str, Any]] = []
         self._pending[rid] = (done, box)
         try:
-            self.ws.send(json.dumps({
-                "type": "command", "request_id": rid, "timestamp": datetime.now(UTC).isoformat(),
-                "command": command, "payload": payload, "preempt": preempt,
-            }))
+            try:
+                self.ws.send(json.dumps({
+                    "type": "command", "request_id": rid, "timestamp": datetime.now(UTC).isoformat(),
+                    "command": command, "payload": payload, "preempt": preempt,
+                }))
+            except Exception as e:  # dead socket: same failure as no response, not a raw crash
+                raise BridgeError(f"{command}: bridge connection closed ({e})") from e
             if not done.wait(self.timeout) or not box:
                 raise BridgeError(f"{command}: no response from bridge")
             return box[0]
@@ -146,6 +149,10 @@ class ElizaBridgeBody(Body):
         return {k: float(v.get("duration_s", 1.0)) for k, v in groups.items() if isinstance(v, dict)}
 
     def observe(self) -> Observation:
+        if self._closed.is_set():
+            # Telemetry/perception stop updating on disconnect; serving the last frame
+            # would let detect/stand_up certify success on a dead bridge.
+            raise BridgeError("bridge connection closed; no observation available")
         self.frame += 1
         tel = self._telemetry
         roll = math.degrees(float(tel.get("imu_roll", 0.0)))

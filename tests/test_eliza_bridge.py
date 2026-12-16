@@ -7,7 +7,7 @@ import pytest
 pytest.importorskip("websockets")
 from websockets.sync.server import serve  # noqa: E402
 
-from bruhos.body.eliza_bridge import ElizaBridgeBody, to_detection  # noqa: E402
+from bruhos.body.eliza_bridge import BridgeError, ElizaBridgeBody, to_detection  # noqa: E402
 from bruhos.brain import make_planner  # noqa: E402
 from bruhos.runtime import Runtime  # noqa: E402
 
@@ -142,4 +142,29 @@ def test_runtime_runs_on_bridge(bridge):
     ep = Runtime(body, make_planner("rules")).run("Wave hello.")
     assert ep.success
     assert ("action.play", {"name": "wave"}) in bridge.commands
+    body.close()
+
+
+def test_observe_after_disconnect_does_not_serve_stale_state(bridge):
+    body = _body(bridge)
+    time.sleep(0.1)
+    assert body.observe().objects  # live telemetry/perception arrived
+    body._closed.set()  # what the reader thread sets when the bridge disconnects
+    with pytest.raises(BridgeError, match="connection closed"):
+        body.observe()
+    body.close()
+
+
+def test_act_on_dead_socket_fails_instead_of_raising_raw(bridge):
+    body = _body(bridge)
+
+    class DeadWS:
+        def send(self, _):
+            raise ConnectionError("socket closed")
+
+        def close(self):
+            pass
+
+    body.ws = DeadWS()
+    assert not body.act("wave")
     body.close()

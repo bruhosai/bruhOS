@@ -27,6 +27,27 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _slide(s: str) -> bool:
+    """True for a slide instruction no skill can express.
+
+    No whitelist skill slides: wave/walk_toward/grab/kick/follow_line/
+    stand_up/release take no slide argument, and none of them alone
+    slides, so planning the plain action would report success for
+    sliding that never happened. A marker negated directly before it
+    ("do not slide", "without sliding", "never slide", allowing only
+    "ever"/"please" between) is not it; a negator from an earlier
+    clause does not negate it.
+    """
+    for m in re.finditer(r"\b(?:slide|slides|sliding|slid)\b", s):
+        if re.search(r"\b(?:not|never|no|without|don t|do not|cannot|can t|won t)"
+                     r"\s+(?:ever\s+|please\s+)?$", s[:m.start()]):
+            continue
+        if m.group() == "slide" and re.search(r"\b(?:the|a|an|on|in|under|near|by)\s+$", s[:m.start()]):
+            continue  # slide as a noun naming a place, not an instruction
+        return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +58,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _slide(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

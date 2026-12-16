@@ -50,6 +50,16 @@ summary:focus-visible {
   max-width: 1440px;
   margin: auto;
   padding: 0 clamp(20px, 4.4vw, 68px);
+  /* Fill the visible viewport (dvh tracks mobile browser chrome, unlike
+     100vh which extends under it) so the footer rests at the bottom on
+     short pages instead of floating mid-screen. */
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+main {
+  flex: 1;
 }
 .mono {
   font-family: var(--mono);

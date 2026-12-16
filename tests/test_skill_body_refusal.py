@@ -109,3 +109,21 @@ def test_runtime_does_not_mark_a_refused_skill_successful():
     ep = Runtime(body, FixedPlanner([SkillCall("wave")])).run("Wave hello.")
     assert not ep.success
     assert ep.steps[-1].outcome["status"] == Status.FAILED.value
+
+
+def test_detect_scan_completes_a_full_revolution_when_turn_step_does_not_divide_360():
+    body = RefusingBody()
+    body.turn_step_deg = 100.0
+    out = _run(body, "detect", target="red_block")
+    assert out.status is Status.FAILED
+    # ceil(360 / 100) = 4 turns; truncating to 3 turns only sweeps 300 degrees.
+    assert body.acts == ["turn_left"] * 4
+
+
+def test_detect_scan_rejects_a_non_positive_turn_step_without_turning():
+    body = RefusingBody()
+    body.turn_step_deg = 0.0
+    out = _run(body, "detect", target="red_block")
+    assert out.status is Status.FAILED
+    assert "turn_step_deg" in out.detail
+    assert body.acts == []

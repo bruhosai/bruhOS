@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import tomllib
 from typing import Any
@@ -159,8 +160,39 @@ def main(argv: list[str] | None = None) -> int:
     dashboard.add_argument("--port", type=int, default=8765)
     dashboard.set_defaults(fn=cmd_dashboard)
 
-    a = p.parse_args(argv)
-    return a.fn(a)
+    try:
+        a = p.parse_args(argv)
+        rc = a.fn(a)
+    except SystemExit:
+        # --help/--version print into the stdout buffer, then raise; flush here
+        # so a closed pipe is reported as 141, not at interpreter shutdown.
+        if not _flush_stdout():
+            return 141
+        raise
+    except BaseException:
+        _flush_stdout()  # silence shutdown flush; keep the original error
+        raise
+    if not _flush_stdout():
+        return 141
+    return rc
+
+
+def _flush_stdout() -> bool:
+    """Flush buffered stdout; False if the reader already closed the pipe.
+
+    Small command outputs never fill the pipe buffer, so without this the
+    BrokenPipeError only surfaces during interpreter shutdown, printing
+    "Exception ignored" and exiting 120 instead of 141 (128 + SIGPIPE).
+    """
+    try:
+        sys.stdout.flush()
+    except BrokenPipeError:
+        try:  # point stdout at devnull so shutdown does not flush it again
+            os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        except OSError:
+            pass
+        return False
+    return True
 
 
 if __name__ == "__main__":

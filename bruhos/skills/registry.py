@@ -53,6 +53,18 @@ class SkillContext:
     should_stop: Callable[[], bool] = lambda: False
     max_steps: int = 120
 
+    def __post_init__(self) -> None:
+        # max_steps is the primitive budget every looping skill enforces with
+        # range(max_steps): a float/inf/nan/str budget crashes inside the
+        # skill, a negative one silently reads as "aim/walk timeout" without
+        # a single primitive, and True quietly shrinks the budget to 1.
+        # Reject those here, at construction, like RuntimeConfig's budgets.
+        # Zero stays valid: a deliberately disabled budget.
+        if isinstance(self.max_steps, bool) or not isinstance(self.max_steps, int) or self.max_steps < 0:
+            raise ValueError(f"max_steps must be a non-negative integer, got {self.max_steps!r}")
+        if not callable(self.should_stop):
+            raise ValueError(f"should_stop must be callable, got {self.should_stop!r}")
+
 
 SkillFn = Callable[[SkillContext, dict[str, Any]], Outcome]
 

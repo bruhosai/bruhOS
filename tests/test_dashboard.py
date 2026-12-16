@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+import re
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -8,7 +9,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import WEB, Handler, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +82,9 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_decorative_ghost_text_is_not_selectable():
+    css = (WEB / 'styles.css').read_text()
+    ghost = re.search(r'\.ghost\s*\{([^}]*)\}', css)
+    assert ghost and 'user-select: none' in ghost.group(1)

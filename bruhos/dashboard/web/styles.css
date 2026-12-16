@@ -156,6 +156,22 @@ summary:focus-visible {
 .status-pill.offline i {
   background: var(--gold);
 }
+@media (forced-colors: active) {
+  /* The dot's white/gold backgrounds are both forced to the same
+     system color, so keep connected vs disconnected distinguishable
+     by fill instead: solid CanvasText vs a hollow Canvas ring. */
+  .status-pill {
+    border-color: CanvasText;
+  }
+  .status-pill i {
+    forced-color-adjust: none;
+    background: CanvasText;
+    border: 1px solid CanvasText;
+  }
+  .status-pill.offline i {
+    background: Canvas;
+  }
+}
 #mode {
   color: var(--ice);
 }

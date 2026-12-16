@@ -27,6 +27,18 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+_WIGGLE_SHUFFLE = re.compile(r"\b(wiggl\w*|shuffl\w*)\b")
+# The negator must bind immediately to the marker: allowing an intervening
+# word would let a negator from an earlier clause ("Never wave, wiggle ...")
+# negate a later marker it does not govern.
+_NEGATED_BEFORE = re.compile(r"\b(not|never|without|no|don t|do not)\s+$")
+
+
+def _wiggle_shuffle(s: str) -> bool:
+    """A wiggle/shuffle no whitelist skill can express (unless negated)."""
+    return any(not _NEGATED_BEFORE.search(s[: m.start()]) for m in _WIGGLE_SHUFFLE.finditer(s))
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +49,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _wiggle_shuffle(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

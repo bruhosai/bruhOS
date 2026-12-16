@@ -81,3 +81,16 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_meta_wraps_long_unbroken_body_names():
+    from pathlib import Path
+    import re
+
+    css = (
+        Path(__file__).parent.parent
+        / 'bruhos' / 'dashboard' / 'web' / 'styles.css'
+    ).read_text()
+    block = re.search(r'(?m)^\.episode-meta\s*\{([^}]*)\}', css)
+    assert block is not None
+    assert 'overflow-wrap: anywhere' in block.group(1)

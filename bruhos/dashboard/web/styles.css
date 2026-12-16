@@ -345,6 +345,7 @@ summary:focus-visible {
   font-size: 11px;
   margin-top: 5px;
   color: #43588e;
+  overflow-wrap: anywhere;
 }
 .result {
   display: flex;

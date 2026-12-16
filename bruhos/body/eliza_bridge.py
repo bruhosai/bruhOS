@@ -201,6 +201,11 @@ class ElizaBridgeBody(Body):
                     ok = False
                     break
                 time.sleep(w["heartbeat_s"])
+                if self._halted.is_set() or self._deadman.is_set():
+                    # halt() may have acked a stop while we slept; a heartbeat
+                    # walk.set now would re-energize motion after that stop.
+                    ok = False
+                    break
                 if not self._send("walk.set", params).get("ok"):
                     ok = False
                     break

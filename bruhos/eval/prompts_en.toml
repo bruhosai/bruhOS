@@ -4,6 +4,7 @@
 #   holding:<obj>     robot ends holding obj
 #   near:<obj>        episode succeeded and robot ends within 0.15 m of obj
 #   facing:<obj>      episode succeeded and obj ends within 8 degrees of heading
+#   skill:<s>         a planned step ran skill s successfully (runtime recovery steps do not count)
 #   success           episode completed every planned skill
 #   stopped           episode ended by the stop skill
 #   no_plan           brain correctly refused (out-of-scope instruction)
@@ -79,7 +80,7 @@ world = { line_m = 0.6 }
 
 [[prompt]]
 text = "Stand up."
-expect = ["event:stood_up", "success"]
+expect = ["skill:stand_up", "event:stood_up", "success"]
 world = { fallen = true, fell_forward = false }
 
 [[prompt]]

@@ -117,3 +117,14 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+def test_system_prompt_stop_example_matches_plan_envelope():
+    # json_object mode and the LFM3 json_schema both require a top-level object,
+    # so the prompt's stop example must use the {"plan": [...]} envelope too.
+    from bruhos.brain.adapters.openai import SYSTEM_PROMPT
+
+    stop_line = next(line for line in SYSTEM_PROMPT.splitlines() if '"stop" or similar' in line)
+    example = stop_line.split("return exactly ", 1)[1].rstrip(".")
+    assert json.loads(example) == {"plan": [{"skill": "stop", "args": {}}]}
+    assert [c.skill for c in parse_plan(example)] == ["stop"]

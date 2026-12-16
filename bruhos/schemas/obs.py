@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
@@ -13,6 +14,24 @@ class Detection:
     bearing_deg: float = 0.0        # + left, - right, relative to heading
     distance_m: float | None = None
     confidence: float = 1.0
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.label, str) or not self.label.strip():
+            raise ValueError("detection label must be a non-empty string")
+        if self.color is not None and (not isinstance(self.color, str) or not self.color.strip()):
+            raise ValueError("detection color must be a non-empty string or None")
+        for field_name, value in (("bearing_deg", self.bearing_deg), ("confidence", self.confidence)):
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+                raise ValueError(f"detection {field_name} must be a finite number")
+        if not 0.0 <= self.confidence <= 1.0:
+            raise ValueError("detection confidence must lie in [0, 1]")
+        if self.distance_m is not None and (
+            isinstance(self.distance_m, bool)
+            or not isinstance(self.distance_m, (int, float))
+            or not math.isfinite(self.distance_m)
+            or self.distance_m < 0.0
+        ):
+            raise ValueError("detection distance_m must be a finite non-negative number or None")
 
     @property
     def name(self) -> str:

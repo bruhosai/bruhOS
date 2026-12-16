@@ -147,13 +147,17 @@ class SimBody(Body):
         return True
 
     def _reachable(self, reach: float, cone: float, pred) -> WorldObject | None:
+        # Nearest first, then most centred -- the same ordering Observation.find
+        # uses, so the hand takes the object the brain was looking at instead of
+        # whichever equally near object happens to be first in the scene list.
         w, best = self.world, None
         for o in w.objects:
             if o.in_box or o is w.holding or not pred(o):
                 continue
             dist, bearing = w.relative(o)
-            if dist <= reach and abs(bearing) <= cone and (best is None or dist < best[0]):
-                best = (dist, o)
+            key = (dist, abs(bearing))
+            if dist <= reach and abs(bearing) <= cone and (best is None or key < best[0]):
+                best = (key, o)
         return best[1] if best else None
 
     def _p_grab(self) -> bool:

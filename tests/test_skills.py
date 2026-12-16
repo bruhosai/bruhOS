@@ -1,3 +1,5 @@
+import math
+
 import pytest
 
 from bruhos.schemas import SkillCall, parse_call
@@ -62,3 +64,18 @@ def test_shorthand_rejects_duplicate_arg():
 def test_catalog_hash_stable():
     assert catalog_hash() == catalog_hash()
     assert catalog_hash().startswith("sha256:")
+
+
+def test_grab_prefers_centred_object_at_equal_distance():
+    # Two blocks at exactly the same distance: the edge-of-cone one is first
+    # in the scene list, the centred one second. Observation.find ranks the
+    # centred one first, so the hand must grab that one too.
+    from bruhos.sim.kinematic import SimBody, World, WorldObject
+
+    edge = WorldObject("block", "red",
+                       0.1 * math.cos(math.radians(19)), 0.1 * math.sin(math.radians(19)))
+    centre = WorldObject("block", "blue", 0.1, 0.0)
+    body = SimBody(World(objects=[edge, centre]))
+    assert body.observe().find("block").name == "blue_block"
+    assert body.act("grab")
+    assert body.world.holding is centre

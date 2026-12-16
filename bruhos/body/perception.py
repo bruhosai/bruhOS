@@ -43,6 +43,15 @@ class Detector(Protocol):
     def detect(self, frame) -> list[Detection]: ...
 
 
+def _bbox_iou(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> float:
+    """Intersection-over-union of two (x, y, w, h) boxes."""
+    ix = max(0, min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0]))
+    iy = max(0, min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1]))
+    inter = ix * iy
+    union = a[2] * a[3] + b[2] * b[3] - inter
+    return inter / union if union > 0 else 0.0
+
+
 @dataclass
 class ColorBlobDetector:
     camera: CameraModel = field(default_factory=CameraModel)
@@ -56,7 +65,7 @@ class ColorBlobDetector:
         import numpy as np
 
         hsv = cv2.cvtColor(cv2.GaussianBlur(frame, (5, 5), 0), cv2.COLOR_BGR2HSV)
-        out = []
+        found: list[tuple[Detection, tuple[int, int, int, int]]] = []
         for color, ranges in self.hsv.items():
             mask = np.zeros(hsv.shape[:2], np.uint8)
             for lo, hi in ranges:
@@ -70,10 +79,22 @@ class ColorBlobDetector:
             if area < self.min_area_px:
                 continue
             x, y, w, h = cv2.boundingRect(c)
-            out.append(Detection(self.label, color, round(self.camera.bearing(x + w / 2), 2),
-                                 self.camera.distance(max(w, h), self.size_m),
-                                 round(min(1.0, area / (w * h)), 3)))
-        return out
+            found.append((Detection(self.label, color, round(self.camera.bearing(x + w / 2), 2),
+                                    self.camera.distance(max(w, h), self.size_m),
+                                    round(min(1.0, area / (w * h)), 3)), (x, y, w, h)))
+        # Overlapping HSV ranges (a tuned orange next to red, say) segment the same
+        # physical blob twice. One object must be reported once: suppress a box that
+        # near-duplicates an already-kept one, keeping the higher-confidence color.
+        kept: list[tuple[Detection, tuple[int, int, int, int]]] = []
+        for det, box in found:
+            for i, (other, other_box) in enumerate(kept):
+                if _bbox_iou(box, other_box) >= 0.75:
+                    if det.confidence > other.confidence:
+                        kept[i] = (det, box)
+                    break
+            else:
+                kept.append((det, box))
+        return [det for det, _ in kept]
 
 
 @dataclass

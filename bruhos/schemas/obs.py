@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
@@ -49,7 +50,12 @@ class Observation:
     holding: str | None = None
 
     def find(self, target: str) -> Detection | None:
-        hits = [d for d in self.objects if d.matches(target)]
+        # A detection whose bearing or distance is not finite cannot be aimed at or
+        # walked to: NaN comparisons would let it win the nearest-hit sort and the
+        # skills would steer on it. It reads as not seen instead.
+        hits = [d for d in self.objects if d.matches(target)
+                and math.isfinite(d.bearing_deg)
+                and (d.distance_m is None or math.isfinite(d.distance_m))]
         if not hits:
             return None
         return min(hits, key=lambda d: (d.distance_m if d.distance_m is not None else 1e9, abs(d.bearing_deg)))

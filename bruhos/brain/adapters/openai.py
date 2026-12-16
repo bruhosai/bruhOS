@@ -88,7 +88,7 @@ class OpenAICompatPlanner(Planner):
             payload["response_format"] = {"type": "json_object"}
         payload.update(self.extra_payload(catalog))
         headers = {"Content-Type": "application/json"}
-        if self.api_key:
+        if self.api_key not in PLACEHOLDER_KEYS:
             headers["Authorization"] = f"Bearer {self.api_key}"
         raw = self.transport(f"{self.base_url}/chat/completions", headers, json.dumps(payload).encode(), self.timeout)
         content = json.loads(raw)["choices"][0]["message"]["content"]

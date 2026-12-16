@@ -86,7 +86,15 @@
                 ><span
                   ><b id="verified">—</b>
                   <span id="verified-label">traces verified</span></span
-                >
+                ><span
+                  class="verified-bar"
+                  id="verified-bar"
+                  role="progressbar"
+                  aria-label="Traces verified"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  ><span id="verified-fill"></span
+                ></span>
               </div>
               <div class="filters" role="group" aria-label="Filter episodes">
                 <button type="button" aria-pressed="true" data-filter="all">

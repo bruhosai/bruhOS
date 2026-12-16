@@ -92,6 +92,7 @@ async function update() {
     });
     if (!response.ok) throw new Error("Status unavailable");
     const data = await response.json();
+    if (!data || !Array.isArray(data.episodes)) throw new Error("Status unavailable");
     $("connection").classList.remove("offline");
     $("connection").lastElementChild.textContent = "Trace console connected";
     $("mode").textContent = "SAVED EPISODES · READ ONLY";

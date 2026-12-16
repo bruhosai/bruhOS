@@ -27,6 +27,29 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _smell_sniff(s: str) -> bool:
+    """True for a smell/sniff instruction no skill can express.
+
+    No catalog skill takes such an argument, so planning only the
+    supported half of a compound instruction would report success for
+    work that never happened. A negated marker ("do not ...",
+    "without ...", "never ...") is a prohibition, not a request, but
+    the negator must govern the marker directly (only filler such as
+    "ever"/"just"/"under any circumstances" in between): a negator on
+    another verb, "not only", or a bare "No, ..." interjection does
+    not suppress the guard.
+    """
+    for m in re.finditer(r"\b(?:smell|smells|smelling|smelled|smelt|sniff|sniffs|sniffing|sniffed)\b", s):
+        before = s[max(0, m.start() - 48):m.start()]
+        if re.search(r"\bno\s{2,}(?:(?:ever|please|do|does|a|an|the|any|just|really|under|circumstances)\s+)*$", before):
+            return True
+        if re.search(r"\b(?:not|never|no|without|don t|do not|aren t|isn t|is not|are not|cannot|can t|won t)"
+                     r"(?:\s+(?:ever|please|do|does|a|an|the|any|just|really|under|circumstances))*\s+$", before):
+            continue
+        return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +60,14 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        # No catalog skill can smell/sniff. In a compound instruction
+        # ("smell and wave") planning only the supported half would
+        # report success for work that was never done, so plan
+        # nothing instead. A negated marker ("do not smell, wave") is
+        # a prohibition, not a request, so it does not block the rest.
+        # A stop above still halts: safety first.
+        if _smell_sniff(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

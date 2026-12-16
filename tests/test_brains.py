@@ -117,3 +117,47 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+@pytest.mark.parametrize("instruction", [
+    "Smell the flower and wave.",
+    "Sniff, then pick up the red block.",
+    "Wave and smell.",
+    "Stand up and sniff.",
+    "Smelling and wave.",
+])
+def test_rules_no_plan_for_smell_sniff(instruction):
+    # No catalog skill can smell/sniff, so a compound instruction must
+    # not plan only the supported half and report success for the rest.
+    planner = make_planner("rules")
+    assert planner.plan(instruction, SimBody().observe(), []) == []
+
+
+def test_rules_smell_guard_keeps_supported_negated_and_stop():
+    planner = make_planner("rules")
+    obs = SimBody().observe()
+    assert [c.skill for c in planner.plan("Wave.", obs, [])] == ["wave"]
+    assert [c.skill for c in planner.plan("Pick up the red block.", obs, [])] == [
+        "walk_toward", "grab"]
+    # A negated marker is a prohibition, not a request to smell/sniff.
+    assert [c.skill for c in planner.plan("Do not smell, wave hello.", obs, [])] == ["wave"]
+    assert [c.skill for c in planner.plan("Wave hello without sniffing.", obs, [])] == ["wave"]
+    # A stop still halts even beside an unsupported smell.
+    assert [c.skill for c in planner.plan("Smell and stop.", obs, [])] == ["stop"]
+
+
+def test_rules_smell_sniff_negator_must_govern_marker():
+    planner = make_planner("rules")
+    obs = SimBody().observe()
+    # A negator on another verb, a bare "No," interjection, or
+    # "not only" does not exempt the marker: still no plan.
+    assert planner.plan("Do not wave, smell now and wave hello.", obs, []) == []
+    assert planner.plan("No, smell and wave hello.", obs, []) == []
+    assert planner.plan("Not only smell, wave hello.", obs, []) == []
+    # A long negation still exempts the marker.
+    assert [c.skill for c in planner.plan(
+        "Never under any circumstances smell, wave hello.", obs, [])] == ["wave"]
+    # cannot / can't / won't spellings of the negator also exempt.
+    assert [c.skill for c in planner.plan("Cannot smell, wave hello.", obs, [])] == ["wave"]
+    assert [c.skill for c in planner.plan("Can't smell, wave hello.", obs, [])] == ["wave"]
+    assert [c.skill for c in planner.plan("Won't smell, wave hello.", obs, [])] == ["wave"]

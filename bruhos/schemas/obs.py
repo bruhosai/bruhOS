@@ -52,7 +52,11 @@ class Observation:
         hits = [d for d in self.objects if d.matches(target)]
         if not hits:
             return None
-        return min(hits, key=lambda d: (d.distance_m if d.distance_m is not None else 1e9, abs(d.bearing_deg)))
+        # Confidence first: a near-zero-confidence phantom must not beat a
+        # confident detection of the same target just by being nearer.
+        return min(hits, key=lambda d: (-d.confidence,
+                                        d.distance_m if d.distance_m is not None else 1e9,
+                                        abs(d.bearing_deg)))
 
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)

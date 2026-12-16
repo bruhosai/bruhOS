@@ -1,6 +1,6 @@
 import pytest
 
-from bruhos.schemas import SkillCall, parse_call
+from bruhos.schemas import Detection, Observation, SkillCall, parse_call
 from bruhos.skills import SKILLS, SkillError, catalog_hash, validate
 from bruhos.skills.registry import positional_args
 
@@ -62,3 +62,19 @@ def test_shorthand_rejects_duplicate_arg():
 def test_catalog_hash_stable():
     assert catalog_hash() == catalog_hash()
     assert catalog_hash().startswith("sha256:")
+
+
+def test_find_prefers_confident_detection_over_nearer_phantom():
+    obs = Observation(t=0.0, frame=1, objects=[
+        Detection("block", "red", bearing_deg=0.0, distance_m=0.2, confidence=0.01),
+        Detection("block", "red", bearing_deg=5.0, distance_m=0.3, confidence=1.0),
+    ])
+    assert obs.find("red_block").distance_m == 0.3
+
+
+def test_find_still_prefers_nearer_at_equal_confidence():
+    obs = Observation(t=0.0, frame=1, objects=[
+        Detection("block", "red", bearing_deg=0.0, distance_m=0.5, confidence=0.9),
+        Detection("block", "red", bearing_deg=5.0, distance_m=0.3, confidence=0.9),
+    ])
+    assert obs.find("red_block").distance_m == 0.3

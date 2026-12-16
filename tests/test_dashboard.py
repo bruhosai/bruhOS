@@ -81,3 +81,18 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_active_filter_state_is_visually_distinguishable():
+    # The selected filter was white on the near-white filter container
+    # (1.1-1.3:1 across the sky gradient), so sighted users could
+    # barely tell which filter is active
+    # even though aria-pressed exposes it to assistive technology.
+    # WCAG 1.4.11 requires 3:1 for visual state identification; cobalt
+    # (#2443d8) on the container is ~5.8:1 and white text on it ~7.3:1.
+    from bruhos.dashboard import WEB
+    styles = (WEB / 'styles.css').read_text()
+    rule = styles.split('.filters button[aria-pressed="true"] {', 1)[1]
+    rule = rule.split('}', 1)[0]
+    assert 'background: var(--cobalt)' in rule
+    assert 'color: #fff' in rule

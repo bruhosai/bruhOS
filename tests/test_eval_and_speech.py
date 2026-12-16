@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from bruhos import speech as speech_mod
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.eval import load_prompts, run_eval
 from bruhos.speech import SpeechConfig
@@ -44,3 +45,12 @@ def test_shipped_configs_are_english(cfg):
         speech = tomllib.load(f)["speech"]
     SpeechConfig(**speech)
     assert speech["language"] == "en"
+
+
+def test_espeak_say_replaces_lone_surrogates_instead_of_crashing(monkeypatch):
+    calls = []
+    monkeypatch.setattr(speech_mod.subprocess, "run", lambda argv, **kw: calls.append((argv, kw)))
+    tts = speech_mod.EspeakTTS.__new__(speech_mod.EspeakTTS)
+    tts.cfg, tts.bin = SpeechConfig(), "espeak-ng"
+    tts.say("hello \ud800 world")
+    assert calls[0][1]["input"] == b"hello ? world"

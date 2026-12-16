@@ -53,8 +53,9 @@ class EspeakTTS(TTS):
             raise RuntimeError("espeak-ng not found (apt install espeak-ng)")
 
     def say(self, text: str) -> None:
+        # Lone surrogates (e.g. from LLM JSON) are replaced instead of crashing say() before espeak runs.
         # Text goes in on stdin: as an argument, text starting with "-" is parsed as an option (e.g. -w <file>).
-        subprocess.run([self.bin, "-v", self.cfg.tts_voice, "--stdin"], input=text.encode(), check=False)
+        subprocess.run([self.bin, "-v", self.cfg.tts_voice, "--stdin"], input=text.encode("utf-8", "replace"), check=False)
 
 
 class PrintTTS(TTS):

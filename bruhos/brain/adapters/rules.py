@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from typing import Any
 
 from bruhos.brain.base import Planner
@@ -11,6 +12,14 @@ from bruhos.schemas import Observation, SkillCall
 COLORS = {"red", "blue", "green", "yellow", "black", "white", "orange", "purple"}
 NOUNS = {"block": "block", "cube": "block", "brick": "block", "box": "box", "bin": "box",
          "basket": "box", "ball": "ball", "line": "line"}
+
+
+def _normalize(text: str) -> str:
+    """Fold compatibility forms (fullwidth, ligatures), accents and zero-width
+    format characters to plain ASCII so equivalent spellings match the vocabulary."""
+    text = unicodedata.normalize("NFKD", unicodedata.normalize("NFKC", text).casefold())
+    return "".join(c for c in text if not unicodedata.combining(c)
+                   and unicodedata.category(c) != "Cf")
 
 
 def _target(text: str) -> str | None:
@@ -32,7 +41,7 @@ class RulesPlanner(Planner):
     version = "rules-0.1"
 
     def plan(self, instruction: str, obs: Observation, catalog: list[dict[str, Any]]) -> list[SkillCall]:
-        s = " " + re.sub(r"[^a-z ]+", " ", instruction.lower()) + " "
+        s = " " + re.sub(r"[^a-z ]+", " ", _normalize(instruction)) + " "
         has = lambda *ws: any(f" {w} " in s or (" " in w and w in s) for w in ws)
 
         if has("stop", "halt", "freeze"):

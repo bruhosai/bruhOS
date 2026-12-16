@@ -19,6 +19,13 @@ body {
   color: #fff;
   background: #3a8fec;
   -webkit-font-smoothing: antialiased;
+  font-kerning: normal;
+}
+.hero h1,
+.section-head h2,
+.brand,
+.footer-brand {
+  text-rendering: optimizeLegibility;
 }
 .sky {
   position: fixed;

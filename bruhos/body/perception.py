@@ -89,8 +89,15 @@ class LineDetector:
         h, w = frame.shape[:2]
         roi = cv2.cvtColor(frame[int(h * (1 - self.band)):, :], cv2.COLOR_BGR2GRAY)
         _, mask = cv2.threshold(roi, self.threshold, 255, cv2.THRESH_BINARY_INV)
-        m = cv2.moments(mask)
-        if m["m00"] < 255 * w * 2:
+        # Largest connected dark region only: averaging every dark pixel lets a
+        # disconnected patch (shadow edge, dark block) drag the centroid onto
+        # empty floor between it and the tape, and lets sub-threshold patches
+        # pass the minimum size combined.
+        n, _labels, stats, centroids = cv2.connectedComponentsWithStats(mask, connectivity=8)
+        if n <= 1:
             return LineReading(False, 0.0)
-        cx = m["m10"] / m["m00"]
+        largest = max(range(1, n), key=lambda i: stats[i][cv2.CC_STAT_AREA])
+        if stats[largest][cv2.CC_STAT_AREA] < w * 2:
+            return LineReading(False, 0.0)
+        cx = centroids[largest][0]
         return LineReading(True, round((cx - w / 2) / (w / 2), 3))

@@ -117,3 +117,43 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+def _completion_transport(finish_reason, content="__plan__", refusal=None):
+    def transport(url, headers, body, timeout):
+        message = {"content": json.dumps(PLAN_JSON) if content == "__plan__" else content}
+        if refusal:
+            message["refusal"] = refusal
+        return json.dumps({"choices": [{"finish_reason": finish_reason,
+                                         "message": message}]}).encode()
+    return transport
+
+
+@pytest.mark.parametrize("finish_reason", ["length", "max_tokens", "content_filter",
+                                           "tool_calls", "function_call"])
+def test_incomplete_completion_is_not_executed_as_a_plan(finish_reason):
+    # The content is a syntactically complete plan, but the server says the reply was
+    # cut off / filtered / answered with tool calls: it is a fragment, not the plan.
+    brain = OpenAICompatPlanner(base_url="https://h/v1", api_key="",
+                                transport=_completion_transport(finish_reason))
+    body = SimBody()
+    ep = Runtime(body, brain).run("Put the red one in the box.")
+    assert not ep.success and ep.end_reason.startswith("plan rejected")
+    assert finish_reason in ep.end_reason
+    assert body.world.events == []
+
+
+@pytest.mark.parametrize("finish_reason", ["stop", None])
+def test_complete_completion_still_plans(finish_reason):
+    brain = OpenAICompatPlanner(base_url="https://h/v1", api_key="",
+                                transport=_completion_transport(finish_reason))
+    plan = brain.plan("Put the red one in the box.", SimBody().observe(), [])
+    assert [c.skill for c in plan] == ["detect", "walk_toward", "grab", "walk_toward", "release"]
+
+
+def test_refusal_is_named_instead_of_a_parse_error():
+    brain = OpenAICompatPlanner(base_url="https://h/v1", api_key="",
+                                transport=_completion_transport("stop", content=None,
+                                                                refusal="I cannot help with that."))
+    with pytest.raises(ValueError, match="refused"):
+        brain.plan("Wave.", SimBody().observe(), [])

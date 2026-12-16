@@ -133,7 +133,11 @@ class SimBody(Body):
         r = math.radians(w.heading_deg)
         w.x += FORWARD_M * math.cos(r)
         w.y += FORWARD_M * math.sin(r)
-        w.line_m = max(0.0, w.line_m - FORWARD_M)
+        # The tape runs along +x (see tabletop_task.toml: line [0,0] -> [0.6,0]),
+        # so only the +x component of a step consumes it. Walking across or
+        # away from the tape must not shorten the line still ahead, and must
+        # never create tape where line_m was already 0.
+        w.line_m = max(0.0, w.line_m - FORWARD_M * max(0.0, math.cos(r)))
         if w.holding:
             w.holding.x, w.holding.y = w.x, w.y
         return True

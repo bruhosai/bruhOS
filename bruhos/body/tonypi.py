@@ -59,9 +59,17 @@ class TonyPiBody(Body):
             self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, cam.get("width", 640))
             self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, cam.get("height", 480))
             model = CameraModel(cam.get("width", 640), cam.get("height", 480), cam.get("hfov_deg", 62.0))
-            hsv = cfg.get("perception", {}).get("hsv")
-            self.detector = ColorBlobDetector(model, **({"hsv": hsv} if hsv else {}))
-            self.line = LineDetector()
+            perc = cfg.get("perception", {})
+            hsv = perc.get("hsv")
+            self.detector = ColorBlobDetector(
+                model,
+                label=str(perc.get("label", "block")),
+                size_m=float(perc.get("size_m", 0.04)),
+                min_area_px=int(perc.get("min_area_px", 300)),
+                **({"hsv": hsv} if hsv else {}),
+            )
+            self.line = LineDetector(threshold=int(perc.get("threshold", 70)),
+                                     band=float(perc.get("band", 0.25)))
         imu = cfg.get("imu", {})
         if imu.get("enabled", True):
             from .imu import MPU6050

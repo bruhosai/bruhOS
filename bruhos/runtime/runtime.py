@@ -73,7 +73,7 @@ class Runtime:
         try:
             raw = (self.brain.replan(ep.instruction, obs, CATALOG, history) if history
                    else self.brain.plan(ep.instruction, obs, CATALOG))
-            plan = [validate(c) for c in raw]
+            plan = self._validate_plan(raw, initial=not history)
         except (SkillError, IntegrationError, ValueError) as e:
             self._record(ep, "rejected", SkillCall("plan", {"error": type(e).__name__}),
                          Outcome(Status.REJECTED, str(e)), obs, None)
@@ -85,6 +85,31 @@ class Runtime:
             return None
         ep.plan.extend(c.to_dict() for c in plan)
         return plan
+
+    @staticmethod
+    def _validate_plan(raw, *, initial: bool) -> list[SkillCall]:
+        """Validate a brain plan, without letting junk veto a stop.
+
+        Plans are validated atomically so an unregistered skill never reaches
+        the body. But on the initial plan, a ``stop`` the brain did emit must
+        still halt the robot even if a later (or earlier) call in the same
+        plan is invalid: everything from the stop onward is dropped, and if
+        the prefix before the stop does not validate, only the stop runs.
+        Replans keep the atomic behaviour, so a stop offered after a failure
+        is not silently upgraded into a completed episode.
+        """
+        calls = list(raw)
+        if initial:
+            stop_at = next(
+                (i for i, c in enumerate(calls) if getattr(c, "skill", None) == "stop"),
+                None,
+            )
+            if stop_at is not None:
+                try:
+                    return [validate(c) for c in calls[: stop_at + 1]]
+                except (SkillError, IntegrationError, ValueError):
+                    return [validate(calls[stop_at])]
+        return [validate(c) for c in calls]
 
     def _run(self, ep: Episode) -> None:
         obs = self.body.observe()

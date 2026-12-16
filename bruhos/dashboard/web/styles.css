@@ -292,7 +292,8 @@ summary:focus-visible {
   white-space: nowrap;
 }
 .filters button[aria-pressed="true"] {
-  background: #fff;
+  background: var(--cobalt);
+  color: #fff;
   box-shadow: 0 2px 8px #13246e0c;
 }
 .episode {

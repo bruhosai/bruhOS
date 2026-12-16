@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
@@ -13,6 +14,14 @@ class Detection:
     bearing_deg: float = 0.0        # + left, - right, relative to heading
     distance_m: float | None = None
     confidence: float = 1.0
+
+    def __post_init__(self) -> None:
+        # Bearings are signed (+ left / - right); wrap compass-style or
+        # accumulated values (350 deg = 10 deg right) into [-180, 180), the
+        # convention World.relative() already produces. In-range values are
+        # left untouched so they keep their exact float value.
+        if math.isfinite(self.bearing_deg) and not -180.0 <= self.bearing_deg < 180.0:
+            self.bearing_deg = (self.bearing_deg + 180.0) % 360.0 - 180.0
 
     @property
     def name(self) -> str:

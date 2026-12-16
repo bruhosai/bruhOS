@@ -13,8 +13,8 @@ import threading
 import time
 from typing import Any
 
-from bruhos.body.base import PRIMITIVES, Body
-from bruhos.schemas import Imu, LineReading, Observation
+from bruhos.body.base import PRIMITIVES, Body, grabbed_name
+from bruhos.schemas import Detection, Imu, LineReading, Observation
 
 SDK_MODULES = ("hiwonder.ActionGroupControl", "HiwonderSDK.ActionGroupControl", "ActionGroupControl")
 
@@ -45,7 +45,7 @@ class TonyPiBody(Body):
         self._halted = threading.Event()
         self.frame = 0
         self.holding: str | None = None
-        self._last_seen: dict[str, Any] = {}
+        self._last_seen: list[Detection] = []
         self._setup_sensors(cfg)
 
     def _setup_sensors(self, cfg: dict[str, Any]) -> None:
@@ -75,6 +75,7 @@ class TonyPiBody(Body):
             ok, frame = self.cap.read()
             if ok:
                 objects = self.detector.detect(frame)
+                self._last_seen = objects
                 line = self.line.read(frame)
         imu = self.imu.read() if self.imu else Imu()
         return Observation(t=round(time.monotonic(), 3), frame=self.frame, objects=objects,
@@ -93,7 +94,7 @@ class TonyPiBody(Body):
             except TypeError:
                 self.agc.runActionGroup(group)
         if primitive == "grab":
-            self.holding = "object"
+            self.holding = grabbed_name(self._last_seen)
         elif primitive == "release":
             self.holding = None
         return True

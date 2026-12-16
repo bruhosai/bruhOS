@@ -7,8 +7,9 @@ import os
 import urllib.error
 import urllib.request
 from typing import Any, Callable
+from urllib.parse import urlsplit
 
-from bruhos._net import require_secure
+from bruhos._net import is_loopback, require_secure
 from bruhos.brain.base import Planner, parse_plan
 from bruhos.schemas import Observation, SkillCall
 
@@ -36,6 +37,10 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 _opener = urllib.request.build_opener(_NoRedirect)
+# A loopback endpoint is this machine: never route it through an ambient http_proxy from the
+# environment, or a key require_secure allowed over plain http "to loopback" is sent in
+# cleartext to the proxy instead (and the local server never sees the request).
+_direct_opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
 
 
 MAX_RESPONSE_BYTES = 4 << 20
@@ -44,7 +49,8 @@ PLACEHOLDER_KEYS = ("", "EMPTY")
 
 def http_post(url: str, headers: dict[str, str], body: bytes, timeout: float) -> bytes:
     req = urllib.request.Request(url, data=body, headers=headers, method="POST")
-    with _opener.open(req, timeout=timeout) as r:
+    opener = _direct_opener if is_loopback(urlsplit(url).hostname) else _opener
+    with opener.open(req, timeout=timeout) as r:
         data = r.read(MAX_RESPONSE_BYTES + 1)
     if len(data) > MAX_RESPONSE_BYTES:
         raise ValueError(f"brain response larger than {MAX_RESPONSE_BYTES} bytes")

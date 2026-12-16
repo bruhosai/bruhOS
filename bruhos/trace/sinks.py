@@ -11,6 +11,9 @@ import uuid
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any, Callable
+from urllib.parse import urlsplit
+
+from bruhos._net import is_loopback
 
 from bruhos.schemas import Episode
 
@@ -18,6 +21,10 @@ from .hashing import canonical
 from .writer import TraceWriter
 
 log = logging.getLogger(__name__)
+
+# Loopback APIs (the default Kubo node) are this machine: an ambient http_proxy must not
+# reroute the episode payload to a proxy instead of the local node.
+_direct_opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 class Sink(ABC):
@@ -54,7 +61,9 @@ class IpfsSink(Sink):
                 f"Content-Type: application/json\r\n\r\n").encode() + payload + f"\r\n--{boundary}--\r\n".encode()
         req = urllib.request.Request(f"{self.api}/api/v0/add?pin=true&cid-version=1", data=body, method="POST",
                                      headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
-        with urllib.request.urlopen(req, timeout=self.timeout) as r:
+        opener = _direct_opener if is_loopback(urlsplit(self.api).hostname) else None
+        with (opener.open(req, timeout=self.timeout) if opener
+              else urllib.request.urlopen(req, timeout=self.timeout)) as r:
             res = json.loads(r.read())
         return {"cid": res["Hash"]}
 

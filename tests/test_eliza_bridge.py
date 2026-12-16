@@ -17,10 +17,11 @@ PROFILE = {"profile": {"actions": {"groups": {"stand": {"duration_s": 0.2}, "wav
 class FakeBridge:
     """Speaks the eliza_robot command-envelope protocol on a local port."""
 
-    def __init__(self, imu_pitch=0.0, deadman_after=None):
+    def __init__(self, imu_pitch=0.0, deadman_after=None, garbage=False):
         self.commands: list[tuple[str, dict]] = []
         self.imu_pitch = imu_pitch
         self.deadman_after = deadman_after
+        self.garbage = garbage
         self.server = serve(self._handle, "127.0.0.1", 0)
         self.url = f"ws://127.0.0.1:{self.server.socket.getsockname()[1]}"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -29,6 +30,10 @@ class FakeBridge:
         ws.send(json.dumps({"type": "event", "event": event, "timestamp": "t", "backend": "fake", "data": data}))
 
     def _handle(self, ws):
+        if self.garbage:
+            ws.send("this is not json")
+            ws.send("123")
+            ws.send(json.dumps({"type": "event", "event": "telemetry.basic", "data": "oops"}))
         self._event(ws, "session.hello", {"capabilities": {}})
         self._event(ws, "telemetry.basic", {"imu_roll": 0.0, "imu_pitch": self.imu_pitch})
         self._event(ws, "telemetry.perception", {"entities": [
@@ -143,3 +148,14 @@ def test_runtime_runs_on_bridge(bridge):
     assert ep.success
     assert ("action.play", {"name": "wave"}) in bridge.commands
     body.close()
+
+
+def test_malformed_frames_do_not_kill_the_reader():
+    bridge = FakeBridge(garbage=True)
+    body = _body(bridge)
+    time.sleep(0.1)
+    assert not body._closed.is_set()
+    assert body.observe().find("red") is not None
+    assert body.act("wave")
+    body.close()
+    bridge.close()

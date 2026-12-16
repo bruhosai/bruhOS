@@ -291,6 +291,9 @@ summary:focus-visible {
   padding: 7px 12px;
   white-space: nowrap;
 }
+.filters button:hover {
+  background: #ffffff66;
+}
 .filters button[aria-pressed="true"] {
   background: #fff;
   box-shadow: 0 2px 8px #13246e0c;

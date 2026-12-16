@@ -62,6 +62,9 @@ def parse_call(text: str, positional: dict[str, str] | None = None) -> SkillCall
     most one bare value; an extra value is an error rather than a silent overwrite, because a
     mistyped plan must be rejected, not executed against the wrong target.
     """
+    span = re.fullmatch(r"`+([^`]+)`+", text.strip(), re.DOTALL)
+    if span:  # a model wrapping the shorthand in a markdown code span/fence
+        text = span.group(1).strip()
     m = _CALL.match(text)
     if not m:
         raise ValueError(f"cannot parse skill call: {text!r}")
@@ -83,7 +86,7 @@ def parse_call(text: str, positional: dict[str, str] | None = None) -> SkillCall
                 v = part
             if k in args:
                 raise ValueError(f"{name}: argument {k!r} given twice: {text!r}")
-            args[k] = _coerce(v.strip("'\""))
+            args[k] = _coerce(v.strip("'\"`"))
     return SkillCall(name, args)
 
 

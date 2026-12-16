@@ -295,6 +295,15 @@ summary:focus-visible {
   background: #fff;
   box-shadow: 0 2px 8px #13246e0c;
 }
+/* Episodes are newest-first and re-rendered wholesale on each poll, so
+   nodes inside the list are destroyed exactly when the list height
+   changes. Excluding the volatile subtree from scroll-anchor selection
+   lets the browser anchor on stable surrounding content instead of a
+   node that is about to be replaced, avoiding reading-position jumps
+   when a new episode is prepended. */
+#episodes {
+  overflow-anchor: none;
+}
 .episode {
   margin: 0 26px;
   border-bottom: 1px solid #2443d81a;

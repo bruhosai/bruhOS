@@ -12,6 +12,10 @@
 }
 html {
   scroll-behavior: smooth;
+  /* Keep anchored/focused content clear of the viewport edges so the
+     3px focus outline at 5px offset is not clipped when the browser
+     scrolls a control or the #activity target into view. */
+  scroll-padding-block: 16px;
 }
 body {
   margin: 0;

@@ -35,6 +35,8 @@ a {
 button {
   font: inherit;
   cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
 }
 a:focus-visible,
 button:focus-visible,

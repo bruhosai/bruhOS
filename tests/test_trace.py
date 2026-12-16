@@ -1,8 +1,12 @@
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.runtime import Runtime
 from bruhos.sim.kinematic import SimBody
-from bruhos.trace import (ChainSink, LEROBOT_FEATURES, LocalSink, load_episode, merkle_root,
-                          to_lerobot_frames, verify_episode)
+import pytest
+
+from bruhos.schemas import Episode, Step
+from bruhos.trace import (ChainSink, LEROBOT_FEATURES, LocalSink, load_episode,
+                          merkle_root, to_lerobot_frames, verify_episode)
+from bruhos.trace.hashing import seal
 
 
 def _episode():
@@ -77,3 +81,21 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_local_sink_refuses_unsealed_or_stale_sealed_episode(tmp_path):
+    ep = Episode(episode_id="ep1", instruction="wave", brain="rules", body="sim", started_at=1.0,
+                 steps=[Step(index=0, t=1.0, call={"skill": "wave", "args": {}},
+                             outcome={"status": "ok"}, obs_before={}, obs_after={})],
+                 success=True)
+    with pytest.raises(ValueError, match="unverified episode"):
+        LocalSink(tmp_path).emit(ep)
+    assert not (tmp_path / "ep1").exists()
+    seal(ep)
+    ep.success = False  # mutated after sealing: the stored trace could never verify
+    with pytest.raises(ValueError, match="unverified episode"):
+        LocalSink(tmp_path).emit(ep)
+    assert not (tmp_path / "ep1").exists()
+    ep.success = True
+    loaded = load_episode(LocalSink(tmp_path).emit(ep)["path"])
+    assert verify_episode(loaded)

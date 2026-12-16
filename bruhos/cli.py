@@ -14,6 +14,7 @@ import argparse
 import json
 import sys
 import tomllib
+from pathlib import Path
 from typing import Any
 
 from bruhos import __version__
@@ -22,8 +23,8 @@ from bruhos import __version__
 def _load_config(path: str | None) -> dict[str, Any]:
     if not path:
         return {}
-    with open(path, "rb") as f:
-        return tomllib.load(f)
+    # utf-8-sig: accept configs saved with a BOM (Windows editors / PowerShell).
+    return tomllib.loads(Path(path).read_text(encoding="utf-8-sig"))
 
 
 def _brain(name: str | None, cfg: dict[str, Any]):

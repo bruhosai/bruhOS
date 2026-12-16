@@ -22,8 +22,7 @@ FACING_DEG = 8.0
 
 
 def load_prompts(path: str | Path = PROMPTS) -> list[dict[str, Any]]:
-    with open(path, "rb") as f:
-        return tomllib.load(f)["prompt"]
+    return tomllib.loads(Path(path).read_text(encoding="utf-8-sig"))["prompt"]
 
 
 def check(expect: str, ep: Episode, world: World) -> bool:

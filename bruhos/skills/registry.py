@@ -25,6 +25,16 @@ class Arg:
     doc: str = ""
     minimum: float | None = None   # inclusive lower bound for numeric args; None = unbounded
 
+    def __post_init__(self) -> None:
+        # A NaN bound disables the check in validate() (v < nan is always
+        # False) and an infinite one is not a bound a finite arg can meet;
+        # reject both at spec construction instead of silently unbounding it.
+        if self.minimum is not None and (
+                isinstance(self.minimum, bool)
+                or not isinstance(self.minimum, (int, float))
+                or (isinstance(self.minimum, float) and not math.isfinite(self.minimum))):
+            raise ValueError(f"Arg minimum must be a finite number or None, got {self.minimum!r}")
+
 
 @dataclass(frozen=True)
 class SkillSpec:

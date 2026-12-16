@@ -2,7 +2,7 @@ import pytest
 
 from bruhos.schemas import SkillCall, parse_call
 from bruhos.skills import SKILLS, SkillError, catalog_hash, validate
-from bruhos.skills.registry import positional_args
+from bruhos.skills.registry import Arg, positional_args
 
 V01 = {"look_at", "detect", "walk_toward", "follow_line", "grab", "release", "kick", "wave", "stand_up", "stop"}
 
@@ -62,3 +62,17 @@ def test_shorthand_rejects_duplicate_arg():
 def test_catalog_hash_stable():
     assert catalog_hash() == catalog_hash()
     assert catalog_hash().startswith("sha256:")
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf"), True, "0"])
+def test_arg_minimum_must_be_a_finite_number(bad):
+    # validate() checks v < minimum: with a NaN bound that is always False,
+    # so the lower bound would silently never trip.
+    with pytest.raises(ValueError, match="minimum"):
+        Arg(float, minimum=bad)
+
+
+def test_arg_minimum_accepts_finite_bounds_and_none():
+    assert Arg(float).minimum is None
+    assert Arg(float, minimum=0.0).minimum == 0.0
+    assert Arg(int, minimum=-3).minimum == -3

@@ -92,6 +92,11 @@ class ChainSink(Sink):
 class SinkDispatcher:
     """Fire-and-forget fan-out to sinks on a daemon thread."""
 
+    # Receipts are a diagnostic tail (the sinks themselves persist the episodes), so keep
+    # only the most recent ones: a long-running runtime must not accumulate one entry per
+    # sink per episode for the life of the process.
+    RECEIPTS_KEPT = 128
+
     def __init__(self, sinks: list[Sink]):
         self.sinks = sinks
         self.receipts: list[tuple[str, str, dict[str, Any] | str]] = []
@@ -102,14 +107,18 @@ class SinkDispatcher:
     def submit(self, ep: Episode) -> None:
         self._q.put(ep)
 
+    def _record_receipt(self, episode_id: str, sink_name: str, receipt: dict[str, Any] | str) -> None:
+        self.receipts.append((episode_id, sink_name, receipt))
+        del self.receipts[:-self.RECEIPTS_KEPT]
+
     def _run(self) -> None:
         while (ep := self._q.get()) is not None:
             for s in self.sinks:
                 try:
-                    self.receipts.append((ep.episode_id, s.name, s.emit(ep)))
+                    self._record_receipt(ep.episode_id, s.name, s.emit(ep))
                 except Exception as e:  # a failing sink must never take down the runtime
                     log.warning("sink %s failed for %s: %s", s.name, ep.episode_id, e)
-                    self.receipts.append((ep.episode_id, s.name, f"error: {e}"))
+                    self._record_receipt(ep.episode_id, s.name, f"error: {e}")
             self._q.task_done()
 
     def flush(self, timeout: float | None = None) -> bool:

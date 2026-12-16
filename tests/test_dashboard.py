@@ -81,3 +81,10 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_runtime_strip_long_version_token_can_wrap():
+    from bruhos.dashboard import WEB
+    css = (WEB / 'styles.css').read_text()
+    assert '.runtime-strip > div {\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n  min-width: 0;\n}' in css
+    assert '.runtime-strip strong {\n  font-size: 15px;\n  font-weight: 500;\n  overflow-wrap: anywhere;\n}' in css

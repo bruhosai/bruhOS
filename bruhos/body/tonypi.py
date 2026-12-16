@@ -25,9 +25,17 @@ def _load_agc(sdk_path: str | None):
     errors = []
     for mod in SDK_MODULES:
         try:
-            return importlib.import_module(mod)
+            agc = importlib.import_module(mod)
         except ImportError as e:
             errors.append(f"{mod}: {e}")
+            continue
+        # A module that imports but cannot run action groups (wrong package on
+        # sys.path, partial SDK) would otherwise load fine and crash act()
+        # with AttributeError on the first primitive; treat it as unusable
+        # and fall through to the next candidate, like an ImportError.
+        if callable(getattr(agc, "runActionGroup", None)):
+            return agc
+        errors.append(f"{mod}: no callable runActionGroup")
     raise ImportError("Hiwonder ActionGroupControl not found; set [body].sdk_path. Tried: " + "; ".join(errors))
 
 

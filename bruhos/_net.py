@@ -8,6 +8,8 @@ from urllib.parse import urlsplit
 
 def is_loopback(host: str | None) -> bool:
     host = (host or "").strip("[]").lower()
+    if host.endswith("."):
+        host = host[:-1]        # FQDN root dot: "localhost." / "127.0.0.1." are still loopback
     if host == "localhost":
         return True
     try:

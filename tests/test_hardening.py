@@ -116,3 +116,19 @@ def test_dashboard_refuses_foreign_host_headers(dashboard, host):
 @pytest.mark.parametrize("host", ["127.0.0.1:{port}", "localhost:{port}", "127.0.0.1:8876", "[::1]:{port}"])
 def test_dashboard_answers_loopback_and_ssh_tunnel(dashboard, host):
     assert _status(dashboard, host.format(port=dashboard)) == 200
+
+
+def test_loopback_fqdn_trailing_dot_is_loopback():
+    """A trailing root dot is the same host: http://localhost.:8080 and a dashboard
+    Host of 127.0.0.1. are loopback, so the cleartext guard and the dashboard Host
+    check must not refuse them as foreign. A dotted foreign name stays foreign."""
+    from bruhos._net import is_loopback, require_secure
+
+    assert is_loopback("localhost.")
+    assert is_loopback("127.0.0.1.")
+    require_secure("http://localhost.:8080/v1", "the API key")
+    require_secure("ws://127.0.0.1.:9100", "the token")
+    assert not is_loopback("example.com.")
+    assert not is_loopback("localhost.example.com.")
+    with pytest.raises(ValueError, match="cleartext"):
+        require_secure("http://example.com.:8080/v1", "the API key")

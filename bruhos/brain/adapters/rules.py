@@ -27,6 +27,28 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+
+def _vacuum(s: str) -> bool:
+    """True for a vacuum instruction no skill can express.
+
+    No whitelist skill can vacuum: wave/walk_toward/grab/kick/follow_line/
+    stand_up/release take no vacuum argument, and none of them alone
+    does it, so planning the plain action would report success for
+    vacuuming that never happened. A marker negated directly before it
+    ("do not vacuum", "without vacuuming", "never vacuum", allowing only
+    "ever"/"please" between) is not it; a negator from an earlier
+    clause does not negate it.
+    """
+    for m in re.finditer(r"\b(?:vacuum|vacuums|vacuuming|vacuumed)\b", s):
+        if re.search(r"\b(?:not|never|no|without|don t|do not|cannot|can t|won t)"
+                     r"\s+(?:ever\s+|please\s+)?$", s[:m.start()]):
+            continue
+        if m.group() in ("vacuum",) and re.search(r"\b(?:a|an|the)\s+$", s[:m.start()]) \
+                and not re.search(r"\b(?:use|using|turn on|switch on)\s+(?:a|an|the)\s+$", s[:m.start()]):
+            continue  # the vacuum (the appliance), not a vacuum instruction
+        return True
+    return False
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +59,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _vacuum(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

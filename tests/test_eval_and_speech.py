@@ -33,6 +33,11 @@ def test_english_is_default():
     assert SpeechConfig().language == "en"
 
 
+@pytest.mark.parametrize("language", ["EN", "en-US", "en_US", " en "])
+def test_english_locale_spellings_are_english(language):
+    assert SpeechConfig(language=language).language == "en"
+
+
 def test_chinese_asr_default_is_refused():
     with pytest.raises(ValueError):
         SpeechConfig(language="zh")

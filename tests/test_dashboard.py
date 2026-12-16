@@ -81,3 +81,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_rejects_a_status_without_an_episode_list():
+    # A 200 whose body has no episodes array used to flip the page to "connected"
+    # and then throw on data.episodes.length, leaving a half-updated console.
+    from pathlib import Path
+    app = (Path(__file__).parent.parent / "bruhos" / "dashboard" / "web" / "app.js").read_text()
+    guard = app.index("Array.isArray(data.episodes)")
+    assert guard < app.index("Trace console connected")

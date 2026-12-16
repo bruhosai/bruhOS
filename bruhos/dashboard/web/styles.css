@@ -94,8 +94,10 @@ summary:focus-visible {
   gap: 16px;
   align-items: center;
 }
-.pill:hover {
-  background: var(--ice);
+@media (hover: hover) {
+  .pill:hover {
+    background: var(--ice);
+  }
 }
 .hero {
   display: grid;
@@ -314,8 +316,10 @@ summary:focus-visible {
 .episode summary::-webkit-details-marker {
   display: none;
 }
-.episode summary:hover .episode-title {
-  color: var(--cobalt);
+@media (hover: hover) {
+  .episode summary:hover .episode-title {
+    color: var(--cobalt);
+  }
 }
 .episode summary:after {
   content: "+";

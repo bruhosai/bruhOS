@@ -49,7 +49,8 @@ summary:focus-visible {
 .shell {
   max-width: 1440px;
   margin: auto;
-  padding: 0 clamp(20px, 4.4vw, 68px);
+  padding-left: max(clamp(20px, 4.4vw, 68px), env(safe-area-inset-left, 0px));
+  padding-right: max(clamp(20px, 4.4vw, 68px), env(safe-area-inset-right, 0px));
 }
 .mono {
   font-family: var(--mono);
@@ -403,6 +404,7 @@ footer {
   gap: 25px;
   margin-top: 30px;
   padding: 30px 0;
+  padding-bottom: max(30px, env(safe-area-inset-bottom, 0px));
   border-top: 1px solid #ffffff66;
   color: var(--cobalt-d);
 }
@@ -427,8 +429,8 @@ footer p {
 }
 .skip {
   position: fixed;
-  top: 10px;
-  left: 10px;
+  top: max(10px, env(safe-area-inset-top, 0px));
+  left: max(10px, env(safe-area-inset-left, 0px));
   padding: 8px 14px;
   background: #fff;
   color: var(--cobalt-d);

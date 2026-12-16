@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,22 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_list_uses_list_semantics():
+    web = Path(__file__).parent.parent/'bruhos'/'dashboard'/'web'
+    html = (web/'index.html').read_text()
+    js = (web/'app.js').read_text()
+    css = (web/'styles.css').read_text()
+    # Episodes are a list: expose count/position to assistive tech.
+    # role="list" preserves semantics in Safari when markers are removed.
+    assert '<ul id="episodes" role="list">' in html
+    assert '<li class="empty">' in html
+    assert 'node("li"' in js
+    assert 'list.append(detail)' not in js
+    assert '#episodes {' in css
+    assert 'list-style: none' in css.split('#episodes {')[1].split('}')[0]
+    # details is now inside an li, so the border reset must target the
+    # last li, not .episode:last-child (which would match every episode).
+    assert '#episodes > li:last-child .episode' in css
+    assert '.episode:last-child' not in css

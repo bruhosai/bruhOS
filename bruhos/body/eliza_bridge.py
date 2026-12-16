@@ -189,18 +189,33 @@ class ElizaBridgeBody(Body):
         x = w["forward_x"] if primitive == "forward" else 0.0
         yaw = {"turn_left": w["turn_yaw"], "turn_right": -w["turn_yaw"]}.get(primitive, 0.0)
         params = {"speed": w["speed"], "height": w["height"], "x": x, "y": 0.0, "yaw": yaw}
+        sent_at = time.monotonic()
         if not self._send("walk.set", params).get("ok"):
             return False
         if not self._send("walk.command", {"action": "start"}).get("ok"):
             return False
         ok = True
         end = time.monotonic() + (w["forward_s"] if primitive == "forward" else w["turn_s"])
+        # Fixed-rate heartbeat: anchor each beat to when the previous walk.set was
+        # *sent*, not to when its response arrived. Sleeping a full heartbeat after
+        # every response makes the send gap heartbeat + round-trip, which can cross
+        # the bridge deadman even when heartbeat_s itself is well under it.
+        next_beat = sent_at + w["heartbeat_s"]
         try:
             while time.monotonic() < end:
                 if self._halted.is_set() or self._deadman.is_set():
                     ok = False
                     break
-                time.sleep(w["heartbeat_s"])
+                delay = min(next_beat, end) - time.monotonic()
+                if delay > 0:
+                    time.sleep(delay)
+                if time.monotonic() >= end:
+                    break
+                if self._halted.is_set() or self._deadman.is_set():
+                    ok = False
+                    break
+                sent_at = time.monotonic()
+                next_beat = sent_at + w["heartbeat_s"]
                 if not self._send("walk.set", params).get("ok"):
                     ok = False
                     break

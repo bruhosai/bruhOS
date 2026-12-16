@@ -47,6 +47,9 @@ expect = ["facing:yellow_ball"]
 [[prompt]]
 text = "Face the box."
 expect = ["facing:box"]
+# The box is dead ahead of the default heading; start turned away so the
+# prompt cannot pass on the initial heading without turning toward it.
+world = { heading_deg = -90.0 }
 
 [[prompt]]
 text = "Find the green block."

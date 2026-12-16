@@ -5,6 +5,7 @@ import pytest
 
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.eval import load_prompts, run_eval
+from bruhos.schemas import SkillCall
 from bruhos.speech import SpeechConfig
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,6 +21,21 @@ def test_rules_baseline_on_sim():
     r = run_eval(RulesPlanner)
     assert len(r.results) == 20
     assert r.completion_rate == 1.0, [x for x in r.results if not x.passed]
+
+
+def test_face_the_box_is_not_already_satisfied_at_start():
+    # The box sits dead ahead of the default heading, so without a scene
+    # override a brain that only waves would pass "Face the box." on the
+    # initial heading alone, without ever turning toward it.
+    class WaveOnly(RulesPlanner):
+        name = "wave-only"
+
+        def plan(self, instruction, obs, catalog):
+            return [SkillCall("wave")]
+
+    prompt = next(p for p in load_prompts() if p["text"] == "Face the box.")
+    assert not run_eval(WaveOnly, prompts=[prompt]).results[0].passed
+    assert run_eval(RulesPlanner, prompts=[prompt]).results[0].passed
 
 
 def test_recovery_reported_separately():

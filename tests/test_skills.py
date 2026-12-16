@@ -37,6 +37,15 @@ def test_shorthand_parse():
     assert parse_call("detect", pos) == SkillCall("detect", {})
 
 
+def test_shorthand_markdown_code_spans():
+    """Models quote shorthand/targets with markdown backticks like other quotes."""
+    pos = positional_args()
+    assert parse_call("`walk_toward(red_block)`", pos) == SkillCall("walk_toward", {"target": "red_block"})
+    assert parse_call("walk_toward(`red_block`)", pos) == SkillCall("walk_toward", {"target": "red_block"})
+    assert parse_call("```\nwalk_toward(red_block)\n```", pos) == \
+        SkillCall("walk_toward", {"target": "red_block"})
+
+
 def test_shorthand_rejects_extra_positional():
     """A second bare value used to silently overwrite the first: walk_toward(red_block, 0.2)
     parsed to target='0.2', so the robot searched for an object literally named '0.2' and the

@@ -60,10 +60,31 @@ class Handler(BaseHTTPRequestHandler):
         self.root = root
         super().__init__(*args, **kwargs)
 
-    def do_GET(self):
+    def _host_ok(self):
         # A page on another site can rebind its hostname to 127.0.0.1; only answer to loopback names.
-        if not is_loopback(urlsplit('//' + (self.headers.get('Host') or '')).hostname):
-            self.send_error(421)
+        if is_loopback(urlsplit('//' + (self.headers.get('Host') or '')).hostname):
+            return True
+        self.send_error(421)
+        return False
+
+    def do_GET(self):
+        self._handle()
+
+    def do_HEAD(self):
+        self._handle(head_only=True)
+
+    def _method_not_allowed(self):
+        if not self._host_ok():
+            return
+        self.send_response(405)
+        self.send_header('Allow', 'GET, HEAD')
+        self.send_header('Content-Length', '0')
+        self.end_headers()
+
+    do_POST = do_PUT = do_PATCH = do_DELETE = do_OPTIONS = _method_not_allowed
+
+    def _handle(self, head_only=False):
+        if not self._host_ok():
             return
         path = urlsplit(self.path).path
         if path == '/status':
@@ -81,7 +102,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Security-Policy', "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
         self.send_header('Content-Length', str(len(data)))
         self.end_headers()
-        self.wfile.write(data)
+        if not head_only:
+            self.wfile.write(data)
 
     def log_message(self, *args):
         pass

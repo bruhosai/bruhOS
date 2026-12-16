@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import logging
 import threading
 import time
@@ -70,13 +71,17 @@ class Runtime:
                              obs_after=after.to_dict() if after else None))
 
     def _plan(self, ep: Episode, obs: Observation, history: list[dict[str, Any]] | None) -> list[SkillCall] | None:
+        # Snapshot before the brain sees the observation: a planner that
+        # mutates obs (objects, imu) and then fails must not rewrite the
+        # obs_before recorded for the rejected plan.
+        recorded_obs = copy.deepcopy(obs)
         try:
             raw = (self.brain.replan(ep.instruction, obs, CATALOG, history) if history
                    else self.brain.plan(ep.instruction, obs, CATALOG))
             plan = [validate(c) for c in raw]
         except (SkillError, IntegrationError, ValueError) as e:
             self._record(ep, "rejected", SkillCall("plan", {"error": type(e).__name__}),
-                         Outcome(Status.REJECTED, str(e)), obs, None)
+                         Outcome(Status.REJECTED, str(e)), recorded_obs, None)
             ep.end_reason = f"plan rejected: {e}"
             return None
         except Exception as e:

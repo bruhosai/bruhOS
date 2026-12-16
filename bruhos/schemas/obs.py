@@ -62,10 +62,18 @@ class Observation:
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "Observation":
+        # Tolerate fields a newer writer added (and null sub-objects): an old
+        # reader must not crash on a trace it can still understand. Known
+        # fields keep their exact meaning; unknown ones are dropped, like
+        # the derived "name" to_dict adds to each detection.
+        def pick(src: Any, fields: tuple[str, ...]) -> dict[str, Any]:
+            return {k: v for k, v in src.items() if k in fields} if isinstance(src, dict) else {}
+
         return cls(
             t=d["t"], frame=d["frame"],
-            objects=[Detection(**{k: v for k, v in o.items() if k != "name"}) for o in d.get("objects", [])],
-            imu=Imu(**d.get("imu", {})),
-            line=LineReading(**d.get("line", {})),
+            objects=[Detection(**pick(o, ("label", "color", "bearing_deg", "distance_m", "confidence")))
+                     for o in d.get("objects") or []],
+            imu=Imu(**pick(d.get("imu"), ("roll_deg", "pitch_deg", "fallen", "fell_forward"))),
+            line=LineReading(**pick(d.get("line"), ("visible", "offset"))),
             holding=d.get("holding"),
         )

@@ -76,6 +76,10 @@ class Handler(BaseHTTPRequestHandler):
             kind = mimetypes.guess_type(str(PUBLIC[path]))[0] or 'application/octet-stream'
         self.send_response(200)
         self.send_header('Content-Type', kind)
+        if kind == 'text/html':
+            # The console document is English (<html lang="en">); say so at the
+            # HTTP layer too, for clients that never parse the markup.
+            self.send_header('Content-Language', 'en')
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Content-Security-Policy', "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")

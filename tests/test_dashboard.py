@@ -81,3 +81,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+
+def test_portrait_image_is_centered_in_its_letterbox():
+    from pathlib import Path
+    css = (Path(__file__).parent.parent
+           / 'bruhos/dashboard/web/styles.css').read_text()
+    rule = css.split('.portrait img {', 1)[1].split('}', 1)[0]
+    assert 'object-fit: contain' in rule
+    assert 'object-position: center' in rule

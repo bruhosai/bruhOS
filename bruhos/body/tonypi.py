@@ -8,6 +8,7 @@ firmware images, so the mapping lives in ``configs/tonypi*.toml`` — check them
 from __future__ import annotations
 
 import importlib
+import inspect
 import sys
 import threading
 import time
@@ -29,6 +30,18 @@ def _load_agc(sdk_path: str | None):
         except ImportError as e:
             errors.append(f"{mod}: {e}")
     raise ImportError("Hiwonder ActionGroupControl not found; set [body].sdk_path. Tried: " + "; ".join(errors))
+
+
+def _accepts_path(fn) -> bool:
+    """Whether ``fn`` can be called with a ``path=`` keyword, decided without calling it."""
+    try:
+        params = inspect.signature(fn).parameters.values()
+    except (TypeError, ValueError):
+        return False
+    return any(p.kind is inspect.Parameter.VAR_KEYWORD
+               or (p.name == "path" and p.kind in (inspect.Parameter.POSITIONAL_OR_KEYWORD,
+                                                   inspect.Parameter.KEYWORD_ONLY))
+               for p in params)
 
 
 class TonyPiBody(Body):
@@ -87,11 +100,13 @@ class TonyPiBody(Body):
         if not group:
             return False
         with self._lock:
-            kw = {"path": self.action_path} if self.action_path else {}
-            try:
-                self.agc.runActionGroup(group, **kw)
-            except TypeError:
-                self.agc.runActionGroup(group)
+            # Decide the call shape from the signature, never by trial: a TypeError raised
+            # inside the SDK (after motion has started) must not re-run the action group.
+            run = self.agc.runActionGroup
+            if self.action_path and _accepts_path(run):
+                run(group, path=self.action_path)
+            else:
+                run(group)
         if primitive == "grab":
             self.holding = "object"
         elif primitive == "release":

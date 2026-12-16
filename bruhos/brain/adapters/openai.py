@@ -7,6 +7,7 @@ import os
 import urllib.error
 import urllib.request
 from typing import Any, Callable
+from urllib.parse import urlsplit
 
 from bruhos._net import require_secure
 from bruhos.brain.base import Planner, parse_plan
@@ -58,6 +59,13 @@ class OpenAICompatPlanner(Planner):
                  api_key_env: str = "OPENAI_API_KEY", timeout: float = 20.0, json_mode: bool = True,
                  transport: Transport | None = None, allow_insecure: bool = False):
         self.base_url = (base_url or os.environ.get("BRUHOS_LLM_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
+        parsed = urlsplit(self.base_url)
+        if parsed.username is not None or parsed.password is not None:
+            # urllib does not strip userinfo for http(s): it would resolve "user:pass@host" as a
+            # hostname and fail with a DNS error at plan time, and "https://expected@evil" hides
+            # the real host. Credentials belong in the Authorization header (api_key), not the URL.
+            raise ValueError("base_url must not contain userinfo (user:pass@host); pass the credential "
+                             "as api_key instead")
         self.model = model or os.environ.get("BRUHOS_LLM_MODEL") or "gpt-4o-mini"
         self.api_key = api_key if api_key is not None else os.environ.get(api_key_env, "")
         if self.api_key not in PLACEHOLDER_KEYS:

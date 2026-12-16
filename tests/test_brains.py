@@ -1,4 +1,5 @@
 import json
+import time
 
 import pytest
 
@@ -117,3 +118,17 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+def test_parse_plan_fence_strip_is_not_quadratic():
+    # Long whitespace runs in (untrusted) model output must not make the
+    # fence-stripping regex backtrack quadratically: 64k spaces took ~7s
+    # with the old \s* pattern, well under a second now.
+    start = time.perf_counter()
+    with pytest.raises(ValueError):
+        parse_plan(" " * 64_000 + "!")
+    assert time.perf_counter() - start < 2.0
+
+
+def test_parse_plan_indented_fence():
+    assert len(parse_plan("  ```json\n" + json.dumps(PLAN_JSON) + "\n  ```")) == 5

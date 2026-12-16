@@ -43,7 +43,9 @@ def guard_no_joint_actions(raw: Any) -> None:
         raise IntegrationError("brain returned a continuous action chunk; bruhOS only executes whitelisted skills")
 
 
-_FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.MULTILINE)
+# Horizontal whitespace only, anchored: a bare \s* before the closing fence
+# backtracks quadratically over long whitespace runs in untrusted model output.
+_FENCE = re.compile(r"^[^\S\n]*```(?:json)?[^\S\n]*\n?|```[^\S\n]*$", re.MULTILINE)
 
 
 def parse_plan(raw: Any) -> list[SkillCall]:

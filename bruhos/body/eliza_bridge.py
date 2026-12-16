@@ -79,6 +79,7 @@ class ElizaBridgeBody(Body):
         self._entities: list[dict[str, Any]] = []
         self._deadman = threading.Event()
         self.frame = 0
+        self._t0 = time.monotonic()   # Observation.t is seconds since body start, as in the sim
         self.holding: str | None = None
         self.hello: dict[str, Any] = {}
         self._connect()
@@ -153,7 +154,7 @@ class ElizaBridgeBody(Body):
         fallen = abs(roll) > self.fall_deg or abs(pitch) > self.fall_deg
         imu = Imu(roll_deg=round(roll, 1), pitch_deg=round(pitch, 1), fallen=fallen,
                   fell_forward=(pitch * self.forward_sign > 0) if fallen else None)
-        return Observation(t=round(time.monotonic(), 3), frame=self.frame,
+        return Observation(t=round(time.monotonic() - self._t0, 3), frame=self.frame,
                            objects=[to_detection(e) for e in self._entities], imu=imu, holding=self.holding)
 
     def act(self, primitive: str) -> bool:

@@ -1,3 +1,5 @@
+import pytest
+
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.runtime import Runtime
 from bruhos.sim.kinematic import SimBody
@@ -77,3 +79,13 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_lerobot_export_rejects_skill_missing_from_current_skillpack():
+    # A trace recorded before a skill was removed/renamed must not export that
+    # action as a made-up skill_id: distinct unknown skills would all collapse
+    # to the same id in the dataset while next.success stays true.
+    ep = _episode()
+    ep.steps[0].call["skill"] = "backflip"
+    with pytest.raises(ValueError, match="backflip"):
+        to_lerobot_frames(ep)

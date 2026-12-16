@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import tomllib
 from typing import Any
@@ -159,8 +160,22 @@ def main(argv: list[str] | None = None) -> int:
     dashboard.add_argument("--port", type=int, default=8765)
     dashboard.set_defaults(fn=cmd_dashboard)
 
-    a = p.parse_args(argv)
-    return a.fn(a)
+    try:
+        a = p.parse_args(argv)
+        return a.fn(a)
+    except BrokenPipeError:
+        # The reader closed the pipe (e.g. `bruhos skills | head`). Redirect
+        # stdout to devnull so the interpreter-shutdown flush cannot raise a
+        # second BrokenPipeError, and report the conventional 128 + SIGPIPE.
+        try:
+            devnull = os.open(os.devnull, os.O_WRONLY)
+            try:
+                os.dup2(devnull, sys.stdout.fileno())
+            finally:
+                os.close(devnull)
+        except (OSError, ValueError):
+            pass
+        return 141
 
 
 if __name__ == "__main__":

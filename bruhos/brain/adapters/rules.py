@@ -11,6 +11,11 @@ from bruhos.schemas import Observation, SkillCall
 COLORS = {"red", "blue", "green", "yellow", "black", "white", "orange", "purple"}
 NOUNS = {"block": "block", "cube": "block", "brick": "block", "box": "box", "bin": "box",
          "basket": "box", "ball": "ball", "line": "line"}
+# Detection labels a YOLO/MediaPipe plug-in reports (see schemas/obs.py: "face").
+# Kept out of NOUNS so grab/kick/put can never target a person; only looking,
+# finding and approaching resolve them.
+PEOPLE = {"person", "face"}
+_FACE_VERB = re.compile(r"\bface\s+(the|a|an|toward|towards)\b")  # not the noun in "find the face"
 
 
 def _target(text: str) -> str | None:
@@ -21,6 +26,13 @@ def _target(text: str) -> str | None:
     if color and noun:
         return f"{color}_{noun}"
     return color or noun
+
+
+def _people_target(text: str) -> str | None:
+    words = re.findall(r"[a-z]+", text.lower())
+    if words[:1] == ["face"] and len(words) > 1:
+        words = words[1:]          # leading "face" is the verb, as in "face the person"
+    return next((w for w in words if w in PEOPLE), None)
 
 
 def _c(skill: str, **args: Any) -> SkillCall:
@@ -43,6 +55,8 @@ class RulesPlanner(Planner):
         into_box = re.search(r"\b(in|into|inside|to)\s+(the\s+)?(box|bin|basket)\b", s)
         if has("put", "place", "drop", "bring", "move", "carry", "throw") and into_box:
             obj = _target(s[: into_box.start()])
+            if obj in (None, "line") and _people_target(s[: into_box.start()]):
+                return []          # never substitute a block for a person/face
             if obj in (None, "line") or has(" it "):
                 if obs.holding:
                     return [_c("walk_toward", target="box"), _c("release")]
@@ -65,12 +79,13 @@ class RulesPlanner(Planner):
         obj = _target(s)
         if has("pick up", "grab", "take", "get", "hold") and obj:
             return [_c("walk_toward", target=obj), _c("grab")]
-        if has("walk", "go", "come", "approach", "move") and obj:
-            return [_c("walk_toward", target=obj)]
-        if has("look", "face", "turn") and obj:
-            return [_c("look_at", target=obj)]
-        if has("find", "where", "locate", "search", "detect", "see") and obj:
-            return [_c("detect", target=obj)]
+        target = obj or _people_target(s)
+        if has("walk", "go", "come", "approach", "move") and target:
+            return [_c("walk_toward", target=target)]
+        if (has("look", "turn") or _FACE_VERB.search(s)) and target:
+            return [_c("look_at", target=target)]
+        if has("find", "where", "locate", "search", "detect", "see") and target:
+            return [_c("detect", target=target)]
         if has("what do you see", "look around", "what s around", "scan"):
             return [_c("detect")]
         return []

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import urllib.error
+import zlib
 import urllib.request
 from typing import Any, Callable
 
@@ -42,13 +43,49 @@ MAX_RESPONSE_BYTES = 4 << 20
 PLACEHOLDER_KEYS = ("", "EMPTY")
 
 
+def _decode_body(data: bytes, encoding: str) -> bytes:
+    """Undo Content-Encoding, capping the decoded size so a small compressed
+    body cannot expand past MAX_RESPONSE_BYTES in memory."""
+    for enc in reversed([e.strip().lower() for e in encoding.split(",") if e.strip()]):
+        if enc == "identity":
+            continue
+        if enc in ("gzip", "x-gzip"):
+            wbits = 31
+        elif enc == "deflate":
+            wbits = zlib.MAX_WBITS
+        else:
+            raise ValueError(f"unsupported Content-Encoding from brain server: {enc!r}")
+        out = bytearray()
+        rest = data
+        while rest:
+            obj = zlib.decompressobj(wbits)
+            try:
+                out += obj.decompress(rest, MAX_RESPONSE_BYTES + 1 - len(out))
+            except zlib.error:
+                if enc != "deflate":
+                    raise
+                obj = zlib.decompressobj(-zlib.MAX_WBITS)  # some servers send raw deflate
+                out += obj.decompress(rest, MAX_RESPONSE_BYTES + 1 - len(out))
+            if len(out) > MAX_RESPONSE_BYTES or obj.unconsumed_tail:
+                raise ValueError(f"brain response larger than {MAX_RESPONSE_BYTES} bytes")
+            if not obj.eof:
+                raise ValueError(f"truncated {enc} brain response")
+            rest = obj.unused_data  # a further gzip member, if any
+        data = bytes(out)
+    return data
+
+
 def http_post(url: str, headers: dict[str, str], body: bytes, timeout: float) -> bytes:
+    headers = dict(headers)
+    if not any(k.lower() == "accept-encoding" for k in headers):
+        headers["Accept-Encoding"] = "gzip, deflate"
     req = urllib.request.Request(url, data=body, headers=headers, method="POST")
     with _opener.open(req, timeout=timeout) as r:
         data = r.read(MAX_RESPONSE_BYTES + 1)
+        encoding = r.headers.get("Content-Encoding", "")
     if len(data) > MAX_RESPONSE_BYTES:
         raise ValueError(f"brain response larger than {MAX_RESPONSE_BYTES} bytes")
-    return data
+    return _decode_body(data, encoding)
 
 
 class OpenAICompatPlanner(Planner):

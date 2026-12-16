@@ -60,3 +60,9 @@ class EspeakTTS(TTS):
 class PrintTTS(TTS):
     def say(self, text: str) -> None:
         print(f"[bruh] {text}")
+
+
+__all__ = [
+    "DEFAULT_LANGUAGE", "SpeechConfig", "ASR", "TTS",
+    "WhisperASR", "EspeakTTS", "PrintTTS",
+]

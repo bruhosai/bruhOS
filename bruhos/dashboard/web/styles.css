@@ -298,6 +298,8 @@ summary:focus-visible {
 .episode {
   margin: 0 26px;
   border-bottom: 1px solid #2443d81a;
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 96px;
 }
 .episode:last-child {
   border: 0;

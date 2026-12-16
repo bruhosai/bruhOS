@@ -89,6 +89,8 @@ def validate(call: SkillCall) -> SkillCall:
             v = a.type(v)
         except (TypeError, ValueError, OverflowError) as e:
             raise SkillError(f"{call.skill}.{k}: expected {a.type.__name__}, got {v!r}") from e
+        if isinstance(v, str) and not v.strip():
+            raise SkillError(f"{call.skill}.{k}: must not be empty")
         if isinstance(v, float) and not math.isfinite(v):
             raise SkillError(f"{call.skill}.{k}: must be a finite number, got {v!r}")
         if a.minimum is not None and v < a.minimum:

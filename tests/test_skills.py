@@ -62,3 +62,13 @@ def test_shorthand_rejects_duplicate_arg():
 def test_catalog_hash_stable():
     assert catalog_hash() == catalog_hash()
     assert catalog_hash().startswith("sha256:")
+
+
+def test_empty_string_args_rejected():
+    # An empty target is not a bare detect and must not send the robot on a full scan:
+    # validate() is the whitelist gate, so the whole plan is rejected before the body moves.
+    for skill in ("detect", "look_at", "walk_toward"):
+        for target in ("", "   "):
+            with pytest.raises(SkillError, match="must not be empty"):
+                validate(SkillCall(skill, {"target": target}))
+

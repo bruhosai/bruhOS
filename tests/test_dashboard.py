@@ -81,3 +81,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_shell_fills_dynamic_viewport_height():
+    from pathlib import Path
+    css = (Path(__file__).parent.parent / 'bruhos/dashboard/web/styles.css').read_text()
+    shell = css.split('.shell {', 1)[1].split('}', 1)[0]
+    # 100vh fallback first, then 100dvh so mobile chrome does not overlap.
+    assert shell.index('min-height: 100vh') < shell.index('min-height: 100dvh')
+    assert 'display: flex' in shell and 'flex-direction: column' in shell
+    assert 'main {\n  flex: 1;\n}' in css

@@ -12,10 +12,18 @@ from bruhos._net import is_loopback
 from bruhos.trace import load_episode, verify_episode
 
 WEB = Path(__file__).with_name('web')
-PUBLIC = {'/': WEB / 'index.html'} | {
-    '/' + p.relative_to(WEB).as_posix(): p
-    for p in WEB.rglob('*') if p.is_file()
-}
+
+
+def _public_files(web):
+    # A symlink planted in the web tree must not publish its target:
+    # only real files under web/ are served.
+    return {'/': web / 'index.html'} | {
+        '/' + p.relative_to(web).as_posix(): p
+        for p in web.rglob('*') if p.is_file() and not p.is_symlink()
+    }
+
+
+PUBLIC = _public_files(WEB)
 SUMMARY_FIELDS = (
     'episode_id', 'instruction', 'body', 'brain', 'started_at', 'success',
     'end_reason', 'recoveries', 'trace_root', 'n_steps',

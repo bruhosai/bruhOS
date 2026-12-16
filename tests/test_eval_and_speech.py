@@ -38,7 +38,17 @@ def test_chinese_asr_default_is_refused():
         SpeechConfig(language="zh")
 
 
-@pytest.mark.parametrize("cfg", sorted((ROOT / "configs").glob("*.toml")))
+CONFIGS = sorted((ROOT / "configs").glob("*.toml"))
+
+
+def test_shipped_configs_are_present():
+    # An empty parametrize set below is a silent skip, not a failure, so a
+    # packaging regression that drops configs/*.toml (as the sdist did) would
+    # pass CI while shipping no hardware config at all.
+    assert CONFIGS, "configs/*.toml missing; MANIFEST.in must ship them in the sdist"
+
+
+@pytest.mark.parametrize("cfg", CONFIGS)
 def test_shipped_configs_are_english(cfg):
     with open(cfg, "rb") as f:
         speech = tomllib.load(f)["speech"]

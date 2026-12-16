@@ -117,3 +117,10 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+def test_bytearray_plan_parses_like_bytes():
+    raw = json.dumps(PLAN_JSON).encode()
+    assert [c.skill for c in parse_plan(bytearray(raw))] == \
+        [c.skill for c in parse_plan(raw)] == \
+        ["detect", "walk_toward", "grab", "walk_toward", "release"]

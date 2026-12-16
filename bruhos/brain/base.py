@@ -48,8 +48,11 @@ _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.MULTILINE)
 
 def parse_plan(raw: Any) -> list[SkillCall]:
     """Accept ``{"plan": [...]}``, a list of ``{"skill", "args"}`` objects, or shorthand strings."""
-    if isinstance(raw, (bytes, str)):
-        text = _FENCE.sub("", raw.decode() if isinstance(raw, bytes) else raw).strip()
+    if isinstance(raw, (bytes, bytearray, str)):
+        # Transports are typed as returning bytes, but a bytearray body is the
+        # same wire format (json.loads accepts it too); decode it instead of
+        # falling through to the "plan must be a list" error below.
+        text = _FENCE.sub("", raw.decode() if isinstance(raw, (bytes, bytearray)) else raw).strip()
         raw = json.loads(text)
     guard_no_joint_actions(raw)
     items = raw.get("plan") if isinstance(raw, dict) else raw

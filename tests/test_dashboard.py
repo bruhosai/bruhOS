@@ -1,4 +1,5 @@
 from functools import partial
+from pathlib import Path
 from http.server import ThreadingHTTPServer
 import json
 import threading
@@ -81,3 +82,14 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_sky_layer_stays_above_body_background():
+    css = (Path(__file__).parent.parent / 'bruhos/dashboard/web/styles.css').read_text()
+    body = css.split('body {', 1)[1].split('}', 1)[0]
+    sky = css.split('.sky {', 1)[1].split('}', 1)[0]
+    # .sky uses a negative z-index; without a stacking context on body it
+    # paints below body's opaque background once html gets its own
+    # background (body background then no longer propagates to the canvas).
+    assert 'z-index: -1' in sky
+    assert 'isolation: isolate' in body

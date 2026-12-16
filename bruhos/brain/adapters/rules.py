@@ -27,6 +27,26 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _moan_grunt(s: str) -> bool:
+    """True for a moan/grunt no skill can express.
+
+    No whitelist skill moans or grunts: wave/walk_toward/grab/kick/
+    follow_line/stand_up take no moan argument, so planning the plain
+    action would report success for moaning/grunting that never happened.
+    A negated marker ("do not moan", "without grunting", "never grunt")
+    is not it.
+    """
+    for m in re.finditer(
+            r"\b(?:moan|moans|moaning|moaned"
+            r"|grunt|grunts|grunting|grunted)\b", s):
+        before = s[max(0, m.start() - 30):m.start()]
+        if re.search(r"\b(?:not|never|no|without|don t|do not|aren t|isn t|is not|are not)"
+                     r"\s+(?:\w+\s+){0,2}$", before):
+            continue
+        return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +57,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _moan_grunt(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

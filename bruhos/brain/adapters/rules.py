@@ -27,6 +27,32 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+_MANNER = re.compile(
+    r"\b(slowly|quickly|rapidly|swiftly|gently|softly|lightly|forcefully|powerfully)\b"
+    r"|\b(?:at\s+)?(?:full|half)\s+speed\b"
+    r"|\bas\s+(?:fast|slowly|quickly|gently|hard)\s+as\b"
+    r"|\b(?:very|really|so)\s+hard\b"
+    r"|\bwith\s+(?:more\s+|less\s+)?force\b")
+
+
+def _manner_qualifier(s: str) -> bool:
+    """True when a speed/force manner is named that no skill can express.
+
+    walk_toward takes only a target/stop distance, kick only a foot, and
+    grab/release/wave take no arguments, so "walk slowly", "kick gently"
+    or "grab it quickly" planning those skills would run at the body's
+    fixed speed/force and report success for a different manner than
+    asked. A negated manner ("not gently") does not fire, and a bare
+    adjective ("the hard ball", "the fast ball") is not a manner.
+    """
+    for m in _MANNER.finditer(s):
+        before = s[max(0, m.start() - 20):m.start()]
+        if re.search(r"\b(not|no|never)\s+(?:too\s+|very\s+|so\s+)?$", before):
+            continue
+        return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +63,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _manner_qualifier(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

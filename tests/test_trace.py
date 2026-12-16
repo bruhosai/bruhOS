@@ -77,3 +77,34 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_ipfs_filename_cannot_inject_multipart_headers(monkeypatch):
+    import io
+    import json as _json
+
+    import bruhos.trace.sinks as sinks
+    from bruhos.schemas import Episode
+
+    captured = {}
+
+    class _Response(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def fake_urlopen(req, timeout=None):
+        captured["body"] = req.data
+        return _Response(_json.dumps({"Hash": "cid"}).encode())
+
+    monkeypatch.setattr(sinks.urllib.request, "urlopen", fake_urlopen)
+    ep = Episode(
+        episode_id='x"\r\nContent-Type: text/html',
+        instruction="wave", brain="rules", body="sim", started_at=0.0,
+    )
+    assert sinks.IpfsSink().emit(ep) == {"cid": "cid"}
+    head = captured["body"].split(b"\r\n\r\n", 1)[0]
+    assert b'text/html' not in head
+    assert head.count(b"Content-Disposition") == 1

@@ -21,13 +21,17 @@ class MPU6050:
         self.forward_sign = forward_sign      # flip if the board is mounted reversed
         self.bus.write_byte_data(self.addr, PWR_MGMT_1, 0)
 
-    def _word(self, reg: int) -> int:
-        hi, lo = self.bus.read_i2c_block_data(self.addr, reg, 2)
+    @staticmethod
+    def _signed(hi: int, lo: int) -> int:
         v = (hi << 8) | lo
         return v - 65536 if v > 32767 else v
 
     def read(self) -> Imu:
-        ax, ay, az = (self._word(ACCEL_XOUT_H + 2 * i) / ACCEL_SCALE for i in range(3))
+        # One burst read of the contiguous accel registers (0x3B-0x40): three separate
+        # transactions can straddle a sample update mid-fall and mix axes from
+        # different instants into one tilt reading.
+        data = self.bus.read_i2c_block_data(self.addr, ACCEL_XOUT_H, 6)
+        ax, ay, az = (self._signed(data[2 * i], data[2 * i + 1]) / ACCEL_SCALE for i in range(3))
         roll = math.degrees(math.atan2(ay, az))
         pitch = math.degrees(math.atan2(-ax, math.hypot(ay, az))) * self.forward_sign
         fallen = abs(pitch) > self.fall_deg or abs(roll) > self.fall_deg

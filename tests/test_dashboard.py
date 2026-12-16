@@ -81,3 +81,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_oversized_steps_file_is_skipped_not_loaded_on_every_poll(tmp_path, monkeypatch):
+    ep = Runtime(SimBody(), make_planner('rules')).run('Wave hello.')
+    TraceWriter(tmp_path).write(ep)
+    assert len(status_data(tmp_path)['episodes']) == 1
+    monkeypatch.setattr('bruhos.dashboard.MAX_STEPS_BYTES', 1)
+    data = status_data(tmp_path)
+    assert data['episodes'] == []
+    assert data['skipped'] == 1

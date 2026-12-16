@@ -27,6 +27,27 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _touch(s: str) -> bool:
+    """True for a touch instruction no skill can express.
+
+    No whitelist skill can touch: wave/walk_toward/grab/kick/follow_line/
+    stand_up/release take no touch argument, and none of them alone
+    does it, so planning the plain action would report success for
+    touching that never happened. A marker negated directly before it
+    ("do not touch", "without touching", "never touch", allowing only
+    "ever"/"please"/an -ly adverb between) is not it; a negator from an
+    earlier clause does not negate it. A noun/adjective use (see the
+    controls in tests/test_rules_touch.py) is not an instruction either.
+    """
+    for m in re.finditer(r"\b(?:touch|touches|touching|touched)\b", s):
+        if re.search(r"\b(?:not|never|no|without|don t|do not|cannot|can t|won t|shouldn t|mustn t|doesn t|isn t|aren t|wasn t|weren t|hasn t|haven t|hadn t)"
+                     r"\s+(?:(?:ever|please|\w+ly)\s+)*$", s[:m.start()]):
+            continue
+        if re.search(r"\b(?:a|an|the)\s+$", s[:m.start()]):
+            continue  # noun/adjective/compound use, not a touch instruction
+        return True
+    return False
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +58,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _touch(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

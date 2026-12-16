@@ -27,6 +27,19 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _two_targets(s: str) -> bool:
+    """Two different named targets joined by "and" ("the red block and the blue block").
+
+    Every branch below acts on a single target, so planning anyway would do
+    half the instruction and still report success.
+    """
+    words = s.split()
+    named = [(i, f"{w}_{NOUNS[words[i + 1]]}")
+             for i, w in enumerate(words[:-1]) if w in COLORS and words[i + 1] in NOUNS]
+    return any(a[1] != b[1] and "and" in words[a[0]:b[0]]
+               for a in named for b in named if a[0] < b[0])
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +50,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _two_targets(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

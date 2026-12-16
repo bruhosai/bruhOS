@@ -27,6 +27,27 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+
+def _bathe(s: str) -> bool:
+    """True for a bathe instruction no skill can express.
+
+    No whitelist skill can bathe: wave/walk_toward/grab/kick/follow_line/
+    stand_up/release take no bathe argument, and none of them alone
+    does it, so planning the plain action would report success for
+    bathing that never happened. A marker negated directly before it
+    ("do not bathe", "without bathing", "never bathe", allowing only
+    "ever"/"please" between) is not it; a negator from an earlier
+    clause does not negate it.
+    """
+    for m in re.finditer(r"\b(?:bathe|bathes|bathing|bathed|bath|baths)\b", s):
+        if re.search(r"\b(?:not|never|no|without|don t|do not|cannot|can t|won t)"
+                     r"\s+(?:ever\s+|please\s+)?$", s[:m.start()]):
+            continue
+        if m.group() in ("bath", "baths") and re.search(r"\b(?:a|an|the)\s+$", s[:m.start()]):
+            continue  # the bath (the noun), not a bathe instruction
+        return True
+    return False
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +58,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _bathe(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

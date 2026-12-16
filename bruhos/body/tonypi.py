@@ -44,6 +44,7 @@ class TonyPiBody(Body):
         self._lock = threading.Lock()
         self._halted = threading.Event()
         self.frame = 0
+        self._t0 = time.monotonic()   # Observation.t is seconds since body start, as in the sim
         self.holding: str | None = None
         self._last_seen: dict[str, Any] = {}
         self._setup_sensors(cfg)
@@ -77,7 +78,7 @@ class TonyPiBody(Body):
                 objects = self.detector.detect(frame)
                 line = self.line.read(frame)
         imu = self.imu.read() if self.imu else Imu()
-        return Observation(t=round(time.monotonic(), 3), frame=self.frame, objects=objects,
+        return Observation(t=round(time.monotonic() - self._t0, 3), frame=self.frame, objects=objects,
                            imu=imu, line=line, holding=self.holding)
 
     def act(self, primitive: str) -> bool:

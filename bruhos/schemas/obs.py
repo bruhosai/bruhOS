@@ -41,7 +41,7 @@ class LineReading:
 
 @dataclass
 class Observation:
-    t: float
+    t: float                       # seconds since the body started (sim: simulated elapsed)
     frame: int
     objects: list[Detection] = field(default_factory=list)
     imu: Imu = field(default_factory=Imu)

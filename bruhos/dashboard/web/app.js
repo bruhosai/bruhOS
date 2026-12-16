@@ -9,6 +9,7 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+let lastAnnouncementKey = "";
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -112,6 +113,19 @@ async function update() {
       episodes = data.episodes;
       renderEpisodes();
     }
+    const announcementKey = `${serialized}|${data.skipped || 0}`;
+    if (lastAnnouncementKey && announcementKey !== lastAnnouncementKey) {
+      const latest = data.episodes[0];
+      $("activity-announcer").textContent =
+        `Robot activity updated: ${data.episodes.length} recent ` +
+        `${data.episodes.length === 1 ? "episode" : "episodes"}, ` +
+        `${verifiedCount} ${verifiedCount === 1 ? "trace" : "traces"} verified` +
+        (data.skipped
+          ? `, ${data.skipped} unreadable episodes skipped`
+          : "") +
+        (latest ? `. Latest: ${latest.instruction}` : ".");
+    }
+    lastAnnouncementKey = announcementKey;
   } catch {
     $("connection").classList.add("offline");
     $("connection").lastElementChild.textContent = "Trace console disconnected";

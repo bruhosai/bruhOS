@@ -143,12 +143,21 @@ summary:focus-visible {
   padding: 7px 12px;
   border-radius: 999px;
   font-size: 13px;
+  max-width: 100%;
+  min-width: 0;
 }
 .status-pill i {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: #fff;
+  flex: none;
+}
+.status-pill span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .status-pill.offline {
   background: #13246e22;
@@ -158,6 +167,11 @@ summary:focus-visible {
 }
 #mode {
   color: var(--ice);
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .portrait {
   height: 430px;

@@ -81,3 +81,18 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_connection_status_fields_truncate_with_ellipsis():
+    import re
+    from bruhos.dashboard import WEB
+    css = (WEB / 'styles.css').read_text()
+    for selector in (r'\.status-pill span', r'#mode'):
+        block = re.search(selector + r' \{([^}]*)\}', css)
+        assert block, selector
+        for declaration in ('overflow: hidden', 'white-space: nowrap',
+                            'text-overflow: ellipsis'):
+            assert declaration in block.group(1), (selector, declaration)
+    pill = re.search(r'\.status-pill \{([^}]*)\}', css).group(1)
+    assert 'max-width: 100%' in pill
+    assert 'min-width: 0' in pill

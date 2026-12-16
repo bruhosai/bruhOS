@@ -32,6 +32,13 @@ a {
   color: inherit;
   text-decoration: none;
 }
+.brand:hover span,
+.footer-brand:hover,
+.skip:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  text-decoration-skip-ink: auto;
+}
 button {
   font: inherit;
   cursor: pointer;

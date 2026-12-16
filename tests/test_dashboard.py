@@ -1,6 +1,8 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
+import re
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +83,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_headings_trim_text_box():
+    css = (Path(__file__).resolve().parents[1]
+           / 'bruhos/dashboard/web/styles.css').read_text()
+    for selector in ('.hero h1', '.section-head h2'):
+        block = re.search(re.escape(selector) + r' \{([^}]*)\}', css).group(1)
+        assert 'text-box-trim: trim-both;' in block
+        assert 'text-box-edge: cap alphabetic;' in block

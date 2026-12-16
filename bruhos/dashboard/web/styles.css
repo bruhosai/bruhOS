@@ -118,6 +118,8 @@ summary:focus-visible {
   line-height: 0.98;
   letter-spacing: -0.045em;
   margin: 22px 0;
+  text-box-trim: trim-both;
+  text-box-edge: cap alphabetic;
 }
 .hero h1 span {
   color: var(--sky-l);
@@ -241,6 +243,8 @@ summary:focus-visible {
   font-weight: 400;
   letter-spacing: -0.035em;
   margin: 10px 0 0;
+  text-box-trim: trim-both;
+  text-box-edge: cap alphabetic;
 }
 .refresh {
   font-size: 10px;

@@ -14,6 +14,7 @@ html {
   scroll-behavior: smooth;
 }
 body {
+  isolation: isolate;
   margin: 0;
   font: 400 16px/1.55 var(--sans);
   color: #fff;

@@ -47,7 +47,12 @@ function renderEpisodes() {
     result.append(
       node(
         "span",
-        ep.success ? "Completed" : "Stopped / failed",
+        {
+          completed: "Completed",
+          no_plan: "No plan",
+          stopped: "Stopped",
+          failed: "Failed",
+        }[ep.outcome] || (ep.success ? "Completed" : "Failed"),
         "result-status",
       ),
       node(

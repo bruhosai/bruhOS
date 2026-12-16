@@ -51,6 +51,14 @@ summary:focus-visible {
   margin: auto;
   padding: 0 clamp(20px, 4.4vw, 68px);
 }
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .mono {
   font-family: var(--mono);
   font-size: 11px;

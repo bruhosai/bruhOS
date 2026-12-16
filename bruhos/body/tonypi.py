@@ -54,13 +54,16 @@ class TonyPiBody(Body):
         if cam.get("enabled", True):
             import cv2
 
-            from .perception import CameraModel, ColorBlobDetector, LineDetector
+            from .perception import DEFAULT_HSV, CameraModel, ColorBlobDetector, LineDetector
             self.cap = cv2.VideoCapture(cam.get("device", 0))
             self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, cam.get("width", 640))
             self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, cam.get("height", 480))
             model = CameraModel(cam.get("width", 640), cam.get("height", 480), cam.get("hfov_deg", 62.0))
             hsv = cfg.get("perception", {}).get("hsv")
-            self.detector = ColorBlobDetector(model, **({"hsv": hsv} if hsv else {}))
+            # A [perception.hsv] table tunes colors per lighting; merge it over the defaults
+            # so restating one color does not silently drop detection of the others.
+            # Set a color to [] to disable it explicitly.
+            self.detector = ColorBlobDetector(model, **({"hsv": {**DEFAULT_HSV, **hsv}} if hsv else {}))
             self.line = LineDetector()
         imu = cfg.get("imu", {})
         if imu.get("enabled", True):

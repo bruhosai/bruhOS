@@ -65,6 +65,14 @@ class Handler(BaseHTTPRequestHandler):
         if not is_loopback(urlsplit('//' + (self.headers.get('Host') or '')).hostname):
             self.send_error(421)
             return
+        # Read-only console: a GET body is never read, so refuse one instead of
+        # answering while its bytes are still in flight on the connection.
+        lengths = self.headers.get_all('Content-Length') or []
+        if self.headers.get('Transfer-Encoding') is not None or any(
+                not value.strip() or set(value.strip()) != {'0'} for value in lengths):
+            self.close_connection = True
+            self.send_error(400)
+            return
         path = urlsplit(self.path).path
         if path == '/status':
             data, kind = json.dumps(status_data(self.root)).encode(), 'application/json'

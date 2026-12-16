@@ -79,6 +79,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Content-Security-Policy', "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+        # The read-only console uses no device APIs; deny them for this origin.
+        self.send_header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()')
         self.send_header('Content-Length', str(len(data)))
         self.end_headers()
         self.wfile.write(data)

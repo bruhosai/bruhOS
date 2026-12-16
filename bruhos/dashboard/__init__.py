@@ -5,6 +5,7 @@ import json
 import mimetypes
 import math
 from pathlib import Path
+import socket
 from urllib.parse import urlsplit
 
 from bruhos import __version__
@@ -59,6 +60,13 @@ class Handler(BaseHTTPRequestHandler):
     def __init__(self, *args, root, **kwargs):
         self.root = root
         super().__init__(*args, **kwargs)
+
+    def setup(self):
+        super().setup()
+        # Headers and the (often small) body are separate writes on an unbuffered
+        # socket; Nagle would hold the body until the client ACKs the headers,
+        # and a delayed ACK stalls every response -- worst over an SSH tunnel.
+        self.connection.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
 
     def do_GET(self):
         # A page on another site can rebind its hostname to 127.0.0.1; only answer to loopback names.

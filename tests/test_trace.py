@@ -1,4 +1,7 @@
+from pathlib import Path
+
 from bruhos.brain.adapters.rules import RulesPlanner
+from bruhos.cli import main
 from bruhos.runtime import Runtime
 from bruhos.sim.kinematic import SimBody
 from bruhos.trace import (ChainSink, LEROBOT_FEATURES, LocalSink, load_episode, merkle_root,
@@ -77,3 +80,19 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_lerobot_cli_refuses_unverified_trace(tmp_path, capsys):
+    ep = _episode()
+    d = Path(LocalSink(tmp_path).emit(ep)["path"])
+    assert main(["lerobot", str(d)]) == 0
+    capsys.readouterr()
+    # Truncate the step log: grab/walk/release vanish, but the header still
+    # claims success, so an unverified export would label frame 2 done+success.
+    lines = (d / "steps.jsonl").read_text().splitlines()
+    (d / "steps.jsonl").write_text("\n".join(lines[:2]) + "\n")
+    assert not verify_episode(load_episode(d))
+    assert main(["lerobot", str(d)]) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "TAMPERED" in captured.err

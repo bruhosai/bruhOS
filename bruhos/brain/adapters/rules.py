@@ -67,7 +67,7 @@ class RulesPlanner(Planner):
             return [_c("walk_toward", target=obj), _c("grab")]
         if has("walk", "go", "come", "approach", "move") and obj:
             return [_c("walk_toward", target=obj)]
-        if has("look", "face", "turn") and obj:
+        if has("look", "face", "turn", "watch", "stare", "gaze") and obj:
             return [_c("look_at", target=obj)]
         if has("find", "where", "locate", "search", "detect", "see") and obj:
             return [_c("detect", target=obj)]

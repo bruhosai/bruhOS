@@ -27,6 +27,37 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _smash(s: str) -> bool:
+    """True for a smash instruction no skill can express.
+
+    No whitelist skill can smash: wave/walk_toward/grab/kick/follow_line/
+    stand_up/release take no smash argument, and none of them alone
+    does it, so planning the plain action would report success for
+    smashing that never happened. A marker negated directly before it
+    ("do not smash", "without smashing", "never smash", allowing only
+    "ever"/"please"/an -ly adverb between) is not it; a negator from an
+    earlier clause does not negate it. A noun/adjective use is not an
+    instruction either, even with modifiers between the article and the
+    marker ("the red smash bin", "the freshly smashed red block"): the
+    exemption allows up to three modifier words after a/an/the, but not
+    clause or object words, so "grab the red block, then smash ..."
+    still counts as an instruction (see tests/test_rules_smash.py).
+    A passive past participle directly after was/were/been/is/are/be/
+    being (allowing an -ly adverb between, "was freshly smashed")
+    only describes a state and is never an imperative.
+    """
+    for m in re.finditer(r"\b(?:smash|smashes|smashing|smashed)\b", s):
+        if re.search(r"\b(?:not|never|no|without|don t|do not|cannot|can t|won t|shouldn t|mustn t|doesn t|isn t|aren t|wasn t|weren t|hasn t|haven t|hadn t)"
+                     r"\s+(?:(?:ever|please|\w+ly)\s+)*$", s[:m.start()]):
+            continue
+        if m.group(0) == "smashed" and re.search(r"\b(?:was|were|been|is|are|be|being)\s+(?:\w+ly\s+)*$", s[:m.start()]):
+            continue  # passive description ("was smashed"), never an imperative
+        if re.search(r"\b(?:a|an|the)(?:\s+(?!(?:then|and|or|but|block|cube|brick|box|bin|basket|ball|line|hello|please|now|first|next|grab|wave|kick|follow|stand|release|drop|put|place|bring|move|carry|throw|take|get|hold|walk|go|come|approach|look|face|turn|find|locate|search|detect|see|stop|halt|freeze)\b)\w+){0,3}\s+$", s[:m.start()]):
+            continue  # noun/adjective/compound use, not a smash instruction
+        return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +68,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _smash(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

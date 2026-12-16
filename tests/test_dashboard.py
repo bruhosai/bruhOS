@@ -81,3 +81,28 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_idle_partial_request_times_out(tmp_path):
+    import socket
+    import time
+
+    assert Handler.timeout == 30
+
+    class FastHandler(Handler):
+        timeout = 0.2
+
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(FastHandler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    try:
+        with urlopen(f'http://127.0.0.1:{server.server_port}/status') as response:
+            assert response.status == 200
+        with socket.create_connection(('127.0.0.1', server.server_port), timeout=5) as sock:
+            # Partial request: no terminating blank line, then go idle.
+            sock.sendall(b'GET /status HTTP/1.1\r\nHost: 127.0.0.1')
+            started = time.monotonic()
+            assert sock.recv(1024) == b''
+            assert time.monotonic() - started < 5
+    finally:
+        server.shutdown();server.server_close();worker.join(2)

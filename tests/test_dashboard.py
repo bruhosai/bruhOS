@@ -81,3 +81,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_print_css_keeps_section_heads_with_content():
+    from pathlib import Path
+    import bruhos
+    css = (Path(bruhos.__file__).parent / 'dashboard' / 'web' / 'styles.css').read_text()
+    print_block = css.split('@media print', 1)[1]
+    assert '.section-head' in print_block
+    assert '.panel-head' in print_block
+    assert 'break-after: avoid' in print_block

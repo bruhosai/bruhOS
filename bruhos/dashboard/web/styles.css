@@ -375,6 +375,7 @@ summary:focus-visible {
 }
 .detail dt {
   color: #43588e;
+  font-variant-caps: small-caps;
 }
 .detail dd {
   margin: 0;

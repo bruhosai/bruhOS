@@ -33,6 +33,28 @@ class RulesPlanner(Planner):
 
     def plan(self, instruction: str, obs: Observation, catalog: list[dict[str, Any]]) -> list[SkillCall]:
         s = " " + re.sub(r"[^a-z ]+", " ", instruction.lower()) + " "
+
+        # Spoken self-correction ("pick up the red block, no wait, the blue one"):
+        # the words after the marker supersede what came before, so never execute
+        # the superseded target/command the transcript already retracted.
+        marks = list(re.finditer(r"\b(no wait|wait no|i mean|sorry|actually)\b", s))
+        if marks:
+            m = marks[-1]
+            head, tail = s[: m.start()], s[m.end():]
+            tail_plan = self.plan(tail, obs, catalog)
+            if tail_plan:
+                return tail_plan
+            corrected = _target(tail)
+            head_plan = self.plan(head, obs, catalog)
+            if corrected and head_plan:
+                targets = [c.args["target"] for c in head_plan if "target" in c.args]
+                for c in head_plan:
+                    old = c.args.get("target")
+                    if old is None or (old == "box" and any(t != "box" for t in targets)):
+                        continue  # the box is the destination, not the corrected object
+                    c.args["target"] = (f"{corrected}_{old.split('_', 1)[1]}"
+                                        if corrected in COLORS and "_" in old else corrected)
+            return head_plan
         has = lambda *ws: any(f" {w} " in s or (" " in w and w in s) for w in ws)
 
         if has("stop", "halt", "freeze"):

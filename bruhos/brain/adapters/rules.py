@@ -27,6 +27,30 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _diagonal_or_zigzag(s: str) -> bool:
+    """True for a diagonal/zigzag path no skill can perform as asked.
+
+    "Walk diagonally to the red block" / "Move in a zigzag to the box" /
+    "Kick the ball diagonally" drop the path shape and plan the straight
+    action, reporting success for a different route. No whitelist skill
+    takes a path shape (walk_toward only a target/stop distance,
+    follow_line only steps, kick only a foot), so the faithful plan is
+    no plan. A diagonal/zigzag *line* is the thing being followed, not
+    a path shape, and a negated marker ("walk to the block, not
+    diagonally") still plans.
+    """
+    markers = [m for m in re.finditer(
+        r"\b(?:diagonally|diagonal\s+(?:path|route|walk|steps?|approach|"
+        r"movement|direction)|zig\s?zag(?:ging|ged|s)?(?!\s+line\b))\b", s)
+        if not re.search(r"\b(?:not|never|no|instead of)\s+(?:\w+\s+){0,2}$",
+                         s[: m.start()])]
+    if not markers:
+        return False
+    return bool(re.search(
+        r"\b(?:walk|go|come|approach|move|kick|follow|look|face|turn|"
+        r"wave|grab|put|bring|carry|stand|take|get|hold|zig\s?zag)\b", s))
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +61,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _diagonal_or_zigzag(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

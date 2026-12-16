@@ -117,3 +117,33 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+def test_replan_history_is_capped_keeping_most_recent():
+    from bruhos.brain.adapters.openai import MAX_HISTORY_CHARS
+
+    hist = [{"call": {"skill": f"step_{i}", "args": {}},
+             "outcome": {"status": "failed", "detail": "x" * 500}} for i in range(200)]
+    msgs = OpenAICompatPlanner(base_url="https://x/v1", api_key="").messages(
+        "Wave.", SimBody().observe(), [], hist)
+    content = msgs[1]["content"]
+    # Bounded (plus the fixed prefix/omitted note), still valid JSON, failure kept, oldest dropped.
+    assert len(content) <= MAX_HISTORY_CHARS + 100
+    assert "step_199" in content and "step_0" not in content
+    assert "earlier entries omitted" in content
+    kept = json.loads(content[content.index("["):])
+    assert kept[-1]["call"]["skill"] == "step_199"
+
+
+def test_replan_history_small_is_unchanged():
+    hist = [{"call": {"skill": "grab", "args": {}}, "outcome": {"status": "failed", "detail": "missed"}}]
+    msgs = OpenAICompatPlanner(base_url="https://x/v1", api_key="").messages(
+        "Wave.", SimBody().observe(), [], hist)
+    assert msgs[1]["content"] == "Previous attempt failed. History: " + json.dumps(hist)
+
+
+def test_replan_history_single_huge_entry_is_clipped():
+    hist = [{"call": {"skill": "grab", "args": {}}, "outcome": {"status": "failed", "detail": "y" * 100_000}}]
+    msgs = OpenAICompatPlanner(base_url="https://x/v1", api_key="").messages(
+        "Wave.", SimBody().observe(), [], hist)
+    assert len(msgs[1]["content"]) < 1000 and "[truncated]" in msgs[1]["content"]

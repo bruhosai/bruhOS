@@ -39,6 +39,13 @@ _opener = urllib.request.build_opener(_NoRedirect)
 
 
 MAX_RESPONSE_BYTES = 4 << 20
+# Replan history is embedded verbatim in the prompt, but nothing bounds it: a long plan or a
+# verbose failure detail (e.g. an exception string) can make the history alone exceed a small
+# local model's whole context (LFM3 runs with -c 8192), so the replan request is rejected and
+# the episode dies instead of replanning. Cap it, keeping the most recent entries -- the failure
+# that triggered the replan is the last one.
+MAX_HISTORY_CHARS = 4000
+MAX_HISTORY_VALUE_CHARS = 200
 PLACEHOLDER_KEYS = ("", "EMPTY")
 
 
@@ -49,6 +56,36 @@ def http_post(url: str, headers: dict[str, str], body: bytes, timeout: float) ->
     if len(data) > MAX_RESPONSE_BYTES:
         raise ValueError(f"brain response larger than {MAX_RESPONSE_BYTES} bytes")
     return data
+
+
+def _clip(value: Any) -> Any:
+    """Copy ``value`` with every string capped, so one huge detail cannot crowd out the rest."""
+    if isinstance(value, str):
+        return value if len(value) <= MAX_HISTORY_VALUE_CHARS else value[:MAX_HISTORY_VALUE_CHARS] + "...[truncated]"
+    if isinstance(value, dict):
+        return {k: _clip(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_clip(v) for v in value]
+    return value
+
+
+def history_text(history: list[dict[str, Any]]) -> str:
+    full = json.dumps(history)
+    if len(full) <= MAX_HISTORY_CHARS:
+        return full
+    kept: list[dict[str, Any]] = []
+    size = 2  # "[]"
+    for entry in reversed(history):
+        clipped = _clip(entry)
+        entry_size = len(json.dumps(clipped)) + (2 if kept else 0)  # ", " separator
+        if kept and size + entry_size > MAX_HISTORY_CHARS:
+            break
+        kept.append(clipped)
+        size += entry_size
+    kept.reverse()
+    omitted = len(history) - len(kept)
+    note = f"({omitted} earlier entries omitted) " if omitted else ""
+    return note + json.dumps(kept)
 
 
 class OpenAICompatPlanner(Planner):
@@ -74,7 +111,7 @@ class OpenAICompatPlanner(Planner):
                  history: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
         msgs = [{"role": "system", "content": SYSTEM_PROMPT + json.dumps(catalog, indent=1)}]
         if history:
-            msgs.append({"role": "user", "content": "Previous attempt failed. History: " + json.dumps(history)})
+            msgs.append({"role": "user", "content": "Previous attempt failed. History: " + history_text(history)})
         msgs.append({"role": "user", "content": self.user_content(instruction, obs)})
         return msgs
 

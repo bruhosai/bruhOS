@@ -81,3 +81,21 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_oversized_trace_files_are_skipped_without_hiding_good_episodes(tmp_path):
+    from bruhos.dashboard import MAX_EPISODE_HEADER_BYTES, MAX_EPISODE_STEPS_BYTES
+    ep = Runtime(SimBody(), make_planner('rules')).run('Wave hello.')
+    ep.episode_id = 'good'; ep.started_at = 1
+    TraceWriter(tmp_path).write(ep)
+    ep.episode_id = 'big-header'; ep.started_at = 3
+    ep.instruction = 'x' * (MAX_EPISODE_HEADER_BYTES + 1)
+    TraceWriter(tmp_path).write(ep)
+    ep.episode_id = 'big-steps'; ep.started_at = 2
+    ep.instruction = 'Wave hello.'
+    TraceWriter(tmp_path).write(ep)
+    with (tmp_path / 'big-steps' / 'steps.jsonl').open('a') as f:
+        f.write('x' * (MAX_EPISODE_STEPS_BYTES + 1))
+    data = status_data(tmp_path)
+    assert [e['episode_id'] for e in data['episodes']] == ['good']
+    assert data['skipped'] == 2

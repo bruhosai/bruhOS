@@ -66,7 +66,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(421)
             return
         path = urlsplit(self.path).path
-        if path == '/status':
+        # Health/readiness probes often append a trailing slash; serve the same payload
+        # there instead of 404ing (a probe that does not follow redirects stays broken).
+        if path in ('/status', '/status/'):
             data, kind = json.dumps(status_data(self.root)).encode(), 'application/json'
         else:
             if path not in PUBLIC:

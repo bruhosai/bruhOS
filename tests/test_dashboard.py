@@ -42,9 +42,13 @@ def test_empty_root_and_http_asset_boundary(tmp_path):
     worker.start()
     url = f'http://127.0.0.1:{server.server_port}'
     try:
-        for path in ('/', '/app.js', '/styles.css', '/assets/favicon.png'):
+        for path, kind in {'/': 'text/html; charset=utf-8',
+                           '/app.js': 'text/javascript; charset=utf-8',
+                           '/styles.css': 'text/css; charset=utf-8',
+                           '/assets/favicon.png': 'image/png'}.items():
             with urlopen(url+path) as response:
                 assert response.status == 200
+                assert response.headers['Content-Type'] == kind
                 assert response.headers['X-Content-Type-Options'] == 'nosniff'
         with urlopen(url+'/status') as response:
             assert json.load(response)['episodes'] == []

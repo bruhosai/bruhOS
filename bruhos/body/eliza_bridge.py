@@ -83,6 +83,16 @@ class ElizaBridgeBody(Body):
         self.hello: dict[str, Any] = {}
         self._connect()
         self.durations = self._action_durations()
+        if self._closed.is_set():
+            # The bridge hung up during the initial profile.describe: fail fast
+            # instead of handing the caller a dead body whose observe() reports
+            # an empty, upright world. A live bridge that merely does not answer
+            # profile.describe still degrades to default durations above.
+            try:
+                self.ws.close()
+            except Exception:
+                pass
+            raise BridgeError(f"bridge at {self.url} closed during connect")
 
     def _connect(self) -> None:
         token = os.environ.get(TOKEN_ENV)
@@ -91,7 +101,10 @@ class ElizaBridgeBody(Body):
         from websockets.sync.client import connect
 
         headers = {"Authorization": f"Bearer {token}"} if token else None
-        self.ws = connect(self.url, additional_headers=headers, open_timeout=self.timeout).__enter__()
+        try:
+            self.ws = connect(self.url, additional_headers=headers, open_timeout=self.timeout).__enter__()
+        except Exception as e:  # refused, handshake dropped, timeout: one transport error type
+            raise BridgeError(f"could not connect to bridge at {self.url}: {e}") from e
         self._reader = threading.Thread(target=self._read, name="eliza-bridge-reader", daemon=True)
         self._reader.start()
 
@@ -127,10 +140,15 @@ class ElizaBridgeBody(Body):
         box: list[dict[str, Any]] = []
         self._pending[rid] = (done, box)
         try:
-            self.ws.send(json.dumps({
+            frame = json.dumps({
                 "type": "command", "request_id": rid, "timestamp": datetime.now(UTC).isoformat(),
                 "command": command, "payload": payload, "preempt": preempt,
-            }))
+            })
+            try:
+                self.ws.send(frame)
+            except Exception as e:  # socket dropped under us: act()/halt() already handle BridgeError
+                self._closed.set()
+                raise BridgeError(f"{command}: bridge connection lost: {e}") from e
             if not done.wait(self.timeout) or not box:
                 raise BridgeError(f"{command}: no response from bridge")
             return box[0]

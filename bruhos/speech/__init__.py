@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import shutil
 import subprocess
 from abc import ABC, abstractmethod
@@ -46,15 +47,23 @@ class WhisperASR(ASR):
 
 
 class EspeakTTS(TTS):
-    def __init__(self, cfg: SpeechConfig | None = None):
+    def __init__(self, cfg: SpeechConfig | None = None, timeout_s: float = 30.0):
+        if isinstance(timeout_s, bool) or not isinstance(timeout_s, (int, float)) \
+                or not math.isfinite(timeout_s) or timeout_s <= 0:
+            raise ValueError(f"timeout_s must be a positive finite number, got {timeout_s!r}")
         self.cfg = cfg or SpeechConfig()
+        self.timeout_s = float(timeout_s)
         self.bin = shutil.which("espeak-ng") or shutil.which("espeak")
         if not self.bin:
             raise RuntimeError("espeak-ng not found (apt install espeak-ng)")
 
     def say(self, text: str) -> None:
         # Text goes in on stdin: as an argument, text starting with "-" is parsed as an option (e.g. -w <file>).
-        subprocess.run([self.bin, "-v", self.cfg.tts_voice, "--stdin"], input=text.encode(), check=False)
+        # Bound the wait so a stalled audio device cannot block the caller forever;
+        # long utterances get proportionally longer (~5 chars/s is well under speaking rate).
+        timeout = max(self.timeout_s, len(text) / 5.0)
+        subprocess.run([self.bin, "-v", self.cfg.tts_voice, "--stdin"], input=text.encode(),
+                       check=False, timeout=timeout)
 
 
 class PrintTTS(TTS):

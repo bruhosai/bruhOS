@@ -67,6 +67,21 @@ class Handler(BaseHTTPRequestHandler):
             return
         path = urlsplit(self.path).path
         if path == '/status':
+            # The Host check stops DNS rebinding, but a page on another site can still
+            # address 127.0.0.1 directly and make the browser request /status (CORS only
+            # hides the response; the trace scan/hash still runs). Browsers label such
+            # requests cross-site/same-site and send a foreign Origin on fetches, while
+            # the console's own poll is same-origin. Clients without either header
+            # (curl, direct navigation) are unaffected.
+            fetch_site = (self.headers.get('Sec-Fetch-Site') or '').strip().lower()
+            origin = self.headers.get('Origin')
+            try:
+                foreign_origin = bool(origin) and not is_loopback(urlsplit(origin).hostname)
+            except ValueError:
+                foreign_origin = True
+            if fetch_site in {'cross-site', 'same-site'} or foreign_origin:
+                self.send_error(403)
+                return
             data, kind = json.dumps(status_data(self.root)).encode(), 'application/json'
         else:
             if path not in PUBLIC:

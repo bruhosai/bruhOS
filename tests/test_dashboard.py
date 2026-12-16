@@ -81,3 +81,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_filter_buttons_control_episodes_region():
+    import re
+    from bruhos.dashboard import WEB
+    html = (WEB / 'index.html').read_text()
+    assert 'id="episodes"' in html
+    buttons = re.findall(r'<button[^>]*data-filter="[^"]+"[^>]*>', html)
+    assert len(buttons) == 3
+    assert all('aria-controls="episodes"' in b for b in buttons)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import asdict, dataclass, field
 from enum import Enum
@@ -87,10 +88,28 @@ def parse_call(text: str, positional: dict[str, str] | None = None) -> SkillCall
     return SkillCall(name, args)
 
 
+_INT_TOKEN = re.compile(r"^[+-]?[0-9]+$")
+_FLOAT_TOKEN = re.compile(
+    r"^[+-]?(?:[0-9]+\.[0-9]*|\.[0-9]+|[0-9]+)(?:[eE][+-]?[0-9]+)?$"
+)
+
+
+def parse_number_token(v: str) -> int | float | None:
+    """The number a canonical ASCII numeral denotes, else None.
+
+    Python's int()/float() also accept underscores, surrounding whitespace,
+    non-ASCII digits and the words nan/inf; planner text using those forms
+    is not a numeral the catalog describes, so it must not silently become
+    one (``steps=3_0`` is not 30 steps, ``walk_toward(nan)`` is a name).
+    """
+    if _INT_TOKEN.match(v):
+        return int(v)
+    if _FLOAT_TOKEN.match(v) and any(c in v for c in ".eE"):
+        number = float(v)
+        return number if math.isfinite(number) else None
+    return None
+
+
 def _coerce(v: str) -> Any:
-    for cast in (int, float):
-        try:
-            return cast(v)
-        except ValueError:
-            pass
-    return v
+    number = parse_number_token(v)
+    return v if number is None else number

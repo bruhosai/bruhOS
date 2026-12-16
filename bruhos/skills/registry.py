@@ -10,6 +10,7 @@ from typing import Any, Callable
 
 from bruhos.body.base import Body
 from bruhos.schemas import Outcome, SkillCall, Status
+from bruhos.schemas.skill import parse_number_token
 
 
 class SkillError(ValueError):
@@ -85,6 +86,12 @@ def validate(call: SkillCall) -> SkillCall:
                 out[k] = a.default
             continue
         v = call.args[k]
+        if a.type in (int, float) and isinstance(v, str):
+            number = parse_number_token(v.strip())
+            if number is None or (a.type is int and not isinstance(number, int)):
+                raise SkillError(
+                    f"{call.skill}.{k}: expected {a.type.__name__}, got {v!r}")
+            v = number
         try:
             v = a.type(v)
         except (TypeError, ValueError, OverflowError) as e:

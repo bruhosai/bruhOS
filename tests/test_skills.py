@@ -62,3 +62,27 @@ def test_shorthand_rejects_duplicate_arg():
 def test_catalog_hash_stable():
     assert catalog_hash() == catalog_hash()
     assert catalog_hash().startswith("sha256:")
+
+
+def test_noncanonical_numerals_do_not_coerce():
+    pos = positional_args()
+    # Underscores, non-ASCII digits and nan/inf words are not numerals the
+    # catalog describes; int()/float() would silently turn them into numbers.
+    assert parse_call("follow_line(steps=3_0)", pos).args["steps"] == "3_0"
+    assert parse_call("walk_toward(nan)", pos).args["target"] == "nan"
+    with pytest.raises(SkillError):
+        validate(SkillCall("follow_line", {"steps": "3_0"}))
+    with pytest.raises(SkillError):
+        validate(SkillCall("follow_line", {"steps": "\u0661\u0662"}))
+    with pytest.raises(SkillError):
+        validate(SkillCall("walk_toward",
+                           {"target": "box", "stop_distance_m": "inf"}))
+
+
+def test_canonical_numerals_still_coerce():
+    pos = positional_args()
+    assert parse_call("follow_line(steps=20)", pos).args["steps"] == 20
+    assert validate(SkillCall("follow_line", {"steps": "20"})).args["steps"] == 20
+    assert validate(SkillCall(
+        "walk_toward", {"target": "box", "stop_distance_m": "1e-1"}
+    )).args["stop_distance_m"] == 0.1

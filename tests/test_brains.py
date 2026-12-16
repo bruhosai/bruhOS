@@ -115,5 +115,21 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
     assert body.world.events == []
 
 
+@pytest.mark.parametrize("instruction,target", [
+    ("Get to the box.", "box"),
+    ("Get to the red block.", "red_block"),
+    ("Get closer to the red block.", "red_block"),
+    ("Get back to the box.", "box"),
+])
+def test_rules_get_to_is_navigation_not_pickup(instruction, target):
+    plan = make_planner("rules").plan(instruction, SimBody().observe(), [])
+    assert [(c.skill, c.args) for c in plan] == [("walk_toward", {"target": target})]
+
+
+def test_rules_get_object_is_still_pickup():
+    plan = make_planner("rules").plan("Get the red block.", SimBody().observe(), [])
+    assert [c.skill for c in plan] == ["walk_toward", "grab"]
+
+
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5

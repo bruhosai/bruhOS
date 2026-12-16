@@ -112,6 +112,7 @@ async function update() {
       episodes = data.episodes;
       renderEpisodes();
     }
+    return true;
   } catch {
     $("connection").classList.add("offline");
     $("connection").lastElementChild.textContent = "Trace console disconnected";
@@ -126,10 +127,15 @@ async function update() {
           "empty",
         ),
       );
+    return false;
   }
 }
+let pollFailures = 0;
 async function poll() {
-  await update();
-  setTimeout(poll, 2000);
+  // Back off while /status keeps failing: each poll re-reads and re-hashes the
+  // saved traces server-side, so retrying a struggling console every 2 s
+  // indefinitely only adds load. Success restores the 2 s cadence.
+  pollFailures = (await update()) ? 0 : pollFailures + 1;
+  setTimeout(poll, Math.min(2000 * 2 ** pollFailures, 30000));
 }
 poll();

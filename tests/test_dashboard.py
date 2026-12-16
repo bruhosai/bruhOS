@@ -81,3 +81,16 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_status_poll_backs_off_on_failure():
+    # No JS runtime in the test env, so guard the poll scheduling contract in
+    # the shipped asset: failures must widen the interval (capped), a success
+    # must reset it, and the old fixed 2 s retry must not come back.
+    from bruhos.dashboard import WEB
+    app = (WEB / 'app.js').read_text()
+    assert 'setTimeout(poll, 2000)' not in app
+    assert 'pollFailures = (await update()) ? 0 : pollFailures + 1' in app
+    assert 'Math.min(2000 * 2 ** pollFailures, 30000)' in app
+    assert app.count('return true;') == 1
+    assert app.count('return false;') == 1

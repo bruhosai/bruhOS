@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import urllib.error
 import urllib.request
@@ -42,6 +43,20 @@ MAX_RESPONSE_BYTES = 4 << 20
 PLACEHOLDER_KEYS = ("", "EMPTY")
 
 
+def validate_timeout(timeout: float) -> float:
+    """A planner timeout must be a positive, finite number of seconds.
+
+    Config reaches here unchecked (TOML even parses ``inf``/``nan`` floats):
+    ``0`` makes the socket non-blocking, negative/``inf``/``nan``/non-numeric
+    values only explode inside ``socket.settimeout`` on the first plan call,
+    long after startup, as an opaque brain error. Reject them up front.
+    """
+    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) \
+            or not math.isfinite(timeout) or timeout <= 0:
+        raise ValueError(f"timeout must be a positive, finite number of seconds, got {timeout!r}")
+    return float(timeout)
+
+
 def http_post(url: str, headers: dict[str, str], body: bytes, timeout: float) -> bytes:
     req = urllib.request.Request(url, data=body, headers=headers, method="POST")
     with _opener.open(req, timeout=timeout) as r:
@@ -62,7 +77,7 @@ class OpenAICompatPlanner(Planner):
         self.api_key = api_key if api_key is not None else os.environ.get(api_key_env, "")
         if self.api_key not in PLACEHOLDER_KEYS:
             require_secure(self.base_url, "the API key", allow_insecure)
-        self.timeout = timeout
+        self.timeout = validate_timeout(timeout)
         self.json_mode = json_mode
         self.transport = transport or http_post
         self.version = f"{self.name}:{self.model}"

@@ -5,6 +5,8 @@ import json
 import mimetypes
 import math
 from pathlib import Path
+import socket
+import threading
 from urllib.parse import urlsplit
 
 from bruhos import __version__
@@ -87,10 +89,35 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
+class _IPv6Server(ThreadingHTTPServer):
+    address_family = socket.AF_INET6
+
+
+def _servers(root, port):
+    handler = partial(Handler, root=Path(root))
+    servers = [ThreadingHTTPServer(('127.0.0.1', port), handler)]
+    try:
+        # The Host check accepts [::1], so listen there too; loopback only.
+        servers.append(_IPv6Server(('::1', servers[0].server_port), handler))
+    except OSError:
+        pass  # No IPv6 on this machine; the IPv4 loopback still serves.
+    return servers
+
+
 def serve(root='traces', port=8765):
-    with ThreadingHTTPServer(('127.0.0.1', port), partial(Handler, root=Path(root))) as server:
-        print(f'bruhOS trace console: http://127.0.0.1:{server.server_port}/', flush=True)
-        try:
-            server.serve_forever()
-        except KeyboardInterrupt:
-            pass
+    servers = _servers(root, port)
+    workers = [threading.Thread(target=server.serve_forever, daemon=True)
+               for server in servers[1:]]
+    for worker in workers:
+        worker.start()
+    print(f'bruhOS trace console: http://127.0.0.1:{servers[0].server_port}/', flush=True)
+    try:
+        servers[0].serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        for server in servers:
+            server.shutdown()
+            server.server_close()
+        for worker in workers:
+            worker.join(2)

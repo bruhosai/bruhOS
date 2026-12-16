@@ -45,6 +45,7 @@ class TonyPiBody(Body):
         self._halted = threading.Event()
         self.frame = 0
         self.holding: str | None = None
+        self._last_frame: Any = None
         self._last_seen: dict[str, Any] = {}
         self._setup_sensors(cfg)
 
@@ -73,12 +74,29 @@ class TonyPiBody(Body):
         objects, line = [], LineReading()
         if self.cap is not None:
             ok, frame = self.cap.read()
+            # Keep the exact frame detection ran on for vision brains; never
+            # serve a stale frame after a failed read.
+            self._last_frame = frame if ok else None
             if ok:
                 objects = self.detector.detect(frame)
                 line = self.line.read(frame)
         imu = self.imu.read() if self.imu else Imu()
         return Observation(t=round(time.monotonic(), 3), frame=self.frame, objects=objects,
                            imu=imu, line=line, holding=self.holding)
+
+    def frame_jpeg(self) -> bytes | None:
+        """JPEG of the frame the last ``observe()`` detected on, or None.
+
+        This is the ``frame_provider`` vision brains (qwen_vl, lfm3_omni)
+        call while planning, so the image matches the observation JSON.
+        """
+        frame = self._last_frame
+        if frame is None:
+            return None
+        import cv2
+
+        ok, buf = cv2.imencode(".jpg", frame)
+        return buf.tobytes() if ok else None
 
     def act(self, primitive: str) -> bool:
         if self._halted.is_set():
@@ -110,6 +128,7 @@ class TonyPiBody(Body):
         self._halted.clear()
 
     def close(self) -> None:
+        self._last_frame = None
         if self.cap is not None:
             self.cap.release()
         if self.imu:

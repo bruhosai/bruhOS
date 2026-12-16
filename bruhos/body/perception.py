@@ -13,11 +13,16 @@ from typing import Protocol
 from bruhos.schemas import Detection, LineReading
 
 # OpenCV HSV ranges (H 0-180). Tune per lighting; override in configs/*.toml.
+# Covers every chromatic colour the planners can name (rules COLORS / bridge
+# COLORS); black and white are achromatic, so hue cannot separate them from
+# tape, shadow and walls and they stay out of the default calibration.
 DEFAULT_HSV = {
     "red": [((0, 120, 70), (10, 255, 255)), ((170, 120, 70), (180, 255, 255))],
+    "orange": [((11, 120, 70), (19, 255, 255))],
+    "yellow": [((20, 120, 100), (35, 255, 255))],
     "green": [((40, 80, 60), (85, 255, 255))],
     "blue": [((95, 120, 60), (130, 255, 255))],
-    "yellow": [((20, 120, 100), (35, 255, 255))],
+    "purple": [((131, 70, 50), (169, 255, 255))],
 }
 
 

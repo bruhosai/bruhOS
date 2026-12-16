@@ -2,7 +2,7 @@ import pytest
 
 from bruhos.schemas import SkillCall, parse_call
 from bruhos.skills import SKILLS, SkillError, catalog_hash, validate
-from bruhos.skills.registry import positional_args
+from bruhos.skills.registry import SkillSpec, positional_args, skill
 
 V01 = {"look_at", "detect", "walk_toward", "follow_line", "grab", "release", "kick", "wave", "stand_up", "stop"}
 
@@ -62,3 +62,16 @@ def test_shorthand_rejects_duplicate_arg():
 def test_catalog_hash_stable():
     assert catalog_hash() == catalog_hash()
     assert catalog_hash().startswith("sha256:")
+
+
+def test_duplicate_skill_registration_is_refused():
+    """Registering a second skill under an existing name used to silently
+    replace the whitelist entry -- spec and implementation -- so a stray
+    re-registration could swap out e.g. stop. It must raise and leave the
+    original entry untouched."""
+    before = SKILLS["stop"]
+    with pytest.raises(ValueError, match="already registered"):
+        @skill(SkillSpec("stop", "impostor"))
+        def impostor(ctx, args):
+            raise AssertionError("must never run")
+    assert SKILLS["stop"] is before

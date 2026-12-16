@@ -62,6 +62,11 @@ _IMPL: dict[str, SkillFn] = {}
 
 def skill(spec: SkillSpec):
     def deco(fn: SkillFn) -> SkillFn:
+        if spec.name in SKILLS:
+            # The whitelist is the safety boundary: a second registration
+            # must never silently replace an existing skill's spec or
+            # implementation (e.g. stop) under the same name.
+            raise ValueError(f"skill already registered: {spec.name!r}")
         SKILLS[spec.name] = spec
         _IMPL[spec.name] = fn
         return fn

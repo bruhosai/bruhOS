@@ -81,3 +81,15 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episodes_region_reports_initial_loading_busy_state():
+    from bruhos.dashboard import WEB
+
+    index = (WEB / 'index.html').read_text()
+    app = (WEB / 'app.js').read_text()
+    assert '<div id="episodes" aria-busy="true">' in index
+    # Cleared once the first /status attempt settles (success or failure);
+    # recurring polls never set it back to true.
+    assert app.count('setAttribute("aria-busy", "false")') == 1
+    assert 'setAttribute("aria-busy", "true")' not in app

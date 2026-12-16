@@ -81,3 +81,20 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_headings_balance_and_paragraphs_pretty_wrap():
+    # Without text-wrap, the large hero/section headings can wrap with a
+    # single short word on the last line at narrow widths, and body
+    # paragraphs (.intro, footer, trace note) can end in an orphan word.
+    # balance evens heading lines; pretty avoids orphan last lines.
+    # Unsupported browsers simply ignore both declarations.
+    import re
+    from pathlib import Path
+
+    css = (
+        Path(__file__).parent.parent
+        / 'bruhos' / 'dashboard' / 'web' / 'styles.css'
+    ).read_text()
+    assert re.search(r'h1,\s*h2\s*\{[^}]*text-wrap\s*:\s*balance\s*;', css)
+    assert re.search(r'(?m)^p\s*\{[^}]*text-wrap\s*:\s*pretty\s*;', css)

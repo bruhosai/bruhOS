@@ -1,6 +1,8 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
+import re
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +83,18 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_episode_title_line_clamped_until_open():
+    css = (Path(__file__).resolve().parents[1]
+           / 'bruhos/dashboard/web/styles.css').read_text()
+    block = re.search(r'(?m)^\.episode-title \{([^}]*)\}', css).group(1)
+    for decl in ('display: -webkit-box;', '-webkit-box-orient: vertical;',
+                 '-webkit-line-clamp: 2;', 'line-clamp: 2;',
+                 'overflow: hidden;'):
+        assert decl in block
+    open_block = re.search(
+        r'\.episode\[open\] \.episode-title \{([^}]*)\}', css).group(1)
+    for decl in ('display: block;', '-webkit-line-clamp: unset;',
+                 'line-clamp: unset;', 'overflow: visible;'):
+        assert decl in open_block

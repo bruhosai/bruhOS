@@ -23,6 +23,18 @@ def _target(text: str) -> str | None:
     return color or noun
 
 
+def _split_pickup(text: str) -> bool:
+    # Require a complete noun phrase, not an unrelated "up" later in the sentence.
+    match = re.fullmatch(
+        r"pick\s+(?:(?:a|an|the)\s+)?(?:([a-z]+)\s+)?([a-z]+)\s+up(?:\s+off\s+the\s+floor)?",
+        text.strip(),
+    )
+    if not match:
+        return False
+    color, noun = match.groups()
+    return (color is None or color in COLORS) and NOUNS.get(noun) == "block"
+
+
 def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
@@ -63,7 +75,7 @@ class RulesPlanner(Planner):
             return [_c("release")]
 
         obj = _target(s)
-        if has("pick up", "grab", "take", "get", "hold") and obj:
+        if obj and (has("pick up", "grab", "take", "get", "hold") or _split_pickup(s)):
             return [_c("walk_toward", target=obj), _c("grab")]
         if has("walk", "go", "come", "approach", "move") and obj:
             return [_c("walk_toward", target=obj)]

@@ -87,7 +87,13 @@ class ElizaBridgeBody(Body):
     def _connect(self) -> None:
         token = os.environ.get(TOKEN_ENV)
         if token:
-            require_secure(self.url, TOKEN_ENV, self.allow_insecure)
+            try:
+                require_secure(self.url, TOKEN_ENV, self.allow_insecure)
+            except ValueError as e:
+                # The brain's allow_insecure lives under [brain]; this body's is under [body],
+                # so name the table or users following the README brain example stay stuck.
+                raise ValueError(f"{e}; for the bridge, set allow_insecure = true under [body] "
+                                 "in the config (not [brain])") from e
         from websockets.sync.client import connect
 
         headers = {"Authorization": f"Bearer {token}"} if token else None

@@ -12,6 +12,7 @@
 }
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 body {
   margin: 0;
@@ -19,6 +20,7 @@ body {
   color: #fff;
   background: #3a8fec;
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
 }
 .sky {
   position: fixed;

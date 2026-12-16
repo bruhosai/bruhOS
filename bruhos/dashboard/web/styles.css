@@ -14,6 +14,11 @@ html {
   scroll-behavior: smooth;
 }
 body {
+  /* Live console polls every 2s; contain document overscroll so a
+     pull-to-refresh gesture cannot reload it and drop the selected
+     filter / expanded episode details. Set on body: with html overflow
+     visible, the viewport propagates overscroll-behavior from body. */
+  overscroll-behavior-y: contain;
   margin: 0;
   font: 400 16px/1.55 var(--sans);
   color: #fff;

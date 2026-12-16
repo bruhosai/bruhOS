@@ -1,4 +1,5 @@
 import json
+import math
 import threading
 import time
 
@@ -143,3 +144,14 @@ def test_runtime_runs_on_bridge(bridge):
     assert ep.success
     assert ("action.play", {"name": "wave"}) in bridge.commands
     body.close()
+
+
+@pytest.mark.parametrize("field", ["forward_s", "turn_s"])
+@pytest.mark.parametrize("value", [math.inf, -math.inf, math.nan, 0.0, -1.0])
+def test_non_positive_or_non_finite_walk_duration_rejected_before_connect(field, value):
+    # TOML accepts inf/nan floats. inf would heartbeat walk.set forever (defeating the
+    # bridge deadman); nan/<=0 makes the deadline already past, so _walk reports success
+    # without walking. Validation must happen before connecting to the bridge.
+    cfg = {"body": {"url": "ws://127.0.0.1:1"}, "walk": {field: value}}
+    with pytest.raises(ValueError, match=field):
+        ElizaBridgeBody(cfg)

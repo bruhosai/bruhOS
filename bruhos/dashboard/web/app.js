@@ -44,17 +44,23 @@ function renderEpisodes() {
       ),
     );
     const result = node("div", "", "result");
+    const verification = node(
+      "span",
+      ep.verified ? "Trace verified" : "Trace unverified",
+      ep.verified ? "verified mono" : "unverified mono",
+    );
+    if (ep.verified) {
+      const check = node("span", "✓ ");
+      check.setAttribute("aria-hidden", "true");
+      verification.prepend(check);
+    }
     result.append(
       node(
         "span",
         ep.success ? "Completed" : "Stopped / failed",
         "result-status",
       ),
-      node(
-        "span",
-        ep.verified ? "✓ Trace verified" : "Trace unverified",
-        ep.verified ? "verified mono" : "unverified mono",
-      ),
+      verification,
     );
     summary.append(icon, title, result);
     const body = node("div", "", "detail");

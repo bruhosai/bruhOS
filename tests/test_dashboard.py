@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_verified_checkmark_is_decorative():
+    app_js = (
+        Path(__file__).parent.parent / 'bruhos' / 'dashboard' / 'web' / 'app.js'
+    ).read_text()
+    assert '"✓ Trace verified"' not in app_js
+    assert 'node("span", "✓ ")' in app_js
+    assert 'check.setAttribute("aria-hidden", "true")' in app_js

@@ -203,6 +203,7 @@ summary:focus-visible {
   letter-spacing: 0.15em;
 }
 .runtime-strip {
+  margin: 0;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   border-top: 1px solid #ffffff66;
@@ -219,6 +220,9 @@ summary:focus-visible {
   font-size: 9px;
   letter-spacing: 0.14em;
   color: var(--ice);
+}
+.runtime-strip dd {
+  margin: 0;
 }
 .runtime-strip strong {
   font-size: 15px;

@@ -81,3 +81,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_css_enables_font_optical_sizing():
+    from pathlib import Path
+    css = (
+        Path(__file__).resolve().parents[1]
+        / 'bruhos' / 'dashboard' / 'web' / 'styles.css'
+    ).read_text()
+    assert 'font-optical-sizing: auto' in css

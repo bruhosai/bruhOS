@@ -19,6 +19,7 @@ body {
   color: #fff;
   background: #3a8fec;
   -webkit-font-smoothing: antialiased;
+  font-optical-sizing: auto;
 }
 .sky {
   position: fixed;

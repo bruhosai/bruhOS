@@ -1,4 +1,5 @@
 from functools import partial
+import http.client
 from http.server import ThreadingHTTPServer
 import json
 import threading
@@ -81,3 +82,25 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_get_with_request_body_is_refused(tmp_path):
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    try:
+        def status(headers, body=None):
+            conn = http.client.HTTPConnection('127.0.0.1', server.server_port, timeout=5)
+            conn.request('GET', '/status', body=body, headers=headers)
+            response = conn.getresponse()
+            response.read()
+            conn.close()
+            return response.status
+
+        assert status({}) == 200
+        assert status({'Content-Length': '0'}) == 200
+        assert status({}, body=b'hello') == 400
+        assert status({'Content-Length': 'not-a-number'}) == 400
+        assert status({'Transfer-Encoding': 'chunked'}) == 400
+    finally:
+        server.shutdown();server.server_close();worker.join(2)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
-from bruhos.schemas import Observation
+from bruhos.schemas import Detection, Observation
 
 PRIMITIVES = (
     "stand",
@@ -39,3 +39,16 @@ class Body(ABC):
 
     def close(self) -> None:
         pass
+
+
+def grabbed_name(detections: list[Detection]) -> str:
+    """Name the object a successful grab most likely took: the nearest grabbable
+    detection from the last observation (the sim excludes box/ball from grabs the
+    same way). Falls back to "object" when nothing grabbable was seen, so the
+    holding state is never silently invented."""
+    grabbable = [d for d in detections if d.label not in {"box", "ball"}]
+    if not grabbable:
+        return "object"
+    nearest = min(grabbable, key=lambda d: (d.distance_m if d.distance_m is not None else 1e9,
+                                            abs(d.bearing_deg)))
+    return nearest.name

@@ -34,7 +34,7 @@ class BridgeError(RuntimeError):
 
 def to_detection(entity: dict[str, Any]) -> Detection:
     """Bridge perception entity (robot frame: +x forward, +y left) -> bruhOS detection."""
-    words = str(entity.get("label", "object")).lower().split()
+    words = str(entity.get("label") or "object").lower().replace("_", " ").replace("-", " ").split()
     color = words[0] if len(words) > 1 and words[0] in COLORS else None
     label = "_".join(words[1:] if color else words) or "object"
     x, y = float(entity.get("x", 0.0)), float(entity.get("y", 0.0))

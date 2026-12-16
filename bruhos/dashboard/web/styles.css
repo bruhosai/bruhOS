@@ -93,6 +93,7 @@ summary:focus-visible {
   display: flex;
   gap: 16px;
   align-items: center;
+  transition: background-color 150ms ease;
 }
 .pill:hover {
   background: var(--ice);
@@ -290,6 +291,9 @@ summary:focus-visible {
   border-radius: 999px;
   padding: 7px 12px;
   white-space: nowrap;
+  transition:
+    background-color 150ms ease,
+    box-shadow 150ms ease;
 }
 .filters button[aria-pressed="true"] {
   background: #fff;
@@ -340,6 +344,7 @@ summary:focus-visible {
   font-weight: 500;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
+  transition: color 150ms ease;
 }
 .episode-meta {
   font-size: 11px;
@@ -607,5 +612,10 @@ footer p {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .pill,
+  .filters button,
+  .episode-title {
+    transition: none;
   }
 }

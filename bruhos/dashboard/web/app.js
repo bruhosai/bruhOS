@@ -32,6 +32,7 @@ function renderEpisodes() {
   for (const ep of filtered) {
     const detail = node("details", "", "episode");
     const summary = node("summary", "");
+    summary.setAttribute("aria-describedby", "trace-note");
     const icon = node("span", ep.success ? "✳" : "↻", "episode-icon");
     icon.setAttribute("aria-hidden", "true");
     const title = node("div", "");

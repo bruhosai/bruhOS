@@ -340,11 +340,13 @@ summary:focus-visible {
   font-weight: 500;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
 }
 .episode-meta {
   font-size: 11px;
   margin-top: 5px;
   color: #43588e;
+  unicode-bidi: plaintext;
 }
 .result {
   display: flex;
@@ -379,6 +381,7 @@ summary:focus-visible {
 .detail dd {
   margin: 0;
   overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
 }
 .hash {
   font-family: var(--mono);

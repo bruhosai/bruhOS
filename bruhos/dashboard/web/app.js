@@ -35,14 +35,20 @@ function renderEpisodes() {
     const icon = node("span", ep.success ? "✳" : "↻", "episode-icon");
     icon.setAttribute("aria-hidden", "true");
     const title = node("div", "");
-    title.append(
-      node("div", ep.instruction, "episode-title"),
-      node(
-        "div",
-        `${ep.body} · ${ep.n_steps} skill ${ep.n_steps === 1 ? "step" : "steps"}`,
-        "episode-meta mono",
-      ),
+    const meta = node(
+      "div",
+      `${ep.body} · ${ep.n_steps} skill ${ep.n_steps === 1 ? "step" : "steps"}`,
+      "episode-meta mono",
     );
+    // started_at is epoch seconds; render it as a semantic <time> so the
+    // machine-readable instant survives locale formatting of the label.
+    const started = new Date(ep.started_at * 1000);
+    if (Number.isFinite(ep.started_at) && !Number.isNaN(started.getTime())) {
+      const time = node("time", started.toLocaleString());
+      time.dateTime = started.toISOString();
+      meta.append(" · ", time);
+    }
+    title.append(node("div", ep.instruction, "episode-title"), meta);
     const result = node("div", "", "result");
     result.append(
       node(

@@ -85,6 +85,12 @@ def validate(call: SkillCall) -> SkillCall:
                 out[k] = a.default
             continue
         v = call.args[k]
+        # Reject wrong JSON types instead of silently coercing them:
+        # bool is an int subclass (True -> 1 / 1.0), str(None) -> "None",
+        # and int(2.9) truncates. Numeric strings stay accepted.
+        if isinstance(v, bool) or (a.type is str and not isinstance(v, str)) or (
+                a.type is int and isinstance(v, float) and not v.is_integer()):
+            raise SkillError(f"{call.skill}.{k}: expected {a.type.__name__}, got {v!r}")
         try:
             v = a.type(v)
         except (TypeError, ValueError, OverflowError) as e:

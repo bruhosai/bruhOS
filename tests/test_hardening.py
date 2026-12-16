@@ -54,6 +54,24 @@ def test_huge_int_from_float_is_rejected():
         validate(SkillCall("follow_line", {"steps": float("inf")}))
 
 
+@pytest.mark.parametrize("call", [
+    SkillCall("look_at", {"target": None}),
+    SkillCall("look_at", {"target": 123}),
+    SkillCall("walk_toward", {"target": "box", "stop_distance_m": True}),
+    SkillCall("follow_line", {"steps": True}),
+    SkillCall("follow_line", {"steps": 2.9}),
+])
+def test_wrong_typed_args_are_not_silently_coerced(call):
+    with pytest.raises(SkillError):
+        validate(call)
+
+
+def test_correctly_typed_args_still_validate():
+    assert validate(SkillCall("look_at", {"target": "box"})).args == {"target": "box"}
+    assert validate(SkillCall("follow_line", {"steps": 3})).args == {"steps": 3}
+    assert validate(SkillCall("walk_toward", {"target": "box", "stop_distance_m": 0})).args["stop_distance_m"] == 0.0
+
+
 def test_espeak_text_never_becomes_an_option(monkeypatch):
     calls = []
     monkeypatch.setattr(speech.subprocess, "run", lambda argv, **kw: calls.append((argv, kw)))

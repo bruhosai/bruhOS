@@ -27,9 +27,11 @@ def merkle_root(leaves: list[str]) -> str:
         return sha256_hex(b"")
     level = [bytes.fromhex(h) for h in leaves]
     while len(level) > 1:
-        if len(level) % 2:
-            level.append(level[-1])
-        level = [hashlib.sha256(level[i] + level[i + 1]).digest() for i in range(0, len(level), 2)]
+        # Promote an unpaired node unchanged instead of duplicating it: duplicating
+        # makes [a, b, c] and [a, b, c, c] share a root, so the root alone does not
+        # commit to how many leaves (steps) it was built from.
+        level = [hashlib.sha256(level[i] + level[i + 1]).digest() if i + 1 < len(level) else level[i]
+                 for i in range(0, len(level), 2)]
     return level[0].hex()
 
 

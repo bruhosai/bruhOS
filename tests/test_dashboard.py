@@ -1,4 +1,5 @@
 from functools import partial
+import http.client
 from http.server import ThreadingHTTPServer
 import json
 import threading
@@ -52,6 +53,34 @@ def test_empty_root_and_http_asset_boundary(tmp_path):
             with pytest.raises(HTTPError) as err:
                 urlopen(url+path)
             assert err.value.code == 404
+    finally:
+        server.shutdown();server.server_close();worker.join(2)
+
+
+def test_dot_segments_resolve_within_public_allowlist(tmp_path):
+    (tmp_path/'secret.txt').write_text('private')
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+
+    def status(path):
+        # http.client sends the target verbatim; urlopen would normalize it.
+        conn = http.client.HTTPConnection('127.0.0.1', server.server_port, timeout=5)
+        try:
+            conn.request('GET', path)
+            response = conn.getresponse()
+            response.read()
+            return response.status
+        finally:
+            conn.close()
+
+    try:
+        for path in ('/./app.js', '/assets/../styles.css', '/assets/./favicon.png',
+                     '/assets//favicon.png', '/./status', '/assets/../'):
+            assert status(path) == 200, path
+        for path in ('/../secret.txt', '/assets/../../secret.txt',
+                     '/%2e%2e/secret.txt', '/status/', '/app.js/'):
+            assert status(path) == 404, path
     finally:
         server.shutdown();server.server_close();worker.join(2)
 

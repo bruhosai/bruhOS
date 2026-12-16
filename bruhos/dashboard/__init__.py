@@ -5,6 +5,7 @@ import json
 import mimetypes
 import math
 from pathlib import Path
+from posixpath import normpath
 from urllib.parse import urlsplit
 
 from bruhos import __version__
@@ -66,6 +67,15 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(421)
             return
         path = urlsplit(self.path).path
+        if path.startswith('/'):
+            # Resolve dot/empty segments (RFC 3986) before routing; the exact
+            # PUBLIC/'/status' allowlist below still bounds what is served, so
+            # '/../secret.txt' normalizes to a non-allowlisted path and 404s.
+            # Keep a trailing slash significant ('/status/' stays a 404).
+            normalized = normpath(path)
+            if path.endswith('/') and normalized != '/':
+                normalized += '/'
+            path = normalized
         if path == '/status':
             data, kind = json.dumps(status_data(self.root)).encode(), 'application/json'
         else:

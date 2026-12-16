@@ -23,6 +23,14 @@ def _target(text: str) -> str | None:
     return color or noun
 
 
+def _holding_matches(holding: str | None, target: str | None) -> bool:
+    """True when the held object is the named target (``red``, ``block``
+    and ``red_block`` all name a held ``red_block``)."""
+    if not holding or not target:
+        return False
+    return set(target.split("_")) <= set(holding.split("_"))
+
+
 def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
@@ -43,6 +51,11 @@ class RulesPlanner(Planner):
         into_box = re.search(r"\b(in|into|inside|to)\s+(the\s+)?(box|bin|basket)\b", s)
         if has("put", "place", "drop", "bring", "move", "carry", "throw") and into_box:
             obj = _target(s[: into_box.start()])
+            if _holding_matches(obs.holding, obj):
+                # Already holding the named object: deliver it. Planning
+                # detect/walk/grab instead fails at grab ("hand full")
+                # and the delivery never happens.
+                return [_c("walk_toward", target="box"), _c("release")]
             if obj in (None, "line") or has(" it "):
                 if obs.holding:
                     return [_c("walk_toward", target="box"), _c("release")]

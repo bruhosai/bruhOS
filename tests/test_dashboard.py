@@ -81,3 +81,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_font_smoothing_covers_firefox_macos():
+    from pathlib import Path
+
+    import bruhos.dashboard as dashboard
+
+    css = (Path(dashboard.__file__).with_name('web') / 'styles.css').read_text()
+    assert '-webkit-font-smoothing: antialiased;' in css
+    assert '-moz-osx-font-smoothing: grayscale;' in css

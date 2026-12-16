@@ -61,11 +61,16 @@ class Handler(BaseHTTPRequestHandler):
         super().__init__(*args, **kwargs)
 
     def do_GET(self):
+        target = urlsplit(self.path)
         # A page on another site can rebind its hostname to 127.0.0.1; only answer to loopback names.
-        if not is_loopback(urlsplit('//' + (self.headers.get('Host') or '')).hostname):
+        # RFC 9112 s3.2.2: with an absolute-form request-target the
+        # target authority decides and the Host header is ignored, so check that
+        # authority instead of a Host header that may name a different site.
+        authority = target.hostname if target.netloc else urlsplit('//' + (self.headers.get('Host') or '')).hostname
+        if not is_loopback(authority):
             self.send_error(421)
             return
-        path = urlsplit(self.path).path
+        path = target.path
         if path == '/status':
             data, kind = json.dumps(status_data(self.root)).encode(), 'application/json'
         else:

@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import WEB, Handler, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,10 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_hero_grid_has_column_gap():
+    css = (WEB / 'styles.css').read_text()
+    hero = css.split('.hero {', 1)[1].split('}', 1)[0]
+    assert 'grid-template-columns: 1.1fr 1fr;' in hero
+    assert 'column-gap:' in hero

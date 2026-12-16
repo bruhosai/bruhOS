@@ -9,6 +9,7 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+let openEpisodes = new Set();
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -31,6 +32,12 @@ function renderEpisodes() {
   }
   for (const ep of filtered) {
     const detail = node("details", "", "episode");
+    detail.dataset.episodeId = ep.episode_id;
+    detail.open = openEpisodes.has(ep.episode_id);
+    detail.addEventListener("toggle", () => {
+      if (detail.open) openEpisodes.add(ep.episode_id);
+      else openEpisodes.delete(ep.episode_id);
+    });
     const summary = node("summary", "");
     const icon = node("span", ep.success ? "✳" : "↻", "episode-icon");
     icon.setAttribute("aria-hidden", "true");
@@ -110,6 +117,11 @@ async function update() {
     if (serialized !== lastEpisodes) {
       lastEpisodes = serialized;
       episodes = data.episodes;
+      openEpisodes = new Set(
+        [...openEpisodes].filter((id) =>
+          episodes.some((ep) => ep.episode_id === id),
+        ),
+      );
       renderEpisodes();
     }
   } catch {

@@ -78,6 +78,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Type', kind)
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
+        # Disable the legacy XSS auditor (OWASP): it can be abused to introduce
+        # vulnerabilities in old browsers; CSP below is the actual XSS defence.
+        self.send_header('X-XSS-Protection', '0')
         self.send_header('Content-Security-Policy', "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
         self.send_header('Content-Length', str(len(data)))
         self.end_headers()

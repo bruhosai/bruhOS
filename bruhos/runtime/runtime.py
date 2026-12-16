@@ -49,15 +49,20 @@ class Runtime:
 
     # ---- episode ----
     def run(self, instruction: str) -> Episode:
+        started_at = time.time()
+        started_mono = time.monotonic()
         ep = Episode(
             episode_id=time.strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:6],
             instruction=instruction, brain=self.brain.name, body=self.body.name,
-            started_at=time.time(), skillpack_hash=catalog_hash(), brain_version=self.brain.version,
+            started_at=started_at, skillpack_hash=catalog_hash(), brain_version=self.brain.version,
         )
         try:
             self._run(ep)
         finally:
-            ep.ended_at = time.time()
+            # Derive ended_at from monotonic elapsed time: a wall-clock step
+            # (e.g. NTP sync on a Pi without an RTC) must not make the
+            # episode duration negative or wildly inflated.
+            ep.ended_at = started_at + (time.monotonic() - started_mono)
             seal(ep)
             if self.sinks:
                 self.sinks.submit(ep)

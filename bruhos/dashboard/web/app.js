@@ -20,7 +20,7 @@ function renderEpisodes() {
   if (!filtered.length) {
     list.append(
       node(
-        "div",
+        "li",
         episodes.length
           ? "No episodes match this filter."
           : "No robot activity yet. Completed skills will appear here.",
@@ -73,7 +73,9 @@ function renderEpisodes() {
     }
     body.append(dl);
     detail.append(summary, body);
-    list.append(detail);
+    const item = node("li", "");
+    item.append(detail);
+    list.append(item);
   }
 }
 for (const button of document.querySelectorAll("[data-filter]")) {
@@ -121,7 +123,7 @@ async function update() {
     if (!lastEpisodes)
       $("episodes").replaceChildren(
         node(
-          "div",
+          "li",
           "The trace console is unavailable. This page will reconnect automatically.",
           "empty",
         ),

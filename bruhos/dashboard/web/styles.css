@@ -193,6 +193,7 @@ summary:focus-visible {
   letter-spacing: -0.06em;
   color: transparent;
   -webkit-text-stroke: 1px #ffffff55;
+  user-select: none;
 }
 .portrait-note {
   position: absolute;

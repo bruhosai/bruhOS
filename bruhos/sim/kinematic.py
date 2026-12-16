@@ -163,6 +163,7 @@ class SimBody(Body):
         o = self._reachable(GRAB_REACH_M, GRAB_CONE_DEG, lambda o: o.label not in {"box", "ball"})
         if not o:
             return False
+        o.x, o.y = w.x, w.y
         w.holding = o
         w.events.append(f"grab:{o.name}")
         return True

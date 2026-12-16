@@ -27,6 +27,46 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _hybridize(s: str) -> bool:
+    """True for a hybridize instruction no skill can express.
+
+    No whitelist skill can hybridize: wave/walk_toward/grab/kick/follow_line/
+    stand_up/release take no hybridize argument, and none of them alone
+    does it, so planning the plain action would report success for
+    hybridizing that never happened. A marker negated directly before it
+    ("do not hybridize", "without hybridizing", "never hybridize", allowing only
+    "ever"/"please"/an -ly adverb other than "only"/"early"/"merely"/"simply" between, so
+    "do not only hybridize ..." still counts) is not it; a negator from an
+    earlier clause does not negate it. A noun/adjective use is not an
+    instruction either, even with modifiers between the article and the
+    marker ("the red hybridize bin", "the freshly hybridized red block"): the
+    exemption allows up to eight modifier words after a/an/the or a
+    possessive, but not clause or object words, so "grab the red block, then hybridize ..."
+    still counts as an instruction. A passive past participle directly
+    after was/were/been/is/are/be/being/get/gets/got/getting (allowing
+    an -ly adverb or now/already/just/still between, "was freshly
+    hybridized", "is now hybridized") only describes a state and is never an
+    imperative, and a negator scoping over a coordinated verb phrase
+    ("do not grab or hybridize ...", even with a five-word first
+    conjunct, "do not grab the big red block or hybridize ...") negates the
+    marker too
+    (see tests/test_rules_hybridize.py).
+    """
+    for m in re.finditer(r"\b(?:hybridize|hybridizes|hybridizing|hybridized)\b", s):
+        if re.search(r"\b(?:not|never|no|without|don t|do not|cannot|can t|won t|shouldn t|mustn t|doesn t|isn t|aren t|wasn t|weren t|hasn t|haven t|hadn t)"
+                     r"\s+(?:(?:ever|please|again|just|now|already|still|(?!(?:only|early|merely|simply)\b)\w+ly)\s+)*$", s[:m.start()]):
+            continue
+        if re.search(r"\b(?:not|never|no|without|don t|do not|cannot|can t|won t|shouldn t|mustn t|doesn t|isn t|aren t|wasn t|weren t|hasn t|haven t|hadn t)"
+                     r"\s+(?:(?!(?:then|next|afterwards|afterward|later|finally|first|second|and|but)\b)\w+\s+){0,8}?(?:or|nor)\s+(?:(?:ever|please|again|just|now|already|still|(?!(?:only|early|merely|simply)\b)\w+ly)\s+)*$", s[:m.start()]):
+            continue  # negator scoping over a coordinated verb phrase
+        if m.group(0) == "hybridized" and re.search(r"\b(?:was|were|been|is|are|be|being|get|gets|got|getting)\s+(?:(?:\w+ly|now|already|just|still|recently|newly)\s+)*$", s[:m.start()]):
+            continue  # passive description ("was hybridized"), never an imperative
+        if m.group(0) != "hybridizes" and not re.search(r"\b(?!(?:a|an|the|this|that|these|those|my|your|his|her|its|our|their)\b)\w*[^s\s]s\s+(?:(?:\w+ly|now|just|already|still)\s+)?$", s[:m.start()]) and not re.match(r"\s+(?:a|an|the|this|that|these|those|my|your|his|her|its|our|their|it|them|him|me|us)\b", s[m.end():]) and re.search(r"\b(?:a|an|the|this|that|these|those|my|your|his|her|its|our|their)(?:\s+(?!(?:must|should|will|would|can|could|shall|may|might|to|then|and|or|but|block|cube|brick|box|bin|basket|ball|line|hello|please|now|first|next|grab|wave|kick|follow|stand|release|drop|put|place|bring|move|carry|throw|take|get|hold|walk|go|come|approach|look|face|turn|find|locate|search|detect|see|stop|halt|freeze)\b)\w+){0,8}\s+$", s[:m.start()]):
+            continue  # noun/adjective/compound use (never the -s verb form, never after a plural subject head, never before a determiner/pronoun object), not a hybridize instruction
+        return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +77,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _hybridize(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

@@ -46,7 +46,11 @@ def test_empty_root_and_http_asset_boundary(tmp_path):
             with urlopen(url+path) as response:
                 assert response.status == 200
                 assert response.headers['X-Content-Type-Options'] == 'nosniff'
+                assert response.headers['Permissions-Policy'] == (
+                    'camera=(), microphone=(), geolocation=(), payment=(), usb=()')
         with urlopen(url+'/status') as response:
+            assert response.headers['Permissions-Policy'] == (
+                'camera=(), microphone=(), geolocation=(), payment=(), usb=()')
             assert json.load(response)['episodes'] == []
         for path in ('/secret.txt', '/../secret.txt', '/camera.jpg'):
             with pytest.raises(HTTPError) as err:

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import tomllib
 from typing import Any
@@ -32,6 +33,14 @@ def _brain(name: str | None, cfg: dict[str, Any]):
     bcfg = dict(cfg.get("brain", {}))
     name = name or bcfg.pop("name", "rules")
     bcfg.pop("name", None)
+    if name in ("openai", "qwen_vl", "lfm3_omni"):
+        # BRUHOS_LLM_* exist to redirect the endpoint without editing the config
+        # file, so a set env var wins over [brain] base_url/model (env > file >
+        # default). Blank values count as unset, matching the planner itself.
+        for key, env in (("base_url", "BRUHOS_LLM_BASE_URL"), ("model", "BRUHOS_LLM_MODEL")):
+            val = os.environ.get(env, "").strip()
+            if val:
+                bcfg[key] = val
     return make_planner(name, **bcfg)
 
 

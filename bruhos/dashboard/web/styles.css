@@ -609,3 +609,12 @@ footer p {
     scroll-behavior: auto;
   }
 }
+@media (prefers-reduced-transparency: reduce) {
+  .status-pill,
+  .status-pill.offline {
+    background: var(--cobalt-d);
+  }
+  .activity-panel {
+    background: #fff;
+  }
+}

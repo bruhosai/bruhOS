@@ -113,3 +113,28 @@ def test_planner_with_default_transport_does_not_leak(servers):
     with pytest.raises(urllib.error.HTTPError):
         planner.plan("Wave.", SimBody().observe(), [])
     assert other.requests == []
+
+
+@pytest.mark.parametrize("api_key", ["Bearer sk-test", "bearer  sk-test", "BEARER\tsk-test"])
+def test_copied_bearer_prefix_is_not_sent_twice(api_key):
+    seen = {}
+
+    def fake(url, headers, body, timeout):
+        seen.update(headers)
+        return json.dumps({"choices": [{"message": {"content": '{"plan": []}'}}]}).encode()
+
+    planner = OpenAICompatPlanner(base_url="http://127.0.0.1:9/v1", model="m", api_key=api_key, transport=fake)
+    planner.plan("Wave.", SimBody().observe(), [])
+    assert seen["Authorization"] == "Bearer sk-test"
+
+
+def test_bearer_scheme_alone_is_no_credential():
+    seen = {}
+
+    def fake(url, headers, body, timeout):
+        seen.update(headers)
+        return json.dumps({"choices": [{"message": {"content": '{"plan": []}'}}]}).encode()
+
+    planner = OpenAICompatPlanner(base_url="http://127.0.0.1:9/v1", model="m", api_key="Bearer", transport=fake)
+    planner.plan("Wave.", SimBody().observe(), [])
+    assert "Authorization" not in seen

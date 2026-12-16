@@ -81,3 +81,14 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_detail_labels_use_small_caps():
+    import re
+    from pathlib import Path
+    css = (Path(__file__).parent.parent
+           / 'bruhos/dashboard/web/styles.css').read_text()
+    # Detail labels (Episode/Brain/Result/...) share size and weight with
+    # their values; small caps distinguish them by letterform, not color alone.
+    assert re.search(
+        r'\.detail dt \{[^}]*font-variant-caps: small-caps;', css)

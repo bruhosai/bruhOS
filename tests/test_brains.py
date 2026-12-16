@@ -8,7 +8,9 @@ from bruhos.brain.adapters.lfm3_omni import LFM3OmniPlanner, plan_schema
 from bruhos.brain.adapters.lerobot_policy import LeRobotPolicyPlanner
 from bruhos.brain.adapters.openai import OpenAICompatPlanner
 from bruhos.brain.adapters.qwen_vl import QwenVLPlanner
+from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.runtime import Runtime
+from bruhos.schemas import Observation
 from bruhos.sim.kinematic import SimBody
 
 PLAN = ["detect", "walk_toward(red_block)", "grab", "walk_toward(box)", "release"]
@@ -117,3 +119,21 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+def test_rules_pairs_color_with_the_noun_it_modifies():
+    """The first color + first noun pairing read "the block next to the red
+    box" as red_block: the robot walked to a different object than the one
+    named. The color of a landmark must not recolor the target."""
+    planner, obs = RulesPlanner(), Observation(t=0.0, frame=0)
+    plan = planner.plan("Pick up the block next to the red box.", obs, [])
+    assert [(c.skill, c.args.get("target")) for c in plan] == [
+        ("walk_toward", "block"), ("grab", None)]
+    plan = planner.plan("Walk to the box next to the red block.", obs, [])
+    assert [(c.skill, c.args.get("target")) for c in plan] == [("walk_toward", "box")]
+    plan = planner.plan("Pick up the red block next to the blue box.", obs, [])
+    assert [(c.skill, c.args.get("target")) for c in plan] == [
+        ("walk_toward", "red_block"), ("grab", None)]
+    plan = planner.plan("Pick up the red one.", obs, [])
+    assert [(c.skill, c.args.get("target")) for c in plan] == [
+        ("walk_toward", "red"), ("grab", None)]

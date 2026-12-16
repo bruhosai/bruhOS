@@ -27,6 +27,18 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+_DUCK_SQUAT = re.compile(r"\b(duck|ducks|ducking|ducked|squat\w*)\b")
+# The negator must bind to the marker (allowing only "ever"/"please" between):
+# a wider window would let a negator from an earlier clause ("Never wave,
+# ...") negate a later marker it does not govern.
+_NEGATED_BEFORE = re.compile(r"\b(not|never|without|no|don t|do not|cannot|can t|won t)\s+(ever\s+|please\s+)?$")
+
+
+def _duck_squat(s: str) -> bool:
+    """A duck/squat no whitelist skill can express (unless negated)."""
+    return any(not _NEGATED_BEFORE.search(s[: m.start()]) for m in _DUCK_SQUAT.finditer(s))
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +49,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _duck_squat(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

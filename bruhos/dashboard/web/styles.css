@@ -56,6 +56,15 @@ summary:focus-visible {
   font-size: 11px;
   letter-spacing: 0.04em;
 }
+/* Mono text carries literal values (version, mode, trace-root hash):
+   keep glyphs literal, no ligature/contextual substitution. */
+.mono,
+.hash {
+  font-feature-settings:
+    "liga" 0,
+    "clig" 0,
+    "calt" 0;
+}
 .nav {
   height: 96px;
   display: flex;

@@ -81,3 +81,18 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_scroll_padding_keeps_focus_outline_clear_of_viewport_edge():
+    # Focus outlines extend 3px + 5px offset beyond the control box;
+    # without scroll padding, keyboard/anchor scrolling can park a
+    # control flush with the viewport edge and clip that outline.
+    from pathlib import Path
+    import re
+    css = (Path(__file__).parent.parent / 'bruhos/dashboard/web/styles.css').read_text()
+    html = re.search(r'(?m)^html \{([^}]*)\}', css).group(1)
+    padding = int(re.search(r'scroll-padding-block:\s*(\d+)px', html).group(1))
+    focus = re.search(r'a:focus-visible,[^{]*\{([^}]*)\}', css).group(1)
+    outline = int(re.search(r'outline:\s*(\d+)px', focus).group(1))
+    offset = int(re.search(r'outline-offset:\s*(\d+)px', focus).group(1))
+    assert padding >= outline + offset

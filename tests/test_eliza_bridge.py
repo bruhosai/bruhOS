@@ -116,6 +116,20 @@ def test_deadman_during_action_reports_failure():
     bridge.close()
 
 
+def test_deadman_trip_latches_until_resume():
+    bridge = FakeBridge(deadman_after=0.05)
+    body = _body(bridge)
+    assert not body.act("wave")                    # watchdog trips mid-action
+    sent = len(bridge.commands)
+    assert not body.act("wave")                    # latched: no new motion dispatched
+    assert len(bridge.commands) == sent
+    body.resume()                                  # operator acknowledges the trip
+    body.act("wave")
+    assert len(bridge.commands) > sent             # motion allowed again
+    body.close()
+    bridge.close()
+
+
 def test_halt_stops_walking_and_blocks_motion(bridge):
     body = _body(bridge)
     body.halt()

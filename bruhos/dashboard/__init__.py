@@ -32,6 +32,11 @@ def status_data(root):
             if path.parent.is_symlink() or path.is_symlink() or (path.parent / 'steps.jsonl').is_symlink():
                 raise ValueError('Linked trace')
             header = json.loads(path.read_text())
+            if not isinstance(header, dict) or header.get('episode_id') != path.parent.name:
+                # Trace layout is <root>/<episode_id>/episode.json. A copied or
+                # renamed directory would otherwise list the same sealed episode
+                # again under its header id, inflating totals and verified counts.
+                raise ValueError('Episode id does not match trace directory')
             started = header['started_at']
             if type(started) not in (int, float) or not math.isfinite(started):
                 raise ValueError('Invalid episode timestamp')

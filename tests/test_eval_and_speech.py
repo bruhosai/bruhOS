@@ -44,3 +44,13 @@ def test_shipped_configs_are_english(cfg):
         speech = tomllib.load(f)["speech"]
     SpeechConfig(**speech)
     assert speech["language"] == "en"
+
+
+def test_non_english_language_refuses_english_only_asr_model():
+    # allow_non_english alone is not enough: the default base.en checkpoint is English-only.
+    with pytest.raises(ValueError, match="English-only"):
+        SpeechConfig(language="zh", allow_non_english=True)
+    with pytest.raises(ValueError, match="English-only"):
+        SpeechConfig(language="zh", allow_non_english=True, asr_model="tiny.en")
+    assert SpeechConfig(language="zh", allow_non_english=True, asr_model="base").language == "zh"
+    assert SpeechConfig().asr_model == "base.en"

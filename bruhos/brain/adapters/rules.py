@@ -27,6 +27,26 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _scowl_grimace(s: str) -> bool:
+    """True for a scowl/grimace no skill can express.
+
+    No whitelist skill makes a facial expression: wave takes no expression
+    argument; walk_toward/grab/kick/follow_line/stand_up cannot scowl or
+    grimace either -- planning the plain action would report success for
+    a scowl/grimace that never happened. A negated marker ("do not
+    scowl", "without grimacing", "never grimace") is not it.
+    """
+    for m in re.finditer(
+            r"\b(?:scowl|scowls|scowling|scowled"
+            r"|grimace|grimaces|grimacing|grimaced)\b", s):
+        before = s[max(0, m.start() - 30):m.start()]
+        if re.search(r"\b(?:not|never|no|without|don t|do not|aren t|isn t|is not|are not)"
+                     r"\s+(?:\w+\s+){0,2}$", before):
+            continue
+        return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +57,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _scowl_grimace(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

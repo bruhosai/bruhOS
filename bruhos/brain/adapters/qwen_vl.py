@@ -17,8 +17,10 @@ from .openai import OpenAICompatPlanner
 
 class QwenVLPlanner(OpenAICompatPlanner):
     name = "qwen_vl"
+    default_base_url = "http://127.0.0.1:8000/v1"
+    default_model = "Qwen/Qwen2.5-VL-7B-Instruct"
 
-    def __init__(self, base_url: str = "http://127.0.0.1:8000/v1", model: str = "Qwen/Qwen2.5-VL-7B-Instruct",
+    def __init__(self, base_url: str | None = None, model: str | None = None,
                  api_key: str = "EMPTY", frame_provider: Callable[[], bytes | None] | None = None, **kw: Any):
         super().__init__(base_url=base_url, model=model, api_key=api_key, **kw)
         self.frame_provider = frame_provider

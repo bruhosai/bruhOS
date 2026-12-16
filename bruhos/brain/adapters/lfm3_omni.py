@@ -80,8 +80,10 @@ def plan_schema(catalog: list[dict[str, Any]]) -> dict[str, Any]:
 
 class LFM3OmniPlanner(QwenVLPlanner):
     name = "lfm3_omni"
+    default_base_url = "http://127.0.0.1:8080/v1"
+    default_model = "LiquidAI/LFM3-Omni-2B-GGUF"
 
-    def __init__(self, base_url: str = "http://127.0.0.1:8080/v1", model: str = "LiquidAI/LFM3-Omni-2B-GGUF",
+    def __init__(self, base_url: str | None = None, model: str | None = None,
                  constrain: bool = True, timeout: float = 60.0, **kw: Any):
         super().__init__(base_url=base_url, model=model, timeout=timeout, **kw)
         self.constrain = constrain

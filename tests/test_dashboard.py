@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import WEB, Handler, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,10 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_prose_hangs_edge_punctuation():
+    css = (WEB / 'styles.css').read_text()
+    rule = css.split('hanging-punctuation: first last;')[0].rsplit('}', 1)[-1]
+    for selector in ('.intro', '.episode-title', '.detail dd', '.empty', 'footer p'):
+        assert selector in rule

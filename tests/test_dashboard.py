@@ -81,3 +81,36 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_new_tab_links_announce_it():
+    from html.parser import HTMLParser
+
+    from bruhos.dashboard import WEB
+
+    class Links(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.links = []
+            self.current = None
+
+        def handle_starttag(self, tag, attrs):
+            if tag == 'a':
+                self.current = [dict(attrs), '']
+
+        def handle_data(self, data):
+            if self.current is not None:
+                self.current[1] += data
+
+        def handle_endtag(self, tag):
+            if tag == 'a' and self.current is not None:
+                self.links.append(self.current)
+                self.current = None
+
+    parser = Links()
+    parser.feed((WEB / 'index.html').read_text())
+    new_tab = [text for attrs, text in parser.links
+               if attrs.get('target') == '_blank']
+    assert len(new_tab) == 3
+    assert all('(opens in new tab)' in text for text in new_tab)
+    assert '.visually-hidden' in (WEB / 'styles.css').read_text()

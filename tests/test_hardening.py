@@ -77,6 +77,16 @@ def test_api_key_allowed_over_tls_or_loopback(url):
     OpenAICompatPlanner(base_url=url, api_key="sk-real")
 
 
+@pytest.mark.parametrize("url", ["http://user:pass@127.0.0.1:8000/v1", "https://api.openai.com@evil.example/v1",
+                                 "http://@127.0.0.1:8000/v1"])
+@pytest.mark.parametrize("api_key", ["sk-real", ""])
+def test_base_url_userinfo_is_rejected(url, api_key):
+    # urllib resolves "user:pass@host" as a hostname, so this used to pass construction and
+    # die with a DNS error at plan time (and hides the real host behind a familiar name).
+    with pytest.raises(ValueError, match="userinfo"):
+        OpenAICompatPlanner(base_url=url, api_key=api_key)
+
+
 def test_lan_server_without_a_real_key_still_works():
     QwenVLPlanner(base_url="http://192.168.1.50:8000/v1")
     OpenAICompatPlanner(base_url="http://192.168.1.50:8000/v1", api_key="")

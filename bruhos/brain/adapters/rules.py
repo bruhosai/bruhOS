@@ -27,6 +27,25 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _punch(s: str) -> bool:
+    """True for a punch instruction no skill can express.
+
+    No whitelist skill punches: wave/walk_toward/grab/kick/follow_line/
+    stand_up/release take no punch argument, and none of them alone
+    punches, so planning the plain action would report success for
+    punching that never happened. A marker negated directly before it
+    ("do not punch", "without punching", "never punch", allowing only
+    "ever"/"please" between) is not it; a negator from an earlier
+    clause does not negate it.
+    """
+    for m in re.finditer(r"\b(?:punch|punches|punching|punched)\b", s):
+        if re.search(r"\b(?:not|never|no|without|don t|do not|cannot|can t|won t)"
+                     r"\s+(?:ever\s+|please\s+)?$", s[:m.start()]):
+            continue
+        return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +56,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _punch(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

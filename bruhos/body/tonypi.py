@@ -42,6 +42,7 @@ class TonyPiBody(Body):
         self.agc = _load_agc(body.get("sdk_path"))
         self.action_path = body.get("action_path")
         self._lock = threading.Lock()
+        self._observe_lock = threading.Lock()
         self._halted = threading.Event()
         self.frame = 0
         self.holding: str | None = None
@@ -69,16 +70,20 @@ class TonyPiBody(Body):
                                imu.get("fall_deg", 55.0), imu.get("forward_sign", 1))
 
     def observe(self) -> Observation:
-        self.frame += 1
-        objects, line = [], LineReading()
-        if self.cap is not None:
-            ok, frame = self.cap.read()
-            if ok:
-                objects = self.detector.detect(frame)
-                line = self.line.read(frame)
-        imu = self.imu.read() if self.imu else Imu()
-        return Observation(t=round(time.monotonic(), 3), frame=self.frame, objects=objects,
-                           imu=imu, line=line, holding=self.holding)
+        # Serialize sensor reads: the camera, detectors, IMU and frame counter
+        # are shared hardware/state, so concurrent observe() calls must not
+        # interleave cap.read() or publish the same frame number twice.
+        with self._observe_lock:
+            self.frame += 1
+            objects, line = [], LineReading()
+            if self.cap is not None:
+                ok, frame = self.cap.read()
+                if ok:
+                    objects = self.detector.detect(frame)
+                    line = self.line.read(frame)
+            imu = self.imu.read() if self.imu else Imu()
+            return Observation(t=round(time.monotonic(), 3), frame=self.frame, objects=objects,
+                               imu=imu, line=line, holding=self.holding)
 
     def act(self, primitive: str) -> bool:
         if self._halted.is_set():

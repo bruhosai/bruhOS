@@ -110,8 +110,9 @@ def catalog() -> list[dict[str, Any]]:
     return [SKILLS[k].describe() for k in sorted(SKILLS)]
 
 
-def catalog_hash() -> str:
-    blob = json.dumps(catalog(), sort_keys=True, separators=(",", ":")).encode()
+def catalog_hash(snapshot: list[dict[str, Any]] | None = None) -> str:
+    blob = json.dumps(catalog() if snapshot is None else snapshot,
+                      sort_keys=True, separators=(",", ":")).encode()
     return "sha256:" + hashlib.sha256(blob).hexdigest()
 
 

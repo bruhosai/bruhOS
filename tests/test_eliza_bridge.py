@@ -143,3 +143,34 @@ def test_runtime_runs_on_bridge(bridge):
     assert ep.success
     assert ("action.play", {"name": "wave"}) in bridge.commands
     body.close()
+
+
+def test_halt_during_walk_heartbeat_sends_no_further_walk_set(bridge):
+    body = _body(bridge, forward_s=2.0, heartbeat_s=0.4)
+    worker = threading.Thread(target=lambda: body.act("forward"))
+    worker.start()
+    while ("walk.command", {"action": "start"}) not in bridge.commands:
+        time.sleep(0.01)
+    time.sleep(0.05)  # halt lands inside the heartbeat sleep
+    body.halt()
+    mark = len(bridge.commands)
+    worker.join(3)
+    assert not worker.is_alive()
+    assert "walk.set" not in [c for c, _ in bridge.commands[mark:]]
+    body.close()
+
+
+def test_act_queued_behind_running_primitive_does_not_dispatch_after_halt(bridge):
+    body = _body(bridge)
+    body._lock.acquire()  # stand-in for a primitive executing under the lock
+    result = []
+    worker = threading.Thread(target=lambda: result.append(body.act("wave")))
+    worker.start()
+    time.sleep(0.2)  # act() passes its entry check and queues on the lock
+    body.halt()
+    mark = len(bridge.commands)
+    body._lock.release()
+    worker.join(3)
+    assert result == [False]
+    assert "action.play" not in [c for c, _ in bridge.commands[mark:]]
+    body.close()

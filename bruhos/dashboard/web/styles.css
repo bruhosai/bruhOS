@@ -295,11 +295,16 @@ summary:focus-visible {
   background: #fff;
   box-shadow: 0 2px 8px #13246e0c;
 }
+#episodes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
 .episode {
   margin: 0 26px;
   border-bottom: 1px solid #2443d81a;
 }
-.episode:last-child {
+#episodes > li:last-child .episode {
   border: 0;
 }
 .episode summary {

@@ -117,3 +117,12 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+def test_lerobot_policy_refuses_cleartext_remote_url():
+    with pytest.raises(ValueError, match="cleartext"):
+        LeRobotPolicyPlanner(url="http://policy.example.com:8100/plan")
+    # Loopback, https, and an explicit opt-in still construct.
+    LeRobotPolicyPlanner(url="http://127.0.0.1:8100/plan")
+    LeRobotPolicyPlanner(url="https://policy.example.com/plan")
+    LeRobotPolicyPlanner(url="http://policy.example.com:8100/plan", allow_insecure=True)

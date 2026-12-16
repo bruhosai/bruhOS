@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import signal
 import sys
 import tomllib
 from typing import Any
@@ -58,14 +59,45 @@ def cmd_run(a: argparse.Namespace) -> int:
     body = _body(a.body, cfg, a.fall_prob, a.seed)
     sinks = SinkDispatcher([LocalSink(a.traces or cfg.get("trace", {}).get("root", "traces"))])
     rt = Runtime(body, _brain(a.brain, cfg), sinks)
+
+    class _Sigusr(Exception):
+        def __init__(self, signum):
+            self.signum = signum
+
+    def _on_sigusr(signum, frame):
+        raise _Sigusr(signum)
+
+    previous = {}
+    for name in ("SIGUSR1", "SIGUSR2"):
+        sig = getattr(signal, name, None)
+        if sig is None:
+            continue
+        try:
+            previous[sig] = signal.signal(sig, _on_sigusr)
+        except (OSError, ValueError):
+            # Not the main thread (or unsupported): keep the default action.
+            pass
     try:
-        ep = rt.run(a.instruction)
-    except KeyboardInterrupt:
-        rt.stop()
-        return 130
+        try:
+            ep = rt.run(a.instruction)
+        except KeyboardInterrupt:
+            rt.stop()
+            return 130
+        except _Sigusr as e:
+            # Ignore repeats so flush/close below cannot be interrupted.
+            for sig in previous:
+                signal.signal(sig, signal.SIG_IGN)
+            try:
+                rt.stop()
+            except Exception:
+                pass
+            return 128 + e.signum
+        finally:
+            sinks.flush(5)
+            body.close()
     finally:
-        sinks.flush(5)
-        body.close()
+        for sig, prev in previous.items():
+            signal.signal(sig, prev)
     for s in ep.steps:
         o = s.outcome
         args = ", ".join(f"{k}={v}" for k, v in s.call["args"].items())

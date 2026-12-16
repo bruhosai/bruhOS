@@ -81,6 +81,12 @@ class Runtime:
             return None
         except Exception as e:
             log.exception("brain failed")
+            # Record it like a rejected plan: without a step the sealed
+            # trace shows an empty episode and nothing explains why the
+            # brain never produced a plan (transport error, missing
+            # reasoner, malformed chat payload, ...).
+            self._record(ep, "rejected", SkillCall("plan", {"error": type(e).__name__}),
+                         Outcome(Status.REJECTED, str(e)), obs, None)
             ep.end_reason = f"brain error: {e}"
             return None
         ep.plan.extend(c.to_dict() for c in plan)

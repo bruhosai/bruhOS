@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import urllib.error
 import urllib.request
 from typing import Any, Callable
@@ -41,6 +42,14 @@ _opener = urllib.request.build_opener(_NoRedirect)
 MAX_RESPONSE_BYTES = 4 << 20
 PLACEHOLDER_KEYS = ("", "EMPTY")
 
+_BEARER_PREFIX = re.compile(r"^bearer(?:[ \t]+|$)", re.IGNORECASE)
+
+
+def _normalize_api_key(api_key: str) -> str:
+    """Drop a copied ``Bearer `` scheme prefix: the header adds it, so keeping it sends
+    ``Authorization: Bearer Bearer <key>`` and the endpoint rejects the credential."""
+    return _BEARER_PREFIX.sub("", api_key, count=1)
+
 
 def http_post(url: str, headers: dict[str, str], body: bytes, timeout: float) -> bytes:
     req = urllib.request.Request(url, data=body, headers=headers, method="POST")
@@ -59,7 +68,7 @@ class OpenAICompatPlanner(Planner):
                  transport: Transport | None = None, allow_insecure: bool = False):
         self.base_url = (base_url or os.environ.get("BRUHOS_LLM_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
         self.model = model or os.environ.get("BRUHOS_LLM_MODEL") or "gpt-4o-mini"
-        self.api_key = api_key if api_key is not None else os.environ.get(api_key_env, "")
+        self.api_key = _normalize_api_key(api_key if api_key is not None else os.environ.get(api_key_env, ""))
         if self.api_key not in PLACEHOLDER_KEYS:
             require_secure(self.base_url, "the API key", allow_insecure)
         self.timeout = timeout

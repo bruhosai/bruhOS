@@ -74,6 +74,10 @@ class Handler(BaseHTTPRequestHandler):
                 return
             data = PUBLIC[path].read_bytes()
             kind = mimetypes.guess_type(str(PUBLIC[path]))[0] or 'application/octet-stream'
+            if kind.startswith('text/'):
+                # The console's text assets are UTF-8 (app.js/styles.css carry non-ASCII
+                # glyphs); declare it instead of leaving clients to guess an encoding.
+                kind += '; charset=utf-8'
         self.send_response(200)
         self.send_header('Content-Type', kind)
         self.send_header('Cache-Control', 'no-store')

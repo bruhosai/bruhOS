@@ -81,3 +81,16 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_panel_head_wraps_under_text_spacing_overrides():
+    # WCAG 1.4.12: letter/word-spacing overrides widen the filter labels;
+    # the panel clips overflow, so the rows must wrap instead of clipping.
+    from pathlib import Path
+    import re
+    css = (Path(__file__).parent.parent / 'bruhos/dashboard/web/styles.css').read_text()
+    for selector in (r'\.summary', r'\.filters'):
+        block = re.search(selector + r' \{([^}]*)\}', css).group(1)
+        assert 'flex-wrap: wrap' in block
+    button = re.search(r'\.filters button \{([^}]*)\}', css).group(1)
+    assert 'white-space: nowrap' not in button

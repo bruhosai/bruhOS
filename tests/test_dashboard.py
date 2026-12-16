@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+import socket
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,30 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_absolute_form_authority_decides_loopback_check(tmp_path):
+    # RFC 9112 s3.2.2: absolute-form target authority overrides the Host header.
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+
+    def status_line(request):
+        with socket.create_connection(('127.0.0.1', server.server_port), timeout=5) as sock:
+            sock.sendall(request)
+            return sock.makefile('rb').readline().decode()
+
+    try:
+        # Non-loopback authority must not pass just because Host says loopback.
+        assert ' 421 ' in status_line(
+            b'GET http://evil.example/status HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n')
+        # Loopback authority is served even if a stray Host names another site.
+        assert ' 200 ' in status_line(
+            b'GET http://127.0.0.1/status HTTP/1.1\r\nHost: evil.example\r\nConnection: close\r\n\r\n')
+        # Origin-form still checks Host as before.
+        assert ' 421 ' in status_line(
+            b'GET /status HTTP/1.1\r\nHost: evil.example\r\nConnection: close\r\n\r\n')
+        assert ' 200 ' in status_line(
+            b'GET /status HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n')
+    finally:
+        server.shutdown();server.server_close();worker.join(2)

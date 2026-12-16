@@ -81,3 +81,18 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_unverified_label_matches_verified_size():
+    import re
+    from pathlib import Path
+
+    css = (
+        Path(__file__).parent.parent
+        / 'bruhos' / 'dashboard' / 'web' / 'styles.css'
+    ).read_text()
+    sizes = {}
+    for name in ('verified', 'unverified'):
+        block = re.search(rf'\.{name} \{{([^}}]*)\}}', css).group(1)
+        sizes[name] = re.search(r'font-size: ([^;]+);', block).group(1)
+    assert sizes['unverified'] == sizes['verified']

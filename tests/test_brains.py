@@ -47,6 +47,13 @@ def test_swapping_brain_keeps_skill_names(brain):
     assert "in_box:red_block" in body.world.events
 
 
+def test_rules_brain_rejects_config_it_would_ignore():
+    # A typo'd [brain] table (e.g. base_url meant for an LLM brain) must not
+    # silently run the offline rules planner instead.
+    with pytest.raises(ValueError, match="rules brain takes no config"):
+        make_planner("rules", base_url="http://127.0.0.1:8000/v1")
+
+
 def test_openai_request_shape():
     cap = []
     OpenAICompatPlanner(base_url="https://h/v1", model="m", api_key="k", transport=fake_chat(cap)).plan(

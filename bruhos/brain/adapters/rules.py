@@ -27,6 +27,42 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _uncork(s: str) -> bool:
+    """True for an uncork instruction no skill can express.
+
+    No whitelist skill can uncork: wave/walk_toward/grab/kick/follow_line/
+    stand_up/release take no uncork argument, and none of them alone
+    does it, so planning the plain action would report success for
+    uncorking that never happened. A marker negated directly before it
+    ("do not uncork", "without uncorking", "never uncork", allowing only
+    "ever"/"please"/an -ly adverb between) is not it; a negator from an
+    earlier clause does not negate it. A noun/adjective use is not an
+    instruction either, even with modifiers between the article and the
+    marker ("the red uncork bin", "the freshly uncorked red block"): the
+    exemption allows up to three modifier words after a/an/the or a
+    possessive, but not clause or object words, so "grab the red block, then uncork ..."
+    still counts as an instruction. A passive past participle directly
+    after was/were/been/is/are/be/being or get/gets/got/getting (allowing an -ly adverb between,
+    "was freshly uncorked") only describes a state and is never an
+    imperative, and a negator scoping over a coordinated verb phrase
+    ("do not grab or uncork ...") negates the marker too
+    (see tests/test_rules_uncork.py).
+    """
+    for m in re.finditer(r"\b(?:uncork|uncorks|uncorking|uncorked)\b", s):
+        if re.search(r"\b(?:not|never|no|without|don t|do not|cannot|can t|won t|shouldn t|mustn t|doesn t|isn t|aren t|wasn t|weren t|hasn t|haven t|hadn t)"
+                     r"\s+(?:(?:ever|please|\w+ly)\s+)*$", s[:m.start()]):
+            continue
+        if re.search(r"\b(?:not|never|no|without|don t|do not|cannot|can t|won t|shouldn t|mustn t|doesn t|isn t|aren t|wasn t|weren t|hasn t|haven t|hadn t)"
+                     r"\s+(?:\w+\s+){0,8}?(?:or|nor)\s+(?:(?:ever|please|\w+ly)\s+)*$", s[:m.start()]):
+            continue  # negator scoping over a coordinated verb phrase
+        if m.group(0) == "uncorked" and re.search(r"\b(?:was|were|been|is|are|be|being|get|gets|got|getting)\s+(?:\w+ly\s+)*$", s[:m.start()]):
+            continue  # passive description ("was uncorked"), never an imperative
+        if re.search(r"\b(?:a|an|the|my|your|his|her|its|our|their)(?:\s+(?!(?:then|and|or|but|block|cube|brick|box|bin|basket|ball|line|hello|please|now|first|next|grab|wave|kick|follow|stand|release|drop|put|place|bring|move|carry|throw|take|get|hold|walk|go|come|approach|look|face|turn|find|locate|search|detect|see|stop|halt|freeze)\b)\w+){0,3}\s+$", s[:m.start()]):
+            continue  # noun/adjective/compound use, not an uncork instruction
+        return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +73,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _uncork(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

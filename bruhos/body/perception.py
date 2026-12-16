@@ -27,6 +27,14 @@ class CameraModel:
     height: int = 480
     hfov_deg: float = 62.0
 
+    def __post_init__(self) -> None:
+        if isinstance(self.width, bool) or not isinstance(self.width, (int, float)) or not math.isfinite(self.width) or self.width <= 0:
+            raise ValueError(f"camera width must be a positive number, got {self.width!r}")
+        if isinstance(self.height, bool) or not isinstance(self.height, (int, float)) or not math.isfinite(self.height) or self.height <= 0:
+            raise ValueError(f"camera height must be a positive number, got {self.height!r}")
+        if isinstance(self.hfov_deg, bool) or not isinstance(self.hfov_deg, (int, float)) or not math.isfinite(self.hfov_deg) or not 0 < self.hfov_deg < 180:
+            raise ValueError(f"camera hfov_deg must be between 0 and 180, got {self.hfov_deg!r}")
+
     @property
     def focal_px(self) -> float:
         return (self.width / 2) / math.tan(math.radians(self.hfov_deg / 2))

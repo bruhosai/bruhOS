@@ -90,7 +90,7 @@ def look_at(ctx: SkillContext, args: dict) -> Outcome:
 
 @skill(SkillSpec("walk_toward", "Walk until the target is within reach.",
                  {"target": Arg(str, required=True),
-                  "stop_distance_m": Arg(float, default=0.1, minimum=0.0)}, positional="target"))
+                  "stop_distance_m": Arg(float, default=0.1, minimum=0.0, maximum=0.5)}, positional="target"))
 def walk_toward(ctx: SkillContext, args: dict) -> Outcome:
     target, stop_at = args["target"], args["stop_distance_m"]
     err, obs = _scan(ctx, target)

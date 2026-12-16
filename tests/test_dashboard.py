@@ -81,3 +81,21 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_text_is_bidi_isolated_from_page_direction():
+    # Episode fields (instruction, body, brain, end reason, ids, trace root)
+    # come from saved episode data and may be RTL; without isolation they
+    # inherit the page's LTR paragraph direction and trailing punctuation /
+    # numbers render at the wrong end.
+    from pathlib import Path
+    import re
+
+    css = (
+        Path(__file__).parent.parent
+        / 'bruhos' / 'dashboard' / 'web' / 'styles.css'
+    ).read_text()
+    for selector in ('.episode-title', '.episode-meta', '.detail dd'):
+        block = re.search(r'(?m)^' + re.escape(selector) + r' \{([^}]*)\}', css)
+        assert block, selector
+        assert 'unicode-bidi: plaintext;' in block.group(1), selector

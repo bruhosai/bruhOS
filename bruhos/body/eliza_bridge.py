@@ -220,5 +220,15 @@ class ElizaBridgeBody(Body):
         self._halted.clear()
 
     def close(self) -> None:
+        if self._closed.is_set():
+            return
         self._closed.set()
-        self.ws.close()
+        try:
+            # Stop motion before dropping the socket: closing alone leaves a running
+            # action group / walk to finish (or run until the bridge deadman fires)
+            # with nobody left able to halt it.
+            self._send("walk.command", {"action": "stop"}, preempt=True)
+        except Exception:
+            pass  # bridge already gone; still close the socket below
+        finally:
+            self.ws.close()

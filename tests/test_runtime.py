@@ -93,3 +93,22 @@ def test_failed_sink_does_not_crash():
 def test_out_of_scope_instruction_has_no_plan():
     ep = Runtime(SimBody(), RulesPlanner()).run("Do a backflip.")
     assert not ep.success and ep.end_reason == "no plan for instruction"
+
+
+def test_fallen_outcome_while_standing_does_not_retry_forever(monkeypatch):
+    import bruhos.runtime.runtime as runtime_mod
+    from bruhos.schemas import Outcome, Status
+
+    calls = []
+
+    def always_fallen(ctx, call):
+        calls.append(call.skill)
+        return Outcome(Status.FALLEN, "fall detected", {"fell_forward": True})
+
+    monkeypatch.setattr(runtime_mod, "run_skill", always_fallen)
+    ep = Runtime(SimBody(), FixedPlanner([SkillCall("wave")])).run("Wave hello.")
+    assert not ep.success
+    assert ep.end_reason == "fallen, recovery budget exhausted"
+    # Initial attempt plus max_recoveries (3) bounded retries, then it stops.
+    assert len(calls) == 4
+    assert ep.falls == 4

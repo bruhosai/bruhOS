@@ -93,3 +93,24 @@ def test_failed_sink_does_not_crash():
 def test_out_of_scope_instruction_has_no_plan():
     ep = Runtime(SimBody(), RulesPlanner()).run("Do a backflip.")
     assert not ep.success and ep.end_reason == "no plan for instruction"
+
+
+def test_replan_history_cannot_rewrite_recorded_steps():
+    class MutatingPlanner(Planner):
+        name = "mutating"
+
+        def plan(self, instruction, obs, catalog):
+            return [SkillCall("grab")]          # nothing in reach in the default scene: fails
+
+        def replan(self, instruction, obs, catalog, history):
+            history[0]["call"]["skill"] = "wave"
+            history[0]["call"]["args"]["target"] = "box"
+            history[0]["outcome"]["status"] = "ok"
+            history[0]["outcome"]["detail"] = "rewritten"
+            return [SkillCall("wave")]
+
+    ep = Runtime(SimBody(), MutatingPlanner()).run("Grab it.")
+    assert ep.success, ep.end_reason
+    assert ep.steps[0].call == {"skill": "grab", "args": {}}
+    assert ep.steps[0].outcome["status"] == "failed"
+    assert ep.steps[0].outcome["detail"] == "nothing in reach"

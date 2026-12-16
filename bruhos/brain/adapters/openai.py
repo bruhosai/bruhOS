@@ -57,7 +57,10 @@ class OpenAICompatPlanner(Planner):
     def __init__(self, base_url: str | None = None, model: str | None = None, api_key: str | None = None,
                  api_key_env: str = "OPENAI_API_KEY", timeout: float = 20.0, json_mode: bool = True,
                  transport: Transport | None = None, allow_insecure: bool = False):
-        self.base_url = (base_url or os.environ.get("BRUHOS_LLM_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
+        # OPENAI_BASE_URL is the standard OpenAI SDK variable (matching the
+        # OPENAI_API_KEY default below); BRUHOS_LLM_BASE_URL takes precedence.
+        self.base_url = (base_url or os.environ.get("BRUHOS_LLM_BASE_URL")
+                         or os.environ.get("OPENAI_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
         self.model = model or os.environ.get("BRUHOS_LLM_MODEL") or "gpt-4o-mini"
         self.api_key = api_key if api_key is not None else os.environ.get(api_key_env, "")
         if self.api_key not in PLACEHOLDER_KEYS:

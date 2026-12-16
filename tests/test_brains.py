@@ -117,3 +117,40 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+@pytest.mark.parametrize("instruction", [
+    "Jump and wave.",
+    "Hop, then pick up the red block.",
+    "Wave and leap.",
+    "Stand up and bounce.",
+    "Jumping and wave.",
+])
+def test_rules_no_plan_for_jump_hop_leap_bounce(instruction):
+    planner = make_planner("rules")
+    assert planner.plan(instruction, SimBody().observe(), []) == []
+
+
+def test_rules_jump_guard_keeps_supported_negated_and_stop():
+    planner = make_planner("rules")
+    obs = SimBody().observe()
+    assert [c.skill for c in planner.plan("Wave.", obs, [])] == ["wave"]
+    assert [c.skill for c in planner.plan("Pick up the red block.", obs, [])] == [
+        "walk_toward", "grab"]
+    # A negated marker is a prohibition, not a request to jump/hop.
+    assert [c.skill for c in planner.plan("Do not jump, wave hello.", obs, [])] == ["wave"]
+    assert [c.skill for c in planner.plan("Wave hello without hopping.", obs, [])] == ["wave"]
+    assert [c.skill for c in planner.plan("Jump and stop.", obs, [])] == ["stop"]
+
+
+def test_rules_jump_hop_leap_bounce_negator_must_govern_marker():
+    planner = make_planner("rules")
+    obs = SimBody().observe()
+    # A negator on another verb, a bare "No," interjection, or
+    # "not only" does not exempt the marker: still no plan.
+    assert planner.plan("Do not wave, jump now and wave hello.", obs, []) == []
+    assert planner.plan("No, jump and wave hello.", obs, []) == []
+    assert planner.plan("Not only jump, wave hello.", obs, []) == []
+    # A long negation still exempts the marker.
+    assert [c.skill for c in planner.plan(
+        "Never under any circumstances jump, wave hello.", obs, [])] == ["wave"]

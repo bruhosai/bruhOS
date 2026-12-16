@@ -81,3 +81,14 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_text_links_have_hover_underline_clear_of_descenders():
+    from bruhos.dashboard import WEB
+    css = (WEB / 'styles.css').read_text()
+    assert '.brand:hover span' in css
+    assert '.footer-brand:hover' in css
+    assert '.skip:hover' in css
+    assert 'text-decoration: underline' in css
+    assert 'text-underline-offset: 0.18em' in css
+    assert 'text-decoration-skip-ink: auto' in css

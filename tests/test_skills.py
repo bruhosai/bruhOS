@@ -62,3 +62,17 @@ def test_shorthand_rejects_duplicate_arg():
 def test_catalog_hash_stable():
     assert catalog_hash() == catalog_hash()
     assert catalog_hash().startswith("sha256:")
+
+
+def test_find_ignores_a_detection_with_a_non_finite_bearing_or_distance():
+    from bruhos.schemas import Detection, Observation
+
+    obs = Observation(t=0.0, frame=0, objects=[
+        Detection("block", "red", bearing_deg=float("nan"), distance_m=0.1),
+        Detection("block", "red", bearing_deg=5.0, distance_m=float("inf")),
+        Detection("block", "red", bearing_deg=10.0, distance_m=0.5),
+    ])
+    hit = obs.find("red_block")
+    assert hit is not None and hit.distance_m == 0.5
+    obs.objects = obs.objects[:2]
+    assert obs.find("red_block") is None

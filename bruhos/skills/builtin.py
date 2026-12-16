@@ -31,7 +31,8 @@ def _scan(ctx: SkillContext, target: str) -> tuple[Outcome | None, Observation]:
     """Turn in place until ``target`` is in view. One full revolution at most."""
     obs = ctx.body.observe()
     turns = int(360 / ctx.body.turn_step_deg)
-    for _ in range(turns):
+    capped = turns > ctx.max_steps   # a small calibrated turn step must not outrun the step budget
+    for _ in range(min(turns, max(ctx.max_steps, 0))):
         if (f := _fallen(obs)):
             return f, obs
         if obs.find(target):
@@ -45,6 +46,8 @@ def _scan(ctx: SkillContext, target: str) -> tuple[Outcome | None, Observation]:
         return f, obs
     if obs.find(target):
         return None, obs
+    if capped:
+        return Outcome(Status.FAILED, f"step budget used scanning for {target}"), obs
     return Outcome(Status.FAILED, f"{target} not found after full scan"), obs
 
 

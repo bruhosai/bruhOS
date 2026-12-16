@@ -39,6 +39,26 @@ class CameraModel:
         return round(size_m * self.focal_px / size_px, 3) if size_px > 0 else None
 
 
+def blob_center_x(x: float, w: float, h: float, frame_w: float) -> float:
+    """Centre x of a square-faced blob, correcting horizontal frame-edge truncation.
+
+    A blob cut off by the left/right edge has a bounding rect narrower than the
+    face, so ``x + w / 2`` is biased toward the frame centre and the bearing
+    understates how far off-axis the object is. The untruncated height is the
+    face's apparent size (the same square-face assumption ``size_m`` and
+    ``max(w, h)`` already make), so the missing ``h - w`` pixels lie beyond the
+    edge the rect touches. Fully visible blobs (and rects at least as wide as
+    tall, where no horizontal truncation is evidenced) are unchanged.
+    """
+    if w >= h:
+        return x + w / 2
+    if x <= 0:
+        return w - h / 2
+    if x + w >= frame_w:
+        return frame_w - w + h / 2
+    return x + w / 2
+
+
 class Detector(Protocol):
     def detect(self, frame) -> list[Detection]: ...
 
@@ -70,7 +90,8 @@ class ColorBlobDetector:
             if area < self.min_area_px:
                 continue
             x, y, w, h = cv2.boundingRect(c)
-            out.append(Detection(self.label, color, round(self.camera.bearing(x + w / 2), 2),
+            cx = blob_center_x(x, w, h, frame.shape[1])
+            out.append(Detection(self.label, color, round(self.camera.bearing(cx), 2),
                                  self.camera.distance(max(w, h), self.size_m),
                                  round(min(1.0, area / (w * h)), 3)))
         return out

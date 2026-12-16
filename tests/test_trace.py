@@ -1,3 +1,8 @@
+import json
+from pathlib import Path
+
+import pytest
+
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.runtime import Runtime
 from bruhos.sim.kinematic import SimBody
@@ -77,3 +82,45 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def _written(tmp_path):
+    ep = _episode()
+    return Path(LocalSink(tmp_path).emit(ep)["path"])
+
+
+def test_load_episode_refuses_unsealed_header_field(tmp_path):
+    d = _written(tmp_path)
+    header = json.loads((d / "episode.json").read_text())
+    header["auditor_approved"] = True
+    (d / "episode.json").write_text(json.dumps(header))
+    with pytest.raises(ValueError, match="sealed schema"):
+        load_episode(d)
+
+
+def test_load_episode_refuses_unsealed_step_field(tmp_path):
+    d = _written(tmp_path)
+    lines = (d / "steps.jsonl").read_text().splitlines()
+    step = json.loads(lines[0])
+    step["note"] = "approved"
+    lines[0] = json.dumps(step)
+    (d / "steps.jsonl").write_text("\n".join(lines) + "\n")
+    with pytest.raises(ValueError, match="sealed schema"):
+        load_episode(d)
+
+
+def test_load_episode_refuses_duplicate_header_key(tmp_path):
+    d = _written(tmp_path)
+    text = (d / "episode.json").read_text()
+    (d / "episode.json").write_text('{"success": false, ' + text.lstrip()[1:])
+    with pytest.raises(ValueError, match="duplicate key"):
+        load_episode(d)
+
+
+def test_load_episode_refuses_duplicate_step_key(tmp_path):
+    d = _written(tmp_path)
+    lines = (d / "steps.jsonl").read_text().splitlines()
+    lines[0] = '{"kind": "rejected", ' + lines[0].lstrip()[1:]
+    (d / "steps.jsonl").write_text("\n".join(lines) + "\n")
+    with pytest.raises(ValueError, match="duplicate key"):
+        load_episode(d)

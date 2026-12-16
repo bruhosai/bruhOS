@@ -7,6 +7,30 @@ from pathlib import Path
 
 from bruhos.schemas import Episode, Step
 
+_HEADER_KEYS = {
+    "episode_id", "instruction", "brain", "brain_version", "body", "started_at", "ended_at",
+    "plan", "success", "end_reason", "falls", "recoveries", "skillpack_hash", "trace_root",
+    "n_steps",
+}
+_STEP_KEYS = {"index", "t", "call", "outcome", "obs_before", "obs_after", "kind", "hash"}
+
+
+def _loads(text: str):
+    """json.loads that refuses duplicate keys instead of silently keeping the last value.
+
+    A sealed trace never contains duplicates; one that does was edited after sealing, and
+    parsers disagree on whether the first or last value wins, so the record is ambiguous.
+    """
+    def no_dupes(pairs):
+        obj = {}
+        for k, v in pairs:
+            if k in obj:
+                raise ValueError(f"duplicate key {k!r} in trace record")
+            obj[k] = v
+        return obj
+
+    return json.loads(text, object_pairs_hook=no_dupes)
+
 
 class TraceWriter:
     def __init__(self, root: str | Path = "traces"):
@@ -24,11 +48,17 @@ class TraceWriter:
 
 def load_episode(path: str | Path) -> Episode:
     d = Path(path)
-    h = json.loads((d / "episode.json").read_text())
+    h = _loads((d / "episode.json").read_text())
+    # Fields outside the sealed schema are not committed by trace_root; accepting and
+    # dropping them would let an edited record still verify, so refuse them outright.
+    if set(h) != _HEADER_KEYS:
+        raise ValueError(f"episode header keys {sorted(set(h) ^ _HEADER_KEYS)} do not match the sealed schema")
     steps = []
     with (d / "steps.jsonl").open() as f:
         for line in f:
-            s = json.loads(line)
+            s = _loads(line)
+            if set(s) != _STEP_KEYS:
+                raise ValueError(f"step keys {sorted(set(s) ^ _STEP_KEYS)} do not match the sealed schema")
             steps.append(Step(index=s["index"], t=s["t"], call=s["call"], outcome=s["outcome"],
                               obs_before=s["obs_before"], obs_after=s["obs_after"],
                               kind=s["kind"], hash=s["hash"]))

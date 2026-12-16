@@ -39,6 +39,11 @@ class RulesPlanner(Planner):
             return [_c("stop")]
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
+        if has("picture", "pictures", "photo", "photos", "photograph",
+               "photographs", "snapshot", "snapshots", "selfie", "selfies"):
+            # No skill can capture an image; "take/get a picture of X" must
+            # not fall through to the take/get pickup plan and grab X.
+            return []
 
         into_box = re.search(r"\b(in|into|inside|to)\s+(the\s+)?(box|bin|basket)\b", s)
         if has("put", "place", "drop", "bring", "move", "carry", "throw") and into_box:

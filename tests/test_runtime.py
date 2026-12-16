@@ -93,3 +93,14 @@ def test_failed_sink_does_not_crash():
 def test_out_of_scope_instruction_has_no_plan():
     ep = Runtime(SimBody(), RulesPlanner()).run("Do a backflip.")
     assert not ep.success and ep.end_reason == "no plan for instruction"
+
+
+def test_capture_instruction_has_no_plan_instead_of_grabbing():
+    # No skill can take a picture; "take a picture of X" must not fall
+    # through to the take/get pickup plan and grab the object.
+    for instruction in ("Take a picture of the red block.",
+                        "Get a photo of the blue block."):
+        body = SimBody()
+        ep = Runtime(body, RulesPlanner()).run(instruction)
+        assert not ep.success and ep.end_reason == "no plan for instruction"
+        assert body.world.holding is None and body.world.events == []

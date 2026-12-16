@@ -81,3 +81,20 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_interactive_controls_use_touch_action_manipulation():
+    # Filter buttons and episode summaries are tapped repeatedly on touch
+    # devices. Without touch-action: manipulation the browser may hold
+    # taps for double-tap-zoom detection or zoom instead of activating
+    # the control; manipulation keeps panning and pinch zoom available.
+    import re
+    from pathlib import Path
+
+    css = (
+        Path(__file__).parent.parent
+        / 'bruhos' / 'dashboard' / 'web' / 'styles.css'
+    ).read_text()
+    rule = re.search(r'(?m)^a,\s*\nbutton,\s*\nsummary\s*\{([^}]*)\}', css)
+    assert rule is not None
+    assert re.search(r'touch-action\s*:\s*manipulation\s*;', rule.group(1))

@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import Handler, WEB, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_section_head_wraps_instead_of_squeezing_refresh():
+    css = (WEB / 'styles.css').read_text()
+    head = css.split('.section-head {', 1)[1].split('}', 1)[0]
+    assert 'flex-wrap: wrap' in head
+    refresh = css.split('.refresh {', 1)[1].split('}', 1)[0]
+    assert 'margin-left: auto' in refresh
+    assert 'max-width: 110px' not in css

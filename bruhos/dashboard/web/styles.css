@@ -232,7 +232,8 @@ summary:focus-visible {
   display: flex;
   justify-content: space-between;
   align-items: end;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 8px 16px;
   margin-bottom: 24px;
 }
 .section-head h2 {
@@ -244,6 +245,7 @@ summary:focus-visible {
 }
 .refresh {
   font-size: 10px;
+  margin-left: auto;
   text-align: right;
   color: var(--ice);
 }
@@ -579,7 +581,7 @@ footer p {
     margin-top: 12px;
   }
   .refresh {
-    max-width: 110px;
+    max-width: none;
   }
   .episode summary {
     grid-template-columns: minmax(0, 1fr) auto 10px;

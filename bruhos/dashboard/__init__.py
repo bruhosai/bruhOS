@@ -21,6 +21,11 @@ SUMMARY_FIELDS = (
     'end_reason', 'recoveries', 'trace_root', 'n_steps',
 )
 TRACE_ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError)
+# Traces are never rotated, so a corrupt or hostile oversized file must not be
+# read, parsed and hashed in full on every /status poll. Real headers are a
+# few KiB and real step logs well under a MiB; these caps are generous.
+MAX_EPISODE_HEADER_BYTES = 1 << 20
+MAX_EPISODE_STEPS_BYTES = 16 << 20
 
 
 def status_data(root):
@@ -31,6 +36,9 @@ def status_data(root):
         try:
             if path.parent.is_symlink() or path.is_symlink() or (path.parent / 'steps.jsonl').is_symlink():
                 raise ValueError('Linked trace')
+            if (path.stat().st_size > MAX_EPISODE_HEADER_BYTES
+                    or (path.parent / 'steps.jsonl').stat().st_size > MAX_EPISODE_STEPS_BYTES):
+                raise ValueError('Oversized trace')
             header = json.loads(path.read_text())
             started = header['started_at']
             if type(started) not in (int, float) or not math.isfinite(started):

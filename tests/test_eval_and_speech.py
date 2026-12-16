@@ -4,7 +4,9 @@ from pathlib import Path
 import pytest
 
 from bruhos.brain.adapters.rules import RulesPlanner
+from bruhos.brain.base import Planner
 from bruhos.eval import load_prompts, run_eval
+from bruhos.schemas import SkillCall
 from bruhos.speech import SpeechConfig
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,6 +22,21 @@ def test_rules_baseline_on_sim():
     r = run_eval(RulesPlanner)
     assert len(r.results) == 20
     assert r.completion_rate == 1.0, [x for x in r.results if not x.passed]
+
+
+def test_success_alone_does_not_pass_a_skill_prompt() -> None:
+    # A brain that only waves must not pass "Find the green block." just
+    # because its (wrong) plan completed successfully.
+    class WavePlanner(Planner):
+        name = "wave-only"
+
+        def plan(self, instruction, obs, catalog):
+            return [SkillCall("wave")]
+
+    prompts = [{"text": "Find the green block.", "expect": ["skill:detect", "success"]}]
+    report = run_eval(WavePlanner, prompts=prompts)
+    assert not report.results[0].passed
+    assert report.results[0].failed_checks == ["skill:detect"]
 
 
 def test_recovery_reported_separately():

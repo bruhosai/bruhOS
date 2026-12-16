@@ -38,6 +38,9 @@ def check(expect: str, ep: Episode, world: World) -> bool:
             return False
         dist, bearing = world.relative(o)
         return ep.success and (dist <= NEAR_M if kind == "near" else abs(bearing) <= FACING_DEG)
+    if kind == "skill":
+        return any(s.call.get("skill") == arg and s.outcome.get("status") == "ok"
+                   for s in ep.steps)
     if kind == "success":
         return ep.success
     if kind == "stopped":

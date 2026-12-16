@@ -1,6 +1,8 @@
 from functools import partial
+from html.parser import HTMLParser
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +83,25 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_skip_link_target_is_focusable():
+    # A skip link only moves keyboard focus if its target can receive it;
+    # otherwise focus stays on the link and the next Tab returns to the header.
+    class Tags(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.tags = []
+
+        def handle_starttag(self, tag, attrs):
+            self.tags.append((tag, dict(attrs)))
+
+    parser = Tags()
+    index = Path(__file__).parent.parent / 'bruhos/dashboard/web/index.html'
+    parser.feed(index.read_text())
+    skip = next(attrs for tag, attrs in parser.tags
+                if tag == 'a' and attrs.get('class') == 'skip')
+    target_id = skip['href'].removeprefix('#')
+    target = next(attrs for tag, attrs in parser.tags
+                  if attrs.get('id') == target_id)
+    assert target.get('tabindex') == '-1'

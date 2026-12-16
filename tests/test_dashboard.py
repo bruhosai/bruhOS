@@ -81,3 +81,23 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_socket_disables_nagle(tmp_path):
+    import socket
+    seen = []
+
+    class Capturing(Handler):
+        def do_GET(self):
+            seen.append(self.connection.getsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY))
+            super().do_GET()
+
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Capturing, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    try:
+        with urlopen(f'http://127.0.0.1:{server.server_port}/status') as response:
+            assert response.status == 200
+    finally:
+        server.shutdown();server.server_close();worker.join(2)
+    assert seen == [1]

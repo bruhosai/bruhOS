@@ -27,6 +27,30 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _sideways(s: str) -> bool:
+    """True for a sideways/lateral motion no skill can perform as asked.
+
+    "Walk sideways to the red block" / "Kick the ball sideways" /
+    "Follow the line sideways" drop the direction word and plan the
+    forward-facing action, reporting success for a different motion.
+    No whitelist skill takes a direction or gait (walk_toward only a
+    target/stop distance, follow_line only steps, kick only a foot),
+    so the faithful plan is no plan. A negated marker ("walk to the
+    block, not sideways") and a bare "side" ("walk to the side of
+    the block") are not sideways instructions and still plan.
+    """
+    markers = [m for m in re.finditer(
+        r"\b(?:sideways|side\s+ways|side\s+steps?|laterally|lateral|"
+        r"crab\s+walk(?:ing)?|walk\s+like\s+a\s+crab)\b", s)
+        if not re.search(r"\b(?:not|never|no|instead of)\s+(?:\w+\s+){0,2}$",
+                         s[: m.start()])]
+    if not markers:
+        return False
+    return bool(re.search(
+        r"\b(?:walk|go|come|approach|move|kick|follow|look|face|turn|"
+        r"wave|grab|put|bring|carry|stand)\b", s))
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +61,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _sideways(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

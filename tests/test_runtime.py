@@ -93,3 +93,14 @@ def test_failed_sink_does_not_crash():
 def test_out_of_scope_instruction_has_no_plan():
     ep = Runtime(SimBody(), RulesPlanner()).run("Do a backflip.")
     assert not ep.success and ep.end_reason == "no plan for instruction"
+
+
+def test_sink_dispatcher_flush_returns_after_close():
+    import pytest
+
+    d = SinkDispatcher([])
+    d.close()
+    d.close()  # idempotent: a second sentinel would strand flush() again
+    assert d.flush(2)
+    with pytest.raises(RuntimeError, match="closed"):
+        d.submit(Runtime(SimBody(), RulesPlanner()).run("Wave hello."))

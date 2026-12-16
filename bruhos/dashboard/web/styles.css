@@ -6,6 +6,9 @@
   --gold: #f2c46d;
   --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  /* Theme the native scrollbar (the console has no checkbox/radio/range
+     inputs for accent-color to tint) to match the cobalt/ice palette. */
+  scrollbar-color: var(--cobalt) var(--ice);
 }
 * {
   box-sizing: border-box;

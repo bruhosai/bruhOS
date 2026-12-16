@@ -8,7 +8,7 @@ import urllib.error
 import urllib.request
 from typing import Any, Callable
 
-from bruhos._net import require_secure
+from bruhos._net import LoopbackProxyHandler, require_secure
 from bruhos.brain.base import Planner, parse_plan
 from bruhos.schemas import Observation, SkillCall
 
@@ -35,7 +35,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
                                      "redirects; set base_url to the final endpoint)", headers, fp)
 
 
-_opener = urllib.request.build_opener(_NoRedirect)
+_opener = urllib.request.build_opener(LoopbackProxyHandler, _NoRedirect)
 
 
 MAX_RESPONSE_BYTES = 4 << 20

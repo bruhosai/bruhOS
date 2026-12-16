@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 from bruhos.schemas import Observation, Outcome, Status
 
 from .registry import Arg, SkillContext, SkillSpec, skill
@@ -9,6 +11,12 @@ from .registry import Arg, SkillContext, SkillSpec, skill
 AIM_DEG = 8.0
 WALK_AIM_DEG = 12.0
 LINE_DEADBAND = 0.2
+
+
+def _bad_bearing(bearing_deg: float) -> bool:
+    """A bool/non-finite bearing cannot be aimed at: NaN fails every threshold
+    comparison, so walk_toward would drive forward blind and look_at spin."""
+    return isinstance(bearing_deg, bool) or not math.isfinite(bearing_deg)
 
 
 def _fallen(obs: Observation) -> Outcome | None:
@@ -79,6 +87,8 @@ def look_at(ctx: SkillContext, args: dict) -> Outcome:
         d = obs.find(target)
         if d is None:
             return Outcome(Status.FAILED, f"lost {target}")
+        if _bad_bearing(d.bearing_deg):
+            return Outcome(Status.FAILED, f"no usable bearing to {target}")
         if abs(d.bearing_deg) <= AIM_DEG:
             return Outcome(Status.OK, f"facing {d.name}", {"bearing_deg": d.bearing_deg})
         prim = "turn_left" if d.bearing_deg > 0 else "turn_right"
@@ -109,6 +119,8 @@ def walk_toward(ctx: SkillContext, args: dict) -> Outcome:
             continue
         if d.distance_m is not None and d.distance_m <= stop_at:
             return Outcome(Status.OK, f"reached {d.name}", {"distance_m": d.distance_m})
+        if _bad_bearing(d.bearing_deg):
+            return Outcome(Status.FAILED, f"no usable bearing to {target}")
         if abs(d.bearing_deg) > WALK_AIM_DEG:
             prim = "turn_left" if d.bearing_deg > 0 else "turn_right"
         else:

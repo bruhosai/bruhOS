@@ -38,7 +38,10 @@ def _plan(*calls: tuple[str, dict[str, Any]]) -> str:
     return json.dumps({"plan": [{"skill": s, "args": a} for s, a in calls]})
 
 
-EXAMPLES = [
+# A tuple, not a list: the few-shot examples are part of this planner's
+# behaviour (and are not committed by brain_version), so no importer may
+# append to or clear them and silently change every LFM plan.
+EXAMPLES = (
     (_ask([("orange_block", 0.7), ("box", 1.0)], "Put the orange cube in the bin."),
      _plan(("detect", {"target": "orange_block"}), ("walk_toward", {"target": "orange_block"}), ("grab", {}),
            ("walk_toward", {"target": "box"}), ("release", {}))),
@@ -51,7 +54,7 @@ EXAMPLES = [
     (_ask([("box", 0.9)], "Pick up the white brick."),
      _plan(("detect", {"target": "white_block"}), ("walk_toward", {"target": "white_block"}), ("grab", {}))),
     (_ask([("box", 0.9)], "Sing a song."), _plan()),
-]
+)
 
 
 def plan_schema(catalog: list[dict[str, Any]]) -> dict[str, Any]:

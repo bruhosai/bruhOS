@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_filter_buttons_have_hover_feedback_below_pressed_state():
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    hover = css.index('.filters button:hover')
+    pressed = css.index('.filters button[aria-pressed="true"]')
+    # Equal specificity: the pressed rule must come later so the active
+    # filter keeps its solid background while hovered.
+    assert hover < pressed

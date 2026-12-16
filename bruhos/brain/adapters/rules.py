@@ -23,6 +23,47 @@ def _target(text: str) -> str | None:
     return color or noun
 
 
+_SIMULTANEOUS = re.compile(r"\b(?:while|simultaneously|at the same time|at once)\b")
+_ACTION_GROUPS = tuple(re.compile(p) for p in (
+    r"\b(?:wave|waving)\b",
+    r"\b(?:kick|kicking)\b",
+    r"\b(?:stand up|standing up|get up|getting up)\b",
+    r"\b(?:release|releasing|drop|dropping|let go)\b",
+    r"\b(?:follow|following)\b",
+    r"\b(?:grab|grabbing|pick up|picking up|take|taking)\b",
+    r"\b(?:look|looking|face|facing|turn|turning)\b",
+    r"\b(?:walk|walking|go|going|come|coming|approach|approaching|move|moving)\b",
+    r"\b(?:put|putting|place|placing|bring|bringing|carry|carrying|throw|throwing)\b",
+    r"\b(?:find|finding|locate|locating|search|searching|detect|detecting)\b",
+))
+_OTHER_SUBJECTS = {"i", "we", "he", "she", "they", "it"}
+
+
+def _simultaneous(s: str) -> bool:
+    """Two robot actions asked for at the same time ("wave while kicking").
+
+    Skills run one at a time on one body, so no sequential plan honours the
+    simultaneity; planning only the branch that happens to match first would
+    report success for an instruction that was only half done. An action
+    with another subject ("wave while I kick the ball") is not the robot's,
+    and a single action with a timing phrase ("wave at the same time as
+    me", "wave at once") still plans as before.
+    """
+    if not _SIMULTANEOUS.search(s):
+        return False
+    groups = 0
+    for pattern in _ACTION_GROUPS:
+        for m in pattern.finditer(s):
+            before = s[: m.start()].split()
+            if before and before[-1] in _OTHER_SUBJECTS:
+                continue
+            if len(before) >= 2 and before[-2] in _OTHER_SUBJECTS and before[-1] in {"am", "are", "is"}:
+                continue
+            groups += 1
+            break
+    return groups >= 2
+
+
 def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
@@ -37,6 +78,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _simultaneous(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

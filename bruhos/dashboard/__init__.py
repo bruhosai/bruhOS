@@ -65,7 +65,11 @@ class Handler(BaseHTTPRequestHandler):
         if not is_loopback(urlsplit('//' + (self.headers.get('Host') or '')).hostname):
             self.send_error(421)
             return
-        path = urlsplit(self.path).path
+        try:
+            path = urlsplit(self.path).path
+        except ValueError:  # malformed absolute-form target, e.g. "http://[::1/status"
+            self.send_error(400)
+            return
         if path == '/status':
             data, kind = json.dumps(status_data(self.root)).encode(), 'application/json'
         else:

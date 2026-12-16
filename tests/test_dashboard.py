@@ -1,6 +1,8 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
+import re
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +83,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_square_media_declare_aspect_ratio():
+    css = (Path(__file__).parent.parent / 'bruhos/dashboard/web/styles.css').read_text()
+    for selector in (r'\.brand img', r'\.portrait img'):
+        blocks = re.findall(selector + r' \{([^}]*)\}', css)
+        assert any('aspect-ratio: 1;' in block for block in blocks), selector
+    brand = re.search(r'\.brand img \{([^}]*)\}', css).group(1)
+    assert 'flex: none;' in brand

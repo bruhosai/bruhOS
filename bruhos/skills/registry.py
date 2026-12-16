@@ -85,6 +85,17 @@ def validate(call: SkillCall) -> SkillCall:
                 out[k] = a.default
             continue
         v = call.args[k]
+        # Wrong-typed values must not be silently retyped by the constructor
+        # call below: str(None) is the target "None", int(True) is one step,
+        # int(2.9) truncates to two, and float(True) is a one-metre stop
+        # distance. The whitelist gate rejects them instead; integral floats
+        # and numeric strings keep coercing as before.
+        if a.type is str and not isinstance(v, str):
+            raise SkillError(f"{call.skill}.{k}: expected str, got {v!r}")
+        if a.type in (int, float) and isinstance(v, bool):
+            raise SkillError(f"{call.skill}.{k}: expected {a.type.__name__}, got {v!r}")
+        if a.type is int and isinstance(v, float) and not v.is_integer():
+            raise SkillError(f"{call.skill}.{k}: expected int, got {v!r}")
         try:
             v = a.type(v)
         except (TypeError, ValueError, OverflowError) as e:

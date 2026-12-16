@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import WEB, Handler, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,11 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_hover_styles_only_on_hover_capable_devices():
+    css = (WEB / 'styles.css').read_text()
+    assert css.count('@media (hover: hover)') == 2
+    for selector in ('.pill:hover', '.episode summary:hover .episode-title'):
+        before = css.split(selector)[0]
+        assert before.rfind('@media (hover: hover)') > before.rfind('}\n}')

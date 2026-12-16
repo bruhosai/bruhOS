@@ -9,6 +9,7 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+let connectionState = "connecting";
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -18,15 +19,16 @@ function renderEpisodes() {
   const list = $("episodes");
   list.replaceChildren();
   if (!filtered.length) {
-    list.append(
-      node(
-        "div",
-        episodes.length
-          ? "No episodes match this filter."
-          : "No robot activity yet. Completed skills will appear here.",
-        "empty",
-      ),
-    );
+    // An empty list only means "no activity" once /status has answered;
+    // a filter click while connecting/disconnected must not claim it.
+    const message = episodes.length
+      ? "No episodes match this filter."
+      : connectionState === "connected"
+        ? "No robot activity yet. Completed skills will appear here."
+        : connectionState === "disconnected"
+          ? "The trace console is unavailable. This page will reconnect automatically."
+          : "Connecting to the trace console…";
+    list.append(node("div", message, "empty"));
     return;
   }
   for (const ep of filtered) {
@@ -92,6 +94,7 @@ async function update() {
     });
     if (!response.ok) throw new Error("Status unavailable");
     const data = await response.json();
+    connectionState = "connected";
     $("connection").classList.remove("offline");
     $("connection").lastElementChild.textContent = "Trace console connected";
     $("mode").textContent = "SAVED EPISODES · READ ONLY";
@@ -113,6 +116,7 @@ async function update() {
       renderEpisodes();
     }
   } catch {
+    connectionState = "disconnected";
     $("connection").classList.add("offline");
     $("connection").lastElementChild.textContent = "Trace console disconnected";
     $("refresh").textContent = episodes.length

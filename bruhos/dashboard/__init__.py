@@ -78,6 +78,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Type', kind)
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
+        # Private local console: keep it (and /status) out of search indexes
+        # if it is ever exposed through a tunnel or reverse proxy.
+        self.send_header('X-Robots-Tag', 'noindex, nofollow')
         self.send_header('Content-Security-Policy', "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
         self.send_header('Content-Length', str(len(data)))
         self.end_headers()

@@ -56,6 +56,10 @@ def status_data(root):
 
 
 class Handler(BaseHTTPRequestHandler):
+    # Bound idle/slow clients: without a socket timeout a partial request
+    # holds its handler thread forever (StreamRequestHandler default None).
+    timeout = 30
+
     def __init__(self, *args, root, **kwargs):
         self.root = root
         super().__init__(*args, **kwargs)

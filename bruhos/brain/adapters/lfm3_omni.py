@@ -62,7 +62,9 @@ def plan_schema(catalog: list[dict[str, Any]]) -> dict[str, Any]:
         for name, a in spec["args"].items():
             p: dict[str, Any] = {"type": _JSON_TYPES.get(a["type"], "string")}
             if "choices" in a:
-                p["enum"] = a["choices"]
+                # Copy: the catalog is a process-global handed to every brain,
+                # so the schema must not alias its choices list.
+                p["enum"] = list(a["choices"])
             props[name] = p
         calls.append({
             "type": "object",

@@ -77,3 +77,38 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_ipfs_sink_sanitizes_episode_id_in_multipart_filename(monkeypatch):
+    import json as _json
+    import urllib.request
+
+    from bruhos.schemas import Episode
+    from bruhos.trace import IpfsSink
+
+    captured = {}
+
+    class _Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return _json.dumps({"Hash": "bafytest"}).encode()
+
+    def fake_urlopen(req, timeout=None):
+        captured["body"] = req.data
+        return _Resp()
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    ep = Episode(
+        episode_id='x.json"\r\nContent-Type: text/plain\r\n\r\nINJECTED\r\n--evil',
+        instruction="x", brain="b", body="sim", started_at=0,
+    )
+    assert IpfsSink().emit(ep) == {"cid": "bafytest"}
+    head = captured["body"].split(b"\r\n\r\n", 1)[0]
+    assert head.count(b"Content-Disposition") == 1
+    assert b"\r\nContent-Type: text/plain" not in head
+    assert b'filename="x.json___Content-Type__text_plain____INJECTED__--evil.json"' in head

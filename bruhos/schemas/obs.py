@@ -62,9 +62,21 @@ class Observation:
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "Observation":
+        objects = []
+        for o in d.get("objects", []):
+            # to_dict emits a derived "name"; a record whose name disagrees
+            # with its label/color is inconsistent, not a rename to accept
+            # silently while loading it as a different object.
+            if "name" in o and "label" in o:
+                derived = f"{o['color']}_{o['label']}" if o.get("color") else o["label"]
+                if o["name"] != derived:
+                    raise ValueError(
+                        f"detection name {o['name']!r} does not match label/color {derived!r}"
+                    )
+            objects.append(Detection(**{k: v for k, v in o.items() if k != "name"}))
         return cls(
             t=d["t"], frame=d["frame"],
-            objects=[Detection(**{k: v for k, v in o.items() if k != "name"}) for o in d.get("objects", [])],
+            objects=objects,
             imu=Imu(**d.get("imu", {})),
             line=LineReading(**d.get("line", {})),
             holding=d.get("holding"),

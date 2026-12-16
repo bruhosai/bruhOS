@@ -34,6 +34,7 @@ class Runtime:
         self.sinks = sinks
         self.cfg = config or RuntimeConfig()
         self._stop = threading.Event()
+        self._recovery_attempts = 0
         self.ctx = SkillContext(body, should_stop=self._stop.is_set, max_steps=self.cfg.max_skill_steps)
 
     # ---- control ----
@@ -49,6 +50,7 @@ class Runtime:
 
     # ---- episode ----
     def run(self, instruction: str) -> Episode:
+        self._recovery_attempts = 0
         ep = Episode(
             episode_id=time.strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:6],
             instruction=instruction, brain=self.brain.name, body=self.body.name,
@@ -138,13 +140,18 @@ class Runtime:
 
     def _recover(self, ep: Episode, obs: Observation) -> Observation | None:
         while obs.imu.fallen:
-            if ep.recoveries >= self.cfg.max_recoveries or self._stop.is_set():
+            if self._recovery_attempts >= self.cfg.max_recoveries or self._stop.is_set():
                 ep.end_reason = "fallen, recovery budget exhausted" if not self._stop.is_set() else "stopped"
                 return None
-            ep.recoveries += 1
+            self._recovery_attempts += 1
             call = SkillCall("stand_up")
             outcome = run_skill(self.ctx, call)
             after = self.body.observe()
             self._record(ep, "recovery", call, outcome, obs, after)
+            if not after.imu.fallen:
+                # ep.recoveries is the reported recovery count (header/CLI/eval), so only a
+                # stand_up that actually gets the robot upright counts; failed attempts draw
+                # on the budget above without inflating it.
+                ep.recoveries += 1
             obs = after
         return obs

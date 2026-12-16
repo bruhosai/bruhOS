@@ -44,8 +44,7 @@ class Runtime:
 
     def reset_stop(self) -> None:
         self._stop.clear()
-        if hasattr(self.body, "resume"):
-            self.body.resume()
+        self.body.resume()
 
     # ---- episode ----
     def run(self, instruction: str) -> Episode:

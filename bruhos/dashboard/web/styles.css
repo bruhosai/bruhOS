@@ -46,6 +46,13 @@ summary:focus-visible {
   background: var(--cobalt);
   color: #fff;
 }
+.intro,
+.episode-title,
+.detail dd,
+.empty,
+footer p {
+  hanging-punctuation: first last;
+}
 .shell {
   max-width: 1440px;
   margin: auto;

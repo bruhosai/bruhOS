@@ -27,6 +27,29 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _gait_posture(s: str) -> bool:
+    """True for a gait/posture no whitelist skill can express.
+
+    walk_toward takes only a target/stop distance, follow_line only a step
+    count, kick only a foot, and grab/wave/stand_up take no gait or posture
+    argument -- planning the plain action would report success for a
+    tiptoe/hop/crawl/crouch/kneel/squat/march/jump that never happened.
+    A negated marker ("do not hop", "without crawling", "not on tiptoe")
+    is not the gait.
+    """
+    for m in re.finditer(
+            r"\b(?:tiptoe|tiptoeing|tiptoed|hop|hopping|hopped|crawl|crawling|crawled"
+            r"|crouch|crouching|crouched|kneel|kneeling|knelt|squat|squatting|squatted"
+            r"|march|marching|marched|jump|jumping|jumped|leap|leaping|leapt"
+            r"|gallop|galloping|on tiptoe|on tiptoes|on your tiptoes)\b", s):
+        before = s[max(0, m.start() - 30):m.start()]
+        if re.search(r"\b(?:not|never|no|without|don t|do not|aren t|isn t|is not|are not)"
+                     r"\s+(?:\w+\s+){0,2}$", before):
+            continue
+        return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +60,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _gait_posture(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

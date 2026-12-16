@@ -27,6 +27,28 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _somersault_tumble(s: str) -> bool:
+    """True for a somersault/tumble instruction no skill can express.
+
+    No catalog skill takes such an argument, so planning only the
+    supported half of a compound instruction would report success for
+    work that never happened. A negated marker ("do not ...",
+    "without ...", "never ...") is a prohibition, not a request, but
+    the negator must govern the marker directly (only non-verb fillers
+    such as "ever"/"do"/"a" in between): a negator on another verb,
+    or a bare "No, ..." interjection, does not suppress the guard.
+    """
+    for m in re.finditer(r"\b(?:somersault|somersaults|somersaulting|somersaulted|tumble|tumbles|tumbling|tumbled)\b", s):
+        before = s[max(0, m.start() - 30):m.start()]
+        if re.search(r"\bno\s{2,}(?:(?:ever|please|do|a|an|the|any)\s+)*$", before):
+            return True
+        if re.search(r"\b(?:not|never|no|without|don t|do not|aren t|isn t|is not|are not)"
+                     r"(?:\s+(?:ever|please|do|a|an|the|any))*\s+$", before):
+            continue
+        return True
+    return False
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -37,6 +59,8 @@ class RulesPlanner(Planner):
 
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
+        if _somersault_tumble(s):
+            return []
         if has("stand up", "get up", "get back up"):
             return [_c("stand_up")]
 

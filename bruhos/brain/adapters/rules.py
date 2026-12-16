@@ -32,6 +32,14 @@ class RulesPlanner(Planner):
     version = "rules-0.1"
 
     def plan(self, instruction: str, obs: Observation, catalog: list[dict[str, Any]]) -> list[SkillCall]:
+        calls = self._plan(instruction, obs)
+        if catalog:
+            allowed = {entry.get("skill") for entry in catalog if isinstance(entry, dict)}
+            if any(call.skill not in allowed for call in calls):
+                return []
+        return calls
+
+    def _plan(self, instruction: str, obs: Observation) -> list[SkillCall]:
         s = " " + re.sub(r"[^a-z ]+", " ", instruction.lower()) + " "
         has = lambda *ws: any(f" {w} " in s or (" " in w and w in s) for w in ws)
 

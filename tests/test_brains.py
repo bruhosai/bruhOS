@@ -117,3 +117,11 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+def test_rules_planner_respects_a_restricted_catalog():
+    planner = make_planner("rules")
+    obs = SimBody().observe()
+    catalog = [{"skill": "wave", "args": {}}]
+    assert planner.plan("Kick the ball.", obs, catalog) == []
+    assert [call.skill for call in planner.plan("Wave hello.", obs, catalog)] == ["wave"]

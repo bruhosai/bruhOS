@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,16 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_details_height_transition_is_keyword_interpolated():
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    assert 'interpolate-size: allow-keywords;' in css
+    assert '@supports (interpolate-size: allow-keywords)' in css
+    assert '.episode::details-content {' in css
+    assert 'height: 0;' in css
+    assert 'content-visibility 240ms allow-discrete;' in css
+    assert '.episode[open]::details-content {\n    height: auto;' in css
+    reduced = css.split('@media (prefers-reduced-motion: reduce)', 1)[1]
+    assert '.episode::details-content {' in reduced
+    assert 'transition: none;' in reduced

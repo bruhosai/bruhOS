@@ -117,3 +117,25 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+@pytest.mark.parametrize("make", [
+    lambda t: OpenAICompatPlanner(base_url="https://x/v1", api_key="k", transport=t),
+    lambda t: QwenVLPlanner(transport=t),
+    lambda t: LFM3OmniPlanner(transport=t),
+    lambda t: LeRobotPolicyPlanner(transport=t),
+])
+def test_planner_refuses_nonfinite_observation_instead_of_sending_invalid_json(make):
+    from bruhos.schemas import Detection, Observation
+
+    sent = []
+
+    def transport(url, headers, body, timeout):
+        sent.append(body)
+        return json.dumps(PLAN_JSON).encode()
+
+    obs = Observation(t=0.0, frame=1,
+                      objects=[Detection("block", "red", 0.0, float("nan"))])
+    with pytest.raises(ValueError, match="Out of range float values"):
+        make(transport).plan("Wave.", obs, [])
+    assert sent == []  # nothing reached the wire

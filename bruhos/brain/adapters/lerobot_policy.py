@@ -27,6 +27,7 @@ class LeRobotPolicyPlanner(Planner):
         self.version = f"lerobot_policy:{url}"
 
     def plan(self, instruction: str, obs: Observation, catalog: list[dict[str, Any]]) -> list[SkillCall]:
-        body = json.dumps({"instruction": instruction, "observation": obs.to_dict(), "skills": catalog}).encode()
+        body = json.dumps({"instruction": instruction, "observation": obs.to_dict(), "skills": catalog},
+                          allow_nan=False).encode()
         raw = self.transport(self.url, {"Content-Type": "application/json"}, body, self.timeout)
         return parse_plan(raw)

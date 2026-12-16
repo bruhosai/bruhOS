@@ -24,7 +24,7 @@ class QwenVLPlanner(OpenAICompatPlanner):
         self.frame_provider = frame_provider
 
     def user_content(self, instruction: str, obs: Observation) -> Any:
-        text = json.dumps({"instruction": instruction, "observation": obs.to_dict()})
+        text = json.dumps({"instruction": instruction, "observation": obs.to_dict()}, allow_nan=False)
         jpeg = self.frame_provider() if self.frame_provider else None
         if not jpeg:
             return text

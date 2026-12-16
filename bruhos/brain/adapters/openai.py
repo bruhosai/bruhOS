@@ -68,13 +68,15 @@ class OpenAICompatPlanner(Planner):
         self.version = f"{self.name}:{self.model}"
 
     def user_content(self, instruction: str, obs: Observation) -> Any:
-        return json.dumps({"instruction": instruction, "observation": obs.to_dict()})
+        # allow_nan=False: a non-finite observation must fail here, not go on
+        # the wire as bare NaN/Infinity tokens no strict JSON server accepts.
+        return json.dumps({"instruction": instruction, "observation": obs.to_dict()}, allow_nan=False)
 
     def messages(self, instruction: str, obs: Observation, catalog: list[dict[str, Any]],
                  history: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
-        msgs = [{"role": "system", "content": SYSTEM_PROMPT + json.dumps(catalog, indent=1)}]
+        msgs = [{"role": "system", "content": SYSTEM_PROMPT + json.dumps(catalog, indent=1, allow_nan=False)}]
         if history:
-            msgs.append({"role": "user", "content": "Previous attempt failed. History: " + json.dumps(history)})
+            msgs.append({"role": "user", "content": "Previous attempt failed. History: " + json.dumps(history, allow_nan=False)})
         msgs.append({"role": "user", "content": self.user_content(instruction, obs)})
         return msgs
 
@@ -90,7 +92,7 @@ class OpenAICompatPlanner(Planner):
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
-        raw = self.transport(f"{self.base_url}/chat/completions", headers, json.dumps(payload).encode(), self.timeout)
+        raw = self.transport(f"{self.base_url}/chat/completions", headers, json.dumps(payload, allow_nan=False).encode(), self.timeout)
         content = json.loads(raw)["choices"][0]["message"]["content"]
         return parse_plan(content)
 

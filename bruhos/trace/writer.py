@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 from bruhos.schemas import Episode, Step
@@ -26,10 +27,23 @@ def load_episode(path: str | Path) -> Episode:
     d = Path(path)
     h = json.loads((d / "episode.json").read_text())
     steps = []
+    prev_t = None
     with (d / "steps.jsonl").open() as f:
-        for line in f:
+        for expected, line in enumerate(f):
             s = json.loads(line)
-            steps.append(Step(index=s["index"], t=s["t"], call=s["call"], outcome=s["outcome"],
+            # Replay (verify / LeRobot export) assumes file order is execution
+            # order: index must be sequential and t non-decreasing (equal t is
+            # legitimate, e.g. a rejected plan before any actuation). A sealed
+            # but out-of-order trace otherwise verifies and exports negative,
+            # decreasing LeRobot timestamps.
+            if type(s["index"]) is not int or s["index"] != expected:
+                raise ValueError(
+                    f"steps.jsonl out of order: expected index {expected}, got {s['index']!r}")
+            t = s["t"]
+            if type(t) not in (int, float) or not math.isfinite(t) or (prev_t is not None and t < prev_t):
+                raise ValueError(f"steps.jsonl timestamps not monotonic at index {expected}: {t!r}")
+            prev_t = t
+            steps.append(Step(index=s["index"], t=t, call=s["call"], outcome=s["outcome"],
                               obs_before=s["obs_before"], obs_after=s["obs_after"],
                               kind=s["kind"], hash=s["hash"]))
     return Episode(

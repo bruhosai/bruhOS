@@ -45,6 +45,20 @@ def status_data(root):
             header = episode.header()
             json.dumps(header, allow_nan=False)
             summary = {key: header[key] for key in SUMMARY_FIELDS}
+            # The console trusts these types (e.g. a truthy "false" success
+            # string would render as Completed); malformed summaries are
+            # skipped like other unreadable traces.
+            if (
+                type(summary['success']) is not bool
+                or type(summary['recoveries']) is not int
+                or summary['recoveries'] < 0
+                or any(
+                    type(summary[key]) is not str
+                    for key in ('episode_id', 'instruction', 'body', 'brain',
+                                'end_reason', 'trace_root')
+                )
+            ):
+                raise ValueError('Invalid episode summary')
             episodes.append(dict(summary, verified=verify_episode(episode)))
         except TRACE_ERRORS:
             # Concurrent/incomplete records do not hide other readable episodes.

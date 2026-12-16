@@ -42,7 +42,7 @@ class WhisperASR(ASR):
 
     def transcribe(self, wav_path: str) -> str:
         segments, _ = self.model.transcribe(wav_path, language=self.cfg.language, beam_size=1, vad_filter=True)
-        return " ".join(s.text.strip() for s in segments).strip()
+        return " ".join(text for s in segments if (text := s.text.strip()))
 
 
 class EspeakTTS(TTS):

@@ -266,6 +266,7 @@ summary:focus-visible {
 }
 .summary {
   display: flex;
+  flex-wrap: wrap;
   gap: 24px;
   font-size: 13px;
 }
@@ -276,6 +277,7 @@ summary:focus-visible {
 }
 .filters {
   display: flex;
+  flex-wrap: wrap;
   gap: 3px;
   padding: 4px;
   background: #2443d80a;
@@ -289,7 +291,6 @@ summary:focus-visible {
   font-size: 12px;
   border-radius: 999px;
   padding: 7px 12px;
-  white-space: nowrap;
 }
 .filters button[aria-pressed="true"] {
   background: #fff;

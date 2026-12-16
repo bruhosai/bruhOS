@@ -117,3 +117,16 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+@pytest.mark.parametrize("instruction,expected", [
+    ("ｗａｌｋ ｔｏ ｔｈｅ ｒｅｄ ｂｌｏｃｋ", ["walk_toward"]),   # fullwidth Latin
+    ("ﬁnd the red block", ["detect"]),                            # fi ligature
+    ("wálk to the red block", ["walk_toward"]),                   # composed accent
+    ("wálk to the red block", ["walk_toward"]),             # combining accent
+    ("wa‍lk to the red block", ["walk_toward"]),             # zero-width joiner
+    ("ｓｔｏｐ", ["stop"]),                                          # fullwidth stop
+])
+def test_rules_planner_normalizes_unicode(instruction, expected):
+    plan = make_planner("rules").plan(instruction, SimBody().observe(), [])
+    assert [c.skill for c in plan] == expected

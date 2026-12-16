@@ -34,6 +34,15 @@ def test_saved_runtime_trace_and_corrupt_neighbor(tmp_path):
     assert not status_data(tmp_path)['episodes'][0]['verified']
 
 
+def test_status_summary_reports_falls_alongside_recoveries(tmp_path):
+    ep = Runtime(SimBody(falls_at={4}), make_planner('rules')).run('Put the red one in the box.')
+    assert ep.falls == 1 and ep.recoveries == 1
+    TraceWriter(tmp_path).write(ep)
+    summary = status_data(tmp_path)['episodes'][0]
+    assert summary['falls'] == 1
+    assert summary['recoveries'] == 1
+
+
 def test_empty_root_and_http_asset_boundary(tmp_path):
     assert status_data(tmp_path)['episodes'] == []
     (tmp_path/'secret.txt').write_text('private')

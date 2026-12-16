@@ -30,11 +30,14 @@ def load_episode(path: str | Path) -> Episode:
         for line in f:
             s = json.loads(line)
             steps.append(Step(index=s["index"], t=s["t"], call=s["call"], outcome=s["outcome"],
-                              obs_before=s["obs_before"], obs_after=s["obs_after"],
-                              kind=s["kind"], hash=s["hash"]))
+                              obs_before=s["obs_before"], obs_after=s.get("obs_after"),
+                              kind=s.get("kind", "skill"), hash=s.get("hash", "")))
+    # Optional fields fall back to the Episode defaults so traces written before
+    # a field existed still load (unverified) instead of vanishing from history.
     return Episode(
         episode_id=h["episode_id"], instruction=h["instruction"], brain=h["brain"], body=h["body"],
-        started_at=h["started_at"], plan=h["plan"], steps=steps, success=h["success"],
-        recoveries=h["recoveries"], falls=h["falls"], ended_at=h["ended_at"], end_reason=h["end_reason"],
-        skillpack_hash=h["skillpack_hash"], brain_version=h["brain_version"], trace_root=h["trace_root"],
+        started_at=h["started_at"], plan=h.get("plan", []), steps=steps, success=h.get("success", False),
+        recoveries=h.get("recoveries", 0), falls=h.get("falls", 0), ended_at=h.get("ended_at"),
+        end_reason=h.get("end_reason", ""), skillpack_hash=h.get("skillpack_hash", ""),
+        brain_version=h.get("brain_version", ""), trace_root=h.get("trace_root", ""),
     )

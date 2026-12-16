@@ -81,3 +81,23 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_status_poll_reuses_one_http11_connection(tmp_path):
+    import http.client
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    connection = http.client.HTTPConnection('127.0.0.1', server.server_port, timeout=5)
+    try:
+        for path in ('/status', '/', '/status'):
+            connection.request('GET', path)
+            response = connection.getresponse()
+            assert response.status == 200
+            assert response.version == 11
+            assert not response.will_close
+            response.read()
+        assert connection.sock is not None
+    finally:
+        connection.close()
+        server.shutdown();server.server_close();worker.join(2)

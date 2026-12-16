@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import Handler, WEB, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_poll_rerender_restores_episode_focus():
+    # Rebuilding the list on every changed poll must not drop keyboard
+    # focus from the episode summary the user is interacting with.
+    app = (WEB / 'app.js').read_text()
+    assert 'document.activeElement' in app
+    assert 'dataset.episodeId = ep.episode_id' in app
+    assert 'focus({ preventScroll: true })' in app

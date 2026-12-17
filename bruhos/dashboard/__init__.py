@@ -60,17 +60,30 @@ class Handler(BaseHTTPRequestHandler):
         self.root = root
         super().__init__(*args, **kwargs)
 
+    def _send_error(self, code):
+        # Error responses carry the same security headers as successful ones;
+        # BaseHTTPRequestHandler.send_error would omit them.
+        data = f'{code} {self.responses[code][0]}\n'.encode()
+        self.send_response(code)
+        self.send_header('Content-Type', 'text/plain; charset=utf-8')
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'")
+        self.send_header('Content-Length', str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
     def do_GET(self):
         # A page on another site can rebind its hostname to 127.0.0.1; only answer to loopback names.
         if not is_loopback(urlsplit('//' + (self.headers.get('Host') or '')).hostname):
-            self.send_error(421)
+            self._send_error(421)
             return
         path = urlsplit(self.path).path
         if path == '/status':
             data, kind = json.dumps(status_data(self.root)).encode(), 'application/json'
         else:
             if path not in PUBLIC:
-                self.send_error(404)
+                self._send_error(404)
                 return
             data = PUBLIC[path].read_bytes()
             kind = mimetypes.guess_type(str(PUBLIC[path]))[0] or 'application/octet-stream'

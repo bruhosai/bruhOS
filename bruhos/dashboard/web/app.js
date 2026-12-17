@@ -66,10 +66,10 @@ function renderEpisodes() {
       ["Recoveries", String(ep.recoveries)],
       ["Trace root", ep.trace_root],
     ]) {
-      dl.append(
-        node("dt", label),
-        node("dd", value, label === "Trace root" ? "hash" : ""),
-      );
+      const dd = node("dd", value, label === "Trace root" ? "hash" : "");
+      if (label === "Episode" || label === "Trace root")
+        dd.setAttribute("translate", "no");
+      dl.append(node("dt", label), dd);
     }
     body.append(dl);
     detail.append(summary, body);

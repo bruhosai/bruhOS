@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+import socket
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,23 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_stalled_client_connection_times_out(tmp_path):
+    assert Handler.timeout == 10
+
+    class ShortTimeout(Handler):
+        timeout = 0.2
+
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(ShortTimeout, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    try:
+        with socket.create_connection(server.server_address, timeout=5) as client:
+            # Incomplete request: no terminating blank line, then silence.
+            client.sendall(b'GET / HTTP/1.1\r\nHost: 127.0.0.1\r\n')
+            assert client.recv(1) == b''
+        with urlopen(f'http://127.0.0.1:{server.server_port}/status') as response:
+            assert json.load(response)['episodes'] == []
+    finally:
+        server.shutdown();server.server_close();worker.join(2)

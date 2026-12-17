@@ -81,3 +81,18 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_activity_target_is_visually_marked_for_skip_link():
+    # The skip link jumps to #activity; the target section needs a
+    # visible marker so sighted keyboard users can see where they landed.
+    from pathlib import Path
+    import re
+    web = Path(__file__).parent.parent / 'bruhos/dashboard/web'
+    html = (web / 'index.html').read_text()
+    assert 'href="#activity"' in html and 'id="activity"' in html
+    css = (web / 'styles.css').read_text()
+    target = re.search(r'\.activity:target\s*\{([^}]*)\}', css)
+    assert target, 'no .activity:target rule'
+    width = int(re.search(r'outline:\s*(\d+)px', target.group(1)).group(1))
+    assert width >= 2

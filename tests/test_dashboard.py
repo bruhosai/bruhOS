@@ -81,3 +81,14 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_details_form_exclusive_accordion():
+    # Every rendered episode is a <details class="episode">; giving them
+    # all the same name attribute makes the browser treat the list as an
+    # exclusive accordion (opening one closes the previous), instead of
+    # letting all twelve trace panels stack open at once.
+    from bruhos.dashboard import WEB
+    script = (WEB / 'app.js').read_text()
+    assert 'node("details", "", "episode")' in script
+    assert 'detail.setAttribute("name", "episodes")' in script

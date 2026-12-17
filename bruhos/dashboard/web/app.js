@@ -31,6 +31,11 @@ function renderEpisodes() {
   }
   for (const ep of filtered) {
     const detail = node("details", "", "episode");
+    // Shared name makes the episode list a native exclusive accordion:
+    // opening one episode closes the previously open one instead of
+    // stacking up to twelve expanded trace panels. Browsers without
+    // details[name] support simply keep the independent toggles.
+    detail.setAttribute("name", "episodes");
     const summary = node("summary", "");
     const icon = node("span", ep.success ? "✳" : "↻", "episode-icon");
     icon.setAttribute("aria-hidden", "true");

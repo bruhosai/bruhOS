@@ -25,8 +25,8 @@ body {
   inset: 0;
   z-index: -1;
   background:
-    radial-gradient(ellipse at 75% 23%, #e2f4ffad, transparent 50%),
-    linear-gradient(155deg, #3a8fec 0%, #64b1f2 44%, #b4e0ff 100%);
+    radial-gradient(ellipse at 75% 23% in oklab, #e2f4ffad, transparent 50%),
+    linear-gradient(155deg in oklab, #3a8fec 0%, #64b1f2 44%, #b4e0ff 100%);
 }
 a {
   color: inherit;
@@ -178,7 +178,7 @@ summary:focus-visible {
   inset: 6%;
   border-radius: 50%;
   background: radial-gradient(
-    closest-side,
+    closest-side in oklab,
     #ffffff99,
     #d4eeff40 55%,
     transparent 95%

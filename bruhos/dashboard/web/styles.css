@@ -42,6 +42,13 @@ summary:focus-visible {
   outline: 3px solid var(--cobalt-d);
   outline-offset: 5px;
 }
+a,
+button,
+summary {
+  /* Keep the 3px focus outline (5px offset) clear of the viewport edge
+     when keyboard navigation scrolls a control into view. */
+  scroll-margin-block: 12px;
+}
 ::selection {
   background: var(--cobalt);
   color: #fff;

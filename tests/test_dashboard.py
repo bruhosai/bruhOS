@@ -1,6 +1,8 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
+import re
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +83,15 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_focusable_controls_have_scroll_margin_for_focus_outline():
+    css = (Path(__file__).parent.parent / 'bruhos/dashboard/web/styles.css').read_text()
+    # .activity already has scroll-margin-top for the skip-link anchor; the
+    # focusable controls need block scroll margin so sequential keyboard
+    # navigation does not scroll them flush to the viewport edge and clip
+    # their 3px outline at 5px offset.
+    assert re.search(
+        r'a,\s*button,\s*summary\s*\{[^}]*scroll-margin-block:\s*12px',
+        css,
+    )

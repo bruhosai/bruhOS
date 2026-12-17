@@ -604,8 +604,16 @@ footer p {
     line-height: 1.6;
   }
 }
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+}
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
   }
 }

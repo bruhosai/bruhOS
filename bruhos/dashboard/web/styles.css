@@ -82,6 +82,7 @@ summary:focus-visible {
 .console {
   text-transform: uppercase;
   letter-spacing: 0.12em;
+  color: #0e1c57;
 }
 .pill {
   border-radius: 999px;
@@ -157,7 +158,7 @@ summary:focus-visible {
   background: var(--gold);
 }
 #mode {
-  color: var(--ice);
+  color: #0e1c57;
 }
 .portrait {
   height: 430px;

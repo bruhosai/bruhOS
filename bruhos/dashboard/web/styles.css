@@ -609,3 +609,11 @@ footer p {
     scroll-behavior: auto;
   }
 }
+@media (update: slow) {
+  html {
+    scroll-behavior: auto;
+  }
+  .portrait img {
+    filter: none;
+  }
+}

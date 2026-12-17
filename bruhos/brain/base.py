@@ -47,11 +47,14 @@ _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.MULTILINE)
 
 
 def parse_plan(raw: Any) -> list[SkillCall]:
-    """Accept ``{"plan": [...]}``, a list of ``{"skill", "args"}`` objects, or shorthand strings."""
+    """Accept ``{"plan": [...]}``, a list of ``{"skill", "args"}`` objects, one such
+    object on its own (a one-step plan a model emits without the wrapper), or shorthand strings."""
     if isinstance(raw, (bytes, str)):
         text = _FENCE.sub("", raw.decode() if isinstance(raw, bytes) else raw).strip()
         raw = json.loads(text)
     guard_no_joint_actions(raw)
+    if isinstance(raw, dict) and "plan" not in raw and isinstance(raw.get("skill"), str):
+        raw = [raw]
     items = raw.get("plan") if isinstance(raw, dict) else raw
     if not isinstance(items, list):
         raise ValueError(f"plan must be a list, got {type(items).__name__}")

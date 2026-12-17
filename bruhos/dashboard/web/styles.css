@@ -439,6 +439,25 @@ footer p {
 .skip:focus {
   transform: none;
 }
+/* Keep each label/value pair together so wide screens can flow the
+   detail list into two columns instead of one full-width column. */
+.detail dl > div {
+  display: contents;
+}
+@media (min-width: 1100px) {
+  .detail dl {
+    display: block;
+    columns: 2;
+    column-gap: 48px;
+  }
+  .detail dl > div {
+    display: grid;
+    grid-template-columns: 90px minmax(0, 1fr);
+    gap: 20px;
+    break-inside: avoid;
+    margin-bottom: 10px;
+  }
+}
 @media (min-width: 1600px) {
   .hero {
     min-height: 500px;

@@ -81,3 +81,18 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_detail_flows_into_two_columns_on_wide_screens():
+    from pathlib import Path
+    web = Path(__file__).parent.parent / 'bruhos/dashboard/web'
+    css = (web / 'styles.css').read_text()
+    js = (web / 'app.js').read_text()
+    # Each dt/dd pair is wrapped so it cannot split across columns;
+    # display: contents keeps the single-column grid below 1100px.
+    assert 'const row = node("div", "");' in js
+    assert 'dl.append(row);' in js
+    assert '.detail dl > div {\n  display: contents;\n}' in css
+    wide = css.split('@media (min-width: 1100px) {', 1)[1]
+    assert 'columns: 2;' in wide
+    assert 'break-inside: avoid;' in wide

@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import WEB, Handler, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,15 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_status_fetch_timeout_has_fallback_for_older_browsers():
+    # AbortSignal.timeout is absent in older browsers (Safari < 16); an
+    # unguarded call throws inside update(), whose catch then shows a
+    # permanent "disconnected" state. The fetch must go through a guarded
+    # helper with an AbortController fallback.
+    script = (WEB / 'app.js').read_text()
+    assert 'typeof AbortSignal.timeout === "function"' in script
+    assert 'new AbortController()' in script
+    assert 'signal: statusSignal()' in script
+    assert 'signal: AbortSignal.timeout' not in script

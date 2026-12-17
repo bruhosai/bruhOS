@@ -244,7 +244,7 @@ summary:focus-visible {
 }
 .refresh {
   font-size: 10px;
-  text-align: right;
+  text-align: end;
   color: var(--ice);
 }
 .activity-panel {
@@ -272,7 +272,7 @@ summary:focus-visible {
 .summary b {
   font-weight: 600;
   font-size: 18px;
-  margin-right: 5px;
+  margin-inline-end: 5px;
 }
 .filters {
   display: flex;
@@ -364,7 +364,8 @@ summary:focus-visible {
   color: #8b4a31;
 }
 .detail {
-  padding: 0 0 24px 56px;
+  padding-block-end: 24px;
+  padding-inline-start: 56px;
 }
 .detail dl {
   display: grid;
@@ -416,7 +417,7 @@ footer p {
   margin: 5px 0;
 }
 .footer-info {
-  text-align: right;
+  text-align: end;
   max-width: 650px;
 }
 .footer-info .mono {
@@ -518,7 +519,7 @@ footer p {
     font-size: 10px;
   }
   .detail {
-    padding-left: 0;
+    padding-inline-start: 0;
   }
   .detail dl {
     grid-template-columns: 70px minmax(0, 1fr);
@@ -534,7 +535,7 @@ footer p {
     flex-direction: column;
   }
   .footer-info {
-    text-align: left;
+    text-align: start;
   }
 }
 @media (max-width: 440px) {

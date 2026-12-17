@@ -245,7 +245,7 @@ summary:focus-visible {
 .refresh {
   font-size: 10px;
   text-align: right;
-  color: var(--ice);
+  color: var(--cobalt-d);
 }
 .activity-panel {
   border: 1px solid #ffffffb3;

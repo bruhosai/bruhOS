@@ -81,3 +81,14 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_icon_centered_in_its_grid_column():
+    from pathlib import Path
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    # Summary grid gives the icon a 40px column but the icon is 36px wide;
+    # without justify-self it start-aligns and sits 2px off column centre.
+    assert 'grid-template-columns: 40px minmax(0, 1fr) auto 18px' in css
+    icon = css.split('.episode-icon {', 1)[1].split('}', 1)[0]
+    assert 'width: 36px' in icon
+    assert 'justify-self: center' in icon

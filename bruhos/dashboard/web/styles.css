@@ -331,6 +331,7 @@ summary:focus-visible {
   height: 36px;
   display: grid;
   place-items: center;
+  justify-self: center;
   background: #2443d80b;
   border-radius: 50%;
   font-size: 18px;

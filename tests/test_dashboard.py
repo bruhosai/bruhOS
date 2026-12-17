@@ -7,8 +7,9 @@ from urllib.error import HTTPError
 from urllib.request import urlopen
 
 import pytest
+from xml.etree import ElementTree
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import Handler, WEB, atom_feed, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +82,29 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_atom_feed_lists_episodes_escaped_and_is_discoverable(tmp_path):
+    ep = Runtime(SimBody(), make_planner('rules')).run('Wave <hello> & smile.')
+    TraceWriter(tmp_path).write(ep)
+    ns = {'atom': 'http://www.w3.org/2005/Atom'}
+    feed = ElementTree.fromstring(atom_feed(tmp_path))
+    entries = feed.findall('atom:entry', ns)
+    assert len(entries) == 1
+    assert entries[0].findtext('atom:title', namespaces=ns) == 'Wave <hello> & smile.'
+    assert entries[0].findtext('atom:id', namespaces=ns) == f'urn:bruhos:episode:{ep.episode_id}'
+    assert 'Completed' in entries[0].findtext('atom:summary', namespaces=ns)
+    assert ElementTree.fromstring(atom_feed(tmp_path/'missing')).findall('atom:entry', ns) == []
+    index = (WEB/'index.html').read_text()
+    assert 'rel="alternate"' in index and 'type="application/atom+xml"' in index
+    assert 'href="/feed.xml"' in index
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    try:
+        with urlopen(f'http://127.0.0.1:{server.server_port}/feed.xml') as response:
+            assert response.status == 200
+            assert response.headers.get_content_type() == 'application/atom+xml'
+            assert ElementTree.fromstring(response.read()).findall('atom:entry', ns)
+    finally:
+        server.shutdown();server.server_close();worker.join(2)

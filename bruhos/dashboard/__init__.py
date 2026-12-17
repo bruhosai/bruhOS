@@ -1,4 +1,5 @@
 """Local, read-only console for saved bruhOS episodes."""
+from datetime import datetime, timezone
 from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -6,6 +7,7 @@ import mimetypes
 import math
 from pathlib import Path
 from urllib.parse import urlsplit
+from xml.sax.saxutils import escape as xml_escape
 
 from bruhos import __version__
 from bruhos._net import is_loopback
@@ -55,6 +57,51 @@ def status_data(root):
     return {'version': __version__, 'episodes': episodes, 'skipped': skipped}
 
 
+def _xml_text(value):
+    # Drop characters XML 1.0 forbids so one odd instruction cannot break the feed.
+    text = ''.join(c for c in str(value) if c in '\t\n\r' or ord(c) >= 0x20)
+    return xml_escape(text)
+
+
+def _atom_time(started_at):
+    try:
+        moment = datetime.fromtimestamp(started_at, timezone.utc)
+    except (OverflowError, OSError, ValueError):
+        moment = datetime.fromtimestamp(0, timezone.utc)
+    return moment.strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+def atom_feed(root):
+    """Atom feed of the same recent episodes /status exposes, for feed readers."""
+    episodes = status_data(root)['episodes']
+    updated = _atom_time(episodes[0]['started_at']) if episodes else _atom_time(0)
+    entries = []
+    for ep in episodes:
+        result = 'Completed' if ep['success'] else 'Stopped / failed'
+        verified = 'trace verified' if ep['verified'] else 'trace unverified'
+        summary = f"{result} · {ep['end_reason']} · {ep['n_steps']} steps · {verified}"
+        entries.append(
+            '<entry>'
+            f"<title>{_xml_text(ep['instruction'])}</title>"
+            f"<id>urn:bruhos:episode:{_xml_text(ep['episode_id'])}</id>"
+            f"<updated>{_atom_time(ep['started_at'])}</updated>"
+            f'<link href="/"/>'
+            f"<summary>{_xml_text(summary)}</summary>"
+            '</entry>'
+        )
+    return (
+        '<?xml version="1.0" encoding="utf-8"?>'
+        '<feed xmlns="http://www.w3.org/2005/Atom">'
+        '<title>bruhOS · Robot activity</title>'
+        '<id>urn:bruhos:episodes</id>'
+        f'<updated>{updated}</updated>'
+        '<link href="/"/>'
+        '<link rel="self" href="/feed.xml"/>'
+        + ''.join(entries)
+        + '</feed>'
+    ).encode()
+
+
 class Handler(BaseHTTPRequestHandler):
     def __init__(self, *args, root, **kwargs):
         self.root = root
@@ -68,6 +115,8 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == '/status':
             data, kind = json.dumps(status_data(self.root)).encode(), 'application/json'
+        elif path == '/feed.xml':
+            data, kind = atom_feed(self.root), 'application/atom+xml; charset=utf-8'
         else:
             if path not in PUBLIC:
                 self.send_error(404)

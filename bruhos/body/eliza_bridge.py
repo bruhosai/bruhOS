@@ -178,11 +178,17 @@ class ElizaBridgeBody(Body):
         if not self._send("action.play", {"name": group}).get("ok"):
             return False
         end = time.monotonic() + self.durations.get(group, 1.0)
+        interrupted = False
         while time.monotonic() < end:
-            if self._halted.is_set() or self._deadman.is_set():
+            if self._closed.is_set():
                 return False
-            time.sleep(0.05)
-        return True
+            # halt()/deadman cannot cancel an action group already playing on the
+            # bridge, so returning early would release the act lock and let the
+            # next primitive overlap it. Report failure, but only once the group
+            # has had its full duration to finish.
+            interrupted = interrupted or self._halted.is_set() or self._deadman.is_set()
+            time.sleep(min(0.05, max(0.0, end - time.monotonic())))
+        return not interrupted and not self._closed.is_set()
 
     def _walk(self, primitive: str) -> bool:
         w = self.walk

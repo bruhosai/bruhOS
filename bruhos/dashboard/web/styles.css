@@ -22,7 +22,13 @@ body {
 }
 .sky {
   position: fixed;
-  inset: 0;
+  inset: 0 0 auto;
+  /* Pin to the large viewport height (100vh fallback, then 100lvh) so the
+     gradient does not resize/jump as mobile browser chrome shows/hides;
+     inset: 0 alone tracks the dynamic viewport. The layer is decorative
+     (z-index: -1), so extending under the chrome is harmless. */
+  height: 100vh;
+  height: 100lvh;
   z-index: -1;
   background:
     radial-gradient(ellipse at 75% 23%, #e2f4ffad, transparent 50%),

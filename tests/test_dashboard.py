@@ -81,3 +81,11 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_slow_update_display():
+    from bruhos.dashboard import WEB
+    css = (WEB / 'styles.css').read_text()
+    slow = css.split('@media (update: slow)', 1)[1]
+    assert 'scroll-behavior: auto' in slow
+    assert 'filter: none' in slow

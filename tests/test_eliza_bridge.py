@@ -143,3 +143,26 @@ def test_runtime_runs_on_bridge(bridge):
     assert ep.success
     assert ("action.play", {"name": "wave"}) in bridge.commands
     body.close()
+
+
+def test_halt_during_action_does_not_release_the_body_early(bridge):
+    # halt() cannot cancel an action group already playing on the bridge.
+    # act() must still report failure, but not return (releasing the act
+    # lock for an overlapping primitive) before the group's duration ends.
+    body = _body(bridge)
+    result = []
+    worker = threading.Thread(target=lambda: result.append(body.act("wave")))
+    started = time.monotonic()
+    worker.start()
+    deadline = started + 2
+    while ("action.play", {"name": "wave"}) not in bridge.commands:
+        assert time.monotonic() < deadline
+        time.sleep(0.01)
+    body.halt()
+    worker.join(0.05)
+    assert worker.is_alive()
+    worker.join(2)
+    assert not worker.is_alive()
+    assert result == [False]
+    assert time.monotonic() - started >= 0.25  # wave duration_s is 0.3
+    body.close()

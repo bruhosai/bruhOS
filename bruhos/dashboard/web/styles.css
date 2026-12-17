@@ -248,6 +248,8 @@ summary:focus-visible {
   color: var(--ice);
 }
 .activity-panel {
+  container-type: inline-size;
+  container-name: activity-panel;
   border: 1px solid #ffffffb3;
   background: #ffffffc9;
   color: var(--cobalt-d);
@@ -602,6 +604,17 @@ footer p {
   }
   .trace-note {
     line-height: 1.6;
+  }
+}
+@container activity-panel (max-width: 720px) {
+  .panel-head {
+    padding: 18px;
+  }
+  .episode {
+    margin: 0 18px;
+  }
+  .summary {
+    gap: 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

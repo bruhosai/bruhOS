@@ -9,6 +9,14 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+function syncExpandAll() {
+  const details = document.querySelectorAll("#episodes .episode");
+  const button = $("expand-all");
+  const allOpen = details.length > 0 && [...details].every((d) => d.open);
+  button.disabled = !details.length;
+  button.textContent = allOpen ? "Collapse all" : "Expand all";
+  button.setAttribute("aria-pressed", String(allOpen));
+}
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -27,6 +35,7 @@ function renderEpisodes() {
         "empty",
       ),
     );
+    syncExpandAll();
     return;
   }
   for (const ep of filtered) {
@@ -75,6 +84,7 @@ function renderEpisodes() {
     detail.append(summary, body);
     list.append(detail);
   }
+  syncExpandAll();
 }
 for (const button of document.querySelectorAll("[data-filter]")) {
   button.addEventListener("click", () => {
@@ -84,6 +94,13 @@ for (const button of document.querySelectorAll("[data-filter]")) {
     renderEpisodes();
   });
 }
+$("expand-all").addEventListener("click", () => {
+  const details = [...document.querySelectorAll("#episodes .episode")];
+  const expand = details.some((d) => !d.open);
+  for (const detail of details) detail.open = expand;
+  syncExpandAll();
+});
+$("episodes").addEventListener("toggle", syncExpandAll, true);
 async function update() {
   try {
     const response = await fetch("/status", {

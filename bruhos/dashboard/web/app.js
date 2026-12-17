@@ -103,7 +103,11 @@ async function update() {
     $("verified").textContent = verifiedCount;
     $("verified-label").textContent = verifiedCount === 1
       ? "trace verified" : "traces verified";
-    $("refresh").textContent = data.skipped
+    const refresh = $("refresh");
+    const updatedAt = new Date();
+    refresh.dateTime = updatedAt.toISOString();
+    refresh.title = `Last updated ${updatedAt.toLocaleString()}`;
+    refresh.textContent = data.skipped
       ? `UPDATED JUST NOW · ${data.skipped} UNREADABLE EPISODES SKIPPED`
       : "LOCAL DATA · UPDATED JUST NOW";
     const serialized = JSON.stringify(data.episodes);

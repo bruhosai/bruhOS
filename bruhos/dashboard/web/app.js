@@ -16,7 +16,7 @@ function renderEpisodes() {
       (selected === "completed" ? ep.success : !ep.success),
   );
   const list = $("episodes");
-  list.replaceChildren();
+  list.textContent = "";
   if (!filtered.length) {
     list.append(
       node(
@@ -118,14 +118,17 @@ async function update() {
     $("refresh").textContent = episodes.length
       ? "SHOWING LAST RECEIVED DATA"
       : "WAITING FOR TRACE CONSOLE";
-    if (!lastEpisodes)
-      $("episodes").replaceChildren(
+    if (!lastEpisodes) {
+      const list = $("episodes");
+      list.textContent = "";
+      list.append(
         node(
           "div",
           "The trace console is unavailable. This page will reconnect automatically.",
           "empty",
         ),
       );
+    }
   }
 }
 async function poll() {

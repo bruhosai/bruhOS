@@ -139,7 +139,7 @@ summary:focus-visible {
   align-items: center;
   gap: 8px;
   border: 1px solid #ffffff80;
-  background: #ffffff29;
+  background: #13246ed9;
   padding: 7px 12px;
   border-radius: 999px;
   font-size: 13px;
@@ -151,7 +151,7 @@ summary:focus-visible {
   background: #fff;
 }
 .status-pill.offline {
-  background: #13246e22;
+  background: #13246e99;
 }
 .status-pill.offline i {
   background: var(--gold);

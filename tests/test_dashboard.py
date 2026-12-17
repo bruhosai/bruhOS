@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,17 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_has_episode_search():
+    web = Path(__file__).parents[1] / 'bruhos' / 'dashboard' / 'web'
+    html = (web / 'index.html').read_text()
+    assert html.count('id="episode-search"') == 1
+    assert 'type="search"' in html
+    assert 'aria-label="Search episodes' in html
+    app = (web / 'app.js').read_text()
+    assert '$("episode-search").addEventListener("input"' in app
+    for field in ('instruction', 'body', 'brain', 'episode_id', 'end_reason'):
+        assert f'ep.{field}' in app
+    assert 'No episodes match your search.' in app
+    assert '#episode-search' in (web / 'styles.css').read_text()

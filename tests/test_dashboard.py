@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import Handler, WEB, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,11 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_sky_layer_is_contained():
+    import re
+    css = (WEB / 'styles.css').read_text()
+    sky = re.search(r'\.sky\s*\{([^}]*)\}', css)
+    assert sky is not None
+    assert 'contain: strict;' in sky.group(1)

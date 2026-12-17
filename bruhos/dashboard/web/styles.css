@@ -609,3 +609,8 @@ footer p {
     scroll-behavior: auto;
   }
 }
+@media print {
+  .sky {
+    display: none;
+  }
+}

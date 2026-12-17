@@ -204,7 +204,7 @@ summary:focus-visible {
 }
 .runtime-strip {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   border-top: 1px solid #ffffff66;
   border-bottom: 1px solid #ffffff66;
   padding: 22px 0;
@@ -488,7 +488,7 @@ footer p {
     font-size: 16px;
   }
   .runtime-strip {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
   }
   .activity {

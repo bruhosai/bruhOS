@@ -81,3 +81,10 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_print_page_margin_is_declared():
+    from bruhos.dashboard import WEB
+    styles = (WEB / 'styles.css').read_text()
+    assert '@page' in styles
+    assert 'margin: 12mm' in styles

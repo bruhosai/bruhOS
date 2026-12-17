@@ -81,3 +81,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_episode_text_preserves_line_breaks():
+    from bruhos.dashboard import WEB
+    css = (WEB / 'styles.css').read_text()
+    title = css.split('\n.episode-title {', 1)[1].split('}', 1)[0]
+    detail = css.split('\n.detail dd {', 1)[1].split('}', 1)[0]
+    assert 'white-space: pre-line;' in title
+    assert 'white-space: pre-line;' in detail

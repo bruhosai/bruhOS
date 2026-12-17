@@ -383,6 +383,7 @@ summary:focus-visible {
 .hash {
   font-family: var(--mono);
   font-size: 11px;
+  user-select: all;
 }
 .empty {
   padding: 40px 26px;

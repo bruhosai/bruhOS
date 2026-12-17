@@ -1,4 +1,7 @@
 :root {
+  /* All dashboard colors are SDR hex; cap any HDR image content at SDR
+     white so it cannot render far brighter than the surrounding UI. */
+  dynamic-range-limit: standard;
   --sky-l: #cfeaff;
   --ice: #f4faff;
   --cobalt: #2443d8;

@@ -1,6 +1,8 @@
 from functools import partial
+from pathlib import Path
 from http.server import ThreadingHTTPServer
 import json
+import re
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +83,24 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_theme_alpha_colors_derive_from_palette_vars():
+    css = (Path(__file__).parent.parent
+           / 'bruhos/dashboard/web/styles.css').read_text()
+    # Translucent cobalt/cobalt-d tints must derive from the palette
+    # variables via color-mix so retheming --cobalt/--cobalt-d also
+    # updates borders, shadows and washes; the alpha-hex declaration
+    # stays first as a fallback for engines without color-mix.
+    for var, alpha in (('--cobalt', '12.16%'), ('--cobalt', '3.92%'),
+                       ('--cobalt', '10.20%'), ('--cobalt', '4.31%'),
+                       ('--cobalt-d', '13.33%'), ('--cobalt-d', '14.12%'),
+                       ('--cobalt-d', '3.92%'), ('--cobalt-d', '4.71%')):
+        assert f'color-mix(in srgb, var({var}) {alpha}, transparent)' in css
+    assert css.count('color-mix(in srgb, var(--cobalt)') == 5
+    assert css.count('color-mix(in srgb, var(--cobalt-d)') == 4
+    # every color-mix override is preceded by its alpha-hex fallback
+    lines = [ln.strip() for ln in css.splitlines() if ln.strip()]
+    for i, ln in enumerate(lines):
+        if 'color-mix(' in ln:
+            assert re.search(r'#(2443d8|13246e)[0-9a-f]{2}', lines[i - 1]), ln

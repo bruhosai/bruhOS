@@ -62,3 +62,11 @@ def test_shorthand_rejects_duplicate_arg():
 def test_catalog_hash_stable():
     assert catalog_hash() == catalog_hash()
     assert catalog_hash().startswith("sha256:")
+
+
+@pytest.mark.parametrize("args", [[], 0, "", False])
+def test_skill_call_args_must_be_an_object_even_when_falsy(args):
+    with pytest.raises(ValueError, match="args must be an object"):
+        SkillCall.from_dict({"skill": "wave", "args": args})
+    assert SkillCall.from_dict({"skill": "wave"}).args == {}
+    assert SkillCall.from_dict({"skill": "wave", "args": None}).args == {}

@@ -81,3 +81,22 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_text_zoom_controls():
+    from pathlib import Path
+    web = Path(__file__).parents[1] / 'bruhos' / 'dashboard' / 'web'
+    html = (web / 'index.html').read_text()
+    js = (web / 'app.js').read_text()
+    css = (web / 'styles.css').read_text()
+    for marker in ('id="zoom-out"', 'id="zoom-reset"', 'id="zoom-in"',
+                   'id="zoom-level"', 'aria-label="Text zoom"',
+                   'aria-label="Decrease text size"',
+                   'aria-label="Increase text size"',
+                   'aria-label="Reset text size"'):
+        assert marker in html
+    assert 'zoom: var(--text-zoom, 1)' in css
+    assert 'const ZOOM_MIN = 80' in js
+    assert 'const ZOOM_MAX = 150' in js
+    assert 'bruhos-text-zoom' in js
+    assert 'applyTextZoom()' in js

@@ -252,10 +252,17 @@ summary:focus-visible {
   background: #ffffffc9;
   color: var(--cobalt-d);
   border-radius: 20px;
-  overflow: hidden;
+  /* clip (not hidden) so the sticky panel head can stick to the viewport */
+  overflow: clip;
   box-shadow: 0 18px 65px #13246e0a;
 }
 .panel-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  container-type: scroll-state;
+}
+.panel-head-inner {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -263,6 +270,15 @@ summary:focus-visible {
   padding: 22px 26px;
   border-bottom: 1px solid #2443d81f;
   flex-wrap: wrap;
+  /* near-opaque so episodes scrolling under the stuck head stay legible
+     even where scroll-state queries are unsupported */
+  background: #ffffffeb;
+}
+@container scroll-state(stuck: top) {
+  .panel-head-inner {
+    background: #fff;
+    box-shadow: 0 10px 24px #13246e1f;
+  }
 }
 .summary {
   display: flex;
@@ -497,7 +513,7 @@ footer p {
   .section-head h2 {
     font-size: 30px;
   }
-  .panel-head {
+  .panel-head-inner {
     padding: 18px;
   }
   .episode {

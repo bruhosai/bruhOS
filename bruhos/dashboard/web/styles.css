@@ -19,6 +19,9 @@ body {
   color: #fff;
   background: #3a8fec;
   -webkit-font-smoothing: antialiased;
+  /* 500/600 weights: use a real face, never smeared faux-bold when the
+     system fallback stack lacks that weight. */
+  font-synthesis-weight: none;
 }
 .sky {
   position: fixed;

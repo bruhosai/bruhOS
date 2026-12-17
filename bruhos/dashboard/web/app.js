@@ -129,7 +129,13 @@ async function update() {
   }
 }
 async function poll() {
+  // The console advertises a refresh every 2 seconds, so measure the
+  // period from the start of the fetch, not from when it finishes;
+  // otherwise a slow /status (hashing recent traces) stretches every
+  // cycle to fetch-time + 2s. A fetch slower than 2s reschedules
+  // immediately, still without overlapping the next update.
+  const started = performance.now();
   await update();
-  setTimeout(poll, 2000);
+  setTimeout(poll, Math.max(0, 2000 - (performance.now() - started)));
 }
 poll();

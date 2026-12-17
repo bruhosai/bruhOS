@@ -81,3 +81,20 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_absolute_positioning_uses_logical_inset_block():
+    from pathlib import Path
+    import re
+
+    css = (
+        Path(__file__).parents[1]
+        / 'bruhos' / 'dashboard' / 'web' / 'styles.css'
+    ).read_text()
+    # Physical top/bottom pin the absolutely-positioned ghost, portrait
+    # note, skip link and mobile portrait to the physical block axis;
+    # logical inset-block-* follows the writing mode like the rest of
+    # the layout, and renders identically in horizontal-tb.
+    assert not re.search(r'^\s*(?:top|bottom):', css, re.MULTILINE)
+    assert css.count('inset-block-start:') == 3
+    assert css.count('inset-block-end:') == 1

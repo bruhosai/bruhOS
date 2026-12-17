@@ -81,3 +81,14 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_ghost_word_falls_back_without_text_stroke():
+    from bruhos.dashboard import WEB
+    css = (WEB / 'styles.css').read_text()
+    ghost = css.split('.ghost {', 1)[1].split('}', 1)[0]
+    assert 'color: transparent;' in ghost
+    assert '-webkit-text-stroke: 1px #ffffff55;' in ghost
+    fallback = css.split('@supports not (-webkit-text-stroke: 1px #000) {', 1)[1]
+    assert '.ghost {' in fallback
+    assert 'color: #ffffff55;' in fallback.split('}', 1)[0]

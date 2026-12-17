@@ -83,6 +83,7 @@ class SimBody(Body):
         self.frame = 0
         self.n_locomotion = 0
         self._halted = threading.Event()
+        self._closed = threading.Event()
 
     def observe(self) -> Observation:
         w = self.world
@@ -101,6 +102,8 @@ class SimBody(Body):
                            holding=w.holding.name if w.holding else None)
 
     def act(self, primitive: str) -> bool:
+        if self._closed.is_set():
+            return False
         w = self.world
         self.t += STEP_S
         if self._halted.is_set():
@@ -123,6 +126,9 @@ class SimBody(Body):
 
     def resume(self) -> None:
         self._halted.clear()
+
+    def close(self) -> None:
+        self._closed.set()
 
     # ---- primitives ----
     def _p_stand(self) -> bool:

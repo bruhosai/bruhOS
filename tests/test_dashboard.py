@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import Handler, serve, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,10 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_serve_rejects_existing_file_as_traces_root(tmp_path):
+    root = tmp_path/'traces.txt'
+    root.write_text('not a directory')
+    with pytest.raises(SystemExit, match='not a directory'):
+        serve(root, port=0)

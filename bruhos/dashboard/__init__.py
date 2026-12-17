@@ -88,7 +88,13 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def serve(root='traces', port=8765):
-    with ThreadingHTTPServer(('127.0.0.1', port), partial(Handler, root=Path(root))) as server:
+    root = Path(root)
+    # A missing root is the normal before-first-run state and stays allowed,
+    # but an existing non-directory can never hold episodes: fail loudly
+    # instead of serving a console that silently shows no activity.
+    if (root.exists() or root.is_symlink()) and not root.is_dir():
+        raise SystemExit(f'traces path is not a directory: {root}')
+    with ThreadingHTTPServer(('127.0.0.1', port), partial(Handler, root=root)) as server:
         print(f'bruhOS trace console: http://127.0.0.1:{server.server_port}/', flush=True)
         try:
             server.serve_forever()

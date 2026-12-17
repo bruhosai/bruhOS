@@ -81,3 +81,15 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_entry_transition_uses_starting_style():
+    from pathlib import Path
+    css = (Path(__file__).parent.parent / 'bruhos/dashboard/web/styles.css').read_text()
+    assert '@starting-style' in css
+    starting = css.split('@starting-style', 1)[1]
+    assert '.episode' in starting and '.empty' in starting
+    assert 'opacity: 0' in starting
+    # Entry motion must be disabled for reduced-motion users.
+    reduced = css.split('@media (prefers-reduced-motion: reduce)', 1)[1]
+    assert 'transition: none' in reduced

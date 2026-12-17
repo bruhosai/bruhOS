@@ -19,17 +19,19 @@ class RefusingBody(Body):
     name = "refusing"
     turn_step_deg = 15.0
 
-    def __init__(self, refuse=(), objects=(), line=True):
+    def __init__(self, refuse=(), objects=(), line=True, holding=None):
         self.refuse = set(refuse)
         self.objects = list(objects)
         self.line = line
+        self.holding = holding
         self.acts: list[str] = []
         self.halted = False
         self.stop_after_act = False
 
     def observe(self):
         return Observation(t=0, frame=0, objects=list(self.objects),
-                           imu=Imu(), line=LineReading(visible=self.line, offset=0.0))
+                           imu=Imu(), line=LineReading(visible=self.line, offset=0.0),
+                           holding=self.holding)
 
     def act(self, primitive):
         self.acts.append(primitive)
@@ -57,6 +59,23 @@ def test_kick_fails_when_the_body_refuses_it():
     out = _run(body, "kick", foot="left")
     assert out.status is Status.FAILED
     assert "kick_left" in out.detail and body.acts == ["kick_left"]
+
+
+def test_grab_refusal_does_not_claim_nothing_in_reach():
+    # An unmapped grab action group refuses even with a block in reach; the
+    # skill cannot know the body's reason, so it must not invent one.
+    body = RefusingBody(refuse={"grab"},
+                        objects=[Detection("block", "red", 0.0, 0.05)])
+    out = _run(body, "grab")
+    assert out.status is Status.FAILED
+    assert out.detail == "body could not run grab"
+
+
+def test_release_refusal_does_not_claim_hand_empty_while_holding():
+    body = RefusingBody(refuse={"release"}, holding="red_block")
+    out = _run(body, "release")
+    assert out.status is Status.FAILED
+    assert out.detail == "body could not run release"
 
 
 def test_follow_line_does_not_count_a_refused_forward_step():

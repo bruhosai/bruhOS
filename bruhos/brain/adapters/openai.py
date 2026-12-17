@@ -44,8 +44,28 @@ PLACEHOLDER_KEYS = ("", "EMPTY")
 
 def http_post(url: str, headers: dict[str, str], body: bytes, timeout: float) -> bytes:
     req = urllib.request.Request(url, data=body, headers=headers, method="POST")
-    with _opener.open(req, timeout=timeout) as r:
-        data = r.read(MAX_RESPONSE_BYTES + 1)
+    try:
+        with _opener.open(req, timeout=timeout) as r:
+            data = r.read(MAX_RESPONSE_BYTES + 1)
+    except urllib.error.HTTPError as e:
+        # The error body carries the diagnosis (unknown model, context length, ...);
+        # without it the episode only records a bare "HTTP Error 400: Bad Request".
+        # Surface a bounded, single-line snippet, but never echo the credential back
+        # into the error — from there it would land in the sealed trace.
+        try:
+            detail = e.read(2048).decode("utf-8", "replace")
+        except Exception:
+            detail = ""
+        finally:
+            e.close()
+        auth = headers.get("Authorization", "")
+        for secret in (auth, auth.removeprefix("Bearer ")):
+            if secret:
+                detail = detail.replace(secret, "***")
+        detail = " ".join(detail.split())[:500]
+        if detail:
+            e.msg = f"{e.msg}: {detail}"
+        raise
     if len(data) > MAX_RESPONSE_BYTES:
         raise ValueError(f"brain response larger than {MAX_RESPONSE_BYTES} bytes")
     return data

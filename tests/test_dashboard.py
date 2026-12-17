@@ -81,3 +81,11 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_mobile_filter_buttons_fill_segmented_bar():
+    from pathlib import Path
+    css = (Path(__file__).parent.parent / 'bruhos/dashboard/web/styles.css').read_text()
+    mobile = css.split('@media (max-width: 440px)', 1)[1]
+    assert '.filters button {\n    flex: 1;' in mobile
+    assert 'justify-content: space-between;\n  }\n  .filters button' not in mobile

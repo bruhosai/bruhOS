@@ -18,15 +18,28 @@ function renderEpisodes() {
   const list = $("episodes");
   list.replaceChildren();
   if (!filtered.length) {
-    list.append(
-      node(
-        "div",
-        episodes.length
-          ? "No episodes match this filter."
-          : "No robot activity yet. Completed skills will appear here.",
-        "empty",
-      ),
+    const empty = node(
+      "div",
+      episodes.length
+        ? `No ${selected === "completed" ? "completed" : "stopped / failed"} episodes among the ${episodes.length} recent ${episodes.length === 1 ? "episode" : "episodes"}.`
+        : "No robot activity yet. Completed skills will appear here.",
+      "empty",
     );
+    if (episodes.length) {
+      const reset = node("button", "Show all episodes", "empty-reset");
+      reset.type = "button";
+      reset.addEventListener("click", () => {
+        selected = "all";
+        for (const other of document.querySelectorAll("[data-filter]"))
+          other.setAttribute(
+            "aria-pressed",
+            String(other.dataset.filter === "all"),
+          );
+        renderEpisodes();
+      });
+      empty.append(reset);
+    }
+    list.append(empty);
     return;
   }
   for (const ep of filtered) {

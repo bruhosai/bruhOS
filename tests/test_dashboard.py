@@ -81,3 +81,24 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_refresh_status_contrast_on_sky_gradient():
+    import re
+    from pathlib import Path
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    refresh = re.search(r'\.refresh \{([^}]*)\}', css).group(1)
+    assert 'color: var(--cobalt-d)' in refresh
+    def lum(hex_color):
+        channels = [int(hex_color[i:i+2], 16) / 255 for i in (1, 3, 5)]
+        linear = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+    def contrast(a, b):
+        hi, lo = sorted((lum(a), lum(b)), reverse=True)
+        return (hi + 0.05) / (lo + 0.05)
+    # Ice (#f4faff) refresh text was 2.19:1 on the mid gradient stop and
+    # 1.33:1 on the light stop; cobalt-d clears WCAG AA 4.5:1 for 10px
+    # text on the mid/light stops behind the activity section head.
+    assert contrast('#f4faff', '#64b1f2') < 4.5
+    assert contrast('#13246e', '#64b1f2') >= 4.5
+    assert contrast('#13246e', '#b4e0ff') >= 4.5

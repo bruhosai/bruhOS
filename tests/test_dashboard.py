@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import WEB, Handler, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_status_pill_backgrounds_keep_white_text_readable():
+    css = (WEB / 'styles.css').read_text()
+    # White 13px text on the old translucent-white pill over the sky
+    # gradient was ~2.1:1; dark cobalt keeps both states above 4.5:1.
+    assert 'background: #13246ed9' in css
+    assert 'background: #13246e99' in css
+    assert 'background: #ffffff29' not in css

@@ -9,6 +9,7 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+let skipped = 0;
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -23,7 +24,9 @@ function renderEpisodes() {
         "div",
         episodes.length
           ? "No episodes match this filter."
-          : "No robot activity yet. Completed skills will appear here.",
+          : skipped
+            ? `No readable robot activity yet. ${skipped} unreadable episode${skipped === 1 ? "" : "s"} skipped.`
+            : "No robot activity yet. Completed skills will appear here.",
         "empty",
       ),
     );
@@ -107,9 +110,13 @@ async function update() {
       ? `UPDATED JUST NOW · ${data.skipped} UNREADABLE EPISODES SKIPPED`
       : "LOCAL DATA · UPDATED JUST NOW";
     const serialized = JSON.stringify(data.episodes);
+    const skippedChanged = skipped !== data.skipped;
+    skipped = data.skipped;
     if (serialized !== lastEpisodes) {
       lastEpisodes = serialized;
       episodes = data.episodes;
+      renderEpisodes();
+    } else if (skippedChanged && !episodes.length) {
       renderEpisodes();
     }
   } catch {

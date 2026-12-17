@@ -81,3 +81,16 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_all_unreadable_episodes_are_not_reported_as_no_activity(tmp_path):
+    broken = tmp_path/'broken'
+    broken.mkdir()
+    (broken/'episode.json').write_text('{}')
+    data = status_data(tmp_path)
+    assert data['episodes'] == []
+    assert data['skipped'] == 1
+    from pathlib import Path
+    app = (Path(__file__).parent.parent/'bruhos'/'dashboard'/'web'/'app.js').read_text()
+    assert 'No readable robot activity yet.' in app
+    assert 'unreadable episode' in app

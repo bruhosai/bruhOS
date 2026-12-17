@@ -59,11 +59,15 @@ function renderEpisodes() {
     summary.append(icon, title, result);
     const body = node("div", "", "detail");
     const dl = node("dl", "");
+    const recoveries =
+      Number.isInteger(ep.recoveries) && ep.recoveries >= 0
+        ? String(ep.recoveries)
+        : "Unknown";
     for (const [label, value] of [
       ["Episode", ep.episode_id],
       ["Brain", ep.brain],
       ["Result", ep.end_reason],
-      ["Recoveries", String(ep.recoveries)],
+      ["Recoveries", recoveries],
       ["Trace root", ep.trace_root],
     ]) {
       dl.append(

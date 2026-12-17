@@ -42,6 +42,13 @@ summary:focus-visible {
   outline: 3px solid var(--cobalt-d);
   outline-offset: 5px;
 }
+.filters:focus-within {
+  border-color: var(--cobalt);
+  box-shadow: 0 0 0 2px #2443d833;
+}
+.episode:focus-within {
+  background: #2443d80a;
+}
 ::selection {
   background: var(--cobalt);
   color: #fff;

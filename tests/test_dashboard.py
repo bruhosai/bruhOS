@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_has_section_navigation():
+    web = Path(__file__).parents[1] / 'bruhos' / 'dashboard' / 'web'
+    html = (web / 'index.html').read_text()
+    assert '<nav class="section-nav" aria-label="Dashboard sections">' in html
+    for target in ('overview', 'trace-source', 'activity'):
+        assert f'href="#{target}"' in html
+        assert html.count(f'id="{target}"') == 1
+    assert '.section-nav' in (web / 'styles.css').read_text()

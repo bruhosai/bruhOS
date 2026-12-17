@@ -97,6 +97,28 @@ summary:focus-visible {
 .pill:hover {
   background: var(--ice);
 }
+.section-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 16px;
+}
+.section-nav a {
+  border: 1px solid #ffffff80;
+  border-radius: 999px;
+  background: #ffffff1f;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.section-nav a:hover {
+  background: #fff;
+  color: var(--cobalt-d);
+}
+#overview,
+#trace-source {
+  scroll-margin-top: 24px;
+}
 .hero {
   display: grid;
   grid-template-columns: 1.1fr 1fr;

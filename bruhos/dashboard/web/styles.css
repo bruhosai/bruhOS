@@ -27,6 +27,8 @@ body {
   background:
     radial-gradient(ellipse at 75% 23%, #e2f4ffad, transparent 50%),
     linear-gradient(155deg, #3a8fec 0%, #64b1f2 44%, #b4e0ff 100%);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
 }
 a {
   color: inherit;
@@ -183,6 +185,8 @@ summary:focus-visible {
     #d4eeff40 55%,
     transparent 95%
   );
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
 }
 .ghost {
   position: absolute;

@@ -160,6 +160,7 @@ summary:focus-visible {
   color: var(--ice);
 }
 .portrait {
+  margin: 0;
   height: 430px;
   position: relative;
   display: flex;

@@ -87,6 +87,10 @@ def test_lfm3_omni_schema_only_admits_catalog_skills():
     assert sorted(c["properties"]["skill"]["const"] for c in calls) == sorted(s["skill"] for s in CATALOG)
     kick = next(c for c in calls if c["properties"]["skill"]["const"] == "kick")["properties"]["args"]
     assert kick["properties"]["foot"]["enum"] == ["left", "right"] and kick["additionalProperties"] is False
+    walk = next(c for c in calls if c["properties"]["skill"]["const"] == "walk_toward")["properties"]["args"]
+    assert walk["properties"]["stop_distance_m"]["minimum"] == 0.0
+    follow = next(c for c in calls if c["properties"]["skill"]["const"] == "follow_line")["properties"]["args"]
+    assert follow["properties"]["steps"]["minimum"] == 0
 
 
 def test_lfm3_omni_unconstrained_falls_back_to_json_object():

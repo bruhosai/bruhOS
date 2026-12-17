@@ -21,6 +21,9 @@ SUMMARY_FIELDS = (
     'end_reason', 'recoveries', 'trace_root', 'n_steps',
 )
 TRACE_ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError)
+# Episode headers are small scalars plus the instruction; cap the read so one
+# corrupt/oversized episode.json cannot exhaust memory on every 2s poll.
+MAX_EPISODE_HEADER_BYTES = 1 << 20
 
 
 def status_data(root):
@@ -31,6 +34,8 @@ def status_data(root):
         try:
             if path.parent.is_symlink() or path.is_symlink() or (path.parent / 'steps.jsonl').is_symlink():
                 raise ValueError('Linked trace')
+            if path.stat().st_size > MAX_EPISODE_HEADER_BYTES:
+                raise ValueError('Oversized episode header')
             header = json.loads(path.read_text())
             started = header['started_at']
             if type(started) not in (int, float) or not math.isfinite(started):

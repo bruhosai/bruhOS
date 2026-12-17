@@ -81,3 +81,17 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_rows_share_subgrid_tracks_when_supported():
+    from pathlib import Path
+    css = (Path(__file__).parent.parent
+           / 'bruhos/dashboard/web/styles.css').read_text()
+    assert '@supports (grid-template-columns: subgrid)' in css
+    block = css.split('@supports (grid-template-columns: subgrid)', 1)[1]
+    # Parent defines the shared tracks; episode and summary adopt them.
+    assert '#episodes {' in block
+    assert block.count('grid-template-columns: subgrid;') == 2
+    assert 'grid-template-columns: 40px minmax(0, 1fr) auto 18px;' in block
+    # Per-row fallback grid remains for browsers without subgrid.
+    assert css.count('grid-template-columns: 40px minmax(0, 1fr) auto 18px;') == 2

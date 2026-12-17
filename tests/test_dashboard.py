@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import WEB, Handler, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,17 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_offers_refresh_interval_and_pause():
+    index = (WEB/'index.html').read_text()
+    app = (WEB/'app.js').read_text()
+    assert 'id="refresh-interval"' in index
+    for value in ('2000', '10000', '30000', '0'):
+        assert f'value="{value}"' in index
+    assert '>Paused</option>' in index
+    # Polling honours the selected delay instead of a hardcoded 2s loop,
+    # and pausing cancels the pending timer.
+    assert 'setTimeout(poll, 2000)' not in app
+    assert 'clearTimeout(refreshTimer)' in app
+    assert 'AUTO-REFRESH PAUSED' in app

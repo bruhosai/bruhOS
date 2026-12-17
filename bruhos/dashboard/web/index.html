@@ -62,7 +62,15 @@
         <section class="runtime-strip" aria-label="Trace source">
           <div><span class="mono label">SOURCE</span><strong>Local episodes</strong></div>
           <div><span class="mono label">ACCESS</span><strong>Read only</strong></div>
-          <div><span class="mono label">REFRESH</span><strong>Every 2 seconds</strong></div>
+          <div>
+            <label class="mono label" for="refresh-interval">REFRESH</label>
+            <select id="refresh-interval" aria-label="Auto-refresh interval">
+              <option value="2000" selected>Every 2 seconds</option>
+              <option value="10000">Every 10 seconds</option>
+              <option value="30000">Every 30 seconds</option>
+              <option value="0">Paused</option>
+            </select>
+          </div>
           <div><span class="mono label">RUNTIME</span><strong id="version">—</strong></div>
         </section>
         <section

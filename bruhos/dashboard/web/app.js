@@ -128,8 +128,29 @@ async function update() {
       );
   }
 }
-async function poll() {
+let refreshDelay = 2000;
+let refreshTimer = null;
+let pollGeneration = 0;
+async function poll(generation) {
   await update();
-  setTimeout(poll, 2000);
+  if (generation !== pollGeneration) {
+    // A fetch that was in flight when the user paused must not
+    // overwrite the paused status or schedule another poll.
+    if (!refreshDelay)
+      $("refresh").textContent = "AUTO-REFRESH PAUSED · SHOWING LAST RECEIVED DATA";
+    return;
+  }
+  if (refreshDelay)
+    refreshTimer = setTimeout(() => poll(generation), refreshDelay);
 }
-poll();
+$("refresh-interval").addEventListener("change", (event) => {
+  refreshDelay = Number(event.target.value);
+  pollGeneration += 1;
+  clearTimeout(refreshTimer);
+  if (refreshDelay) {
+    poll(pollGeneration);
+  } else {
+    $("refresh").textContent = "AUTO-REFRESH PAUSED · SHOWING LAST RECEIVED DATA";
+  }
+});
+poll(pollGeneration);

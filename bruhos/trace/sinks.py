@@ -96,26 +96,37 @@ class SinkDispatcher:
         self.sinks = sinks
         self.receipts: list[tuple[str, str, dict[str, Any] | str]] = []
         self._q: queue.Queue[Episode | None] = queue.Queue()
+        self._drained = threading.Condition()
+        self._pending = 0
         self._t = threading.Thread(target=self._run, name="bruhos-sinks", daemon=True)
         self._t.start()
 
     def submit(self, ep: Episode) -> None:
+        with self._drained:
+            self._pending += 1
         self._q.put(ep)
 
     def _run(self) -> None:
         while (ep := self._q.get()) is not None:
-            for s in self.sinks:
-                try:
-                    self.receipts.append((ep.episode_id, s.name, s.emit(ep)))
-                except Exception as e:  # a failing sink must never take down the runtime
-                    log.warning("sink %s failed for %s: %s", s.name, ep.episode_id, e)
-                    self.receipts.append((ep.episode_id, s.name, f"error: {e}"))
-            self._q.task_done()
+            try:
+                for s in self.sinks:
+                    try:
+                        self.receipts.append((ep.episode_id, s.name, s.emit(ep)))
+                    except Exception as e:  # a failing sink must never take down the runtime
+                        log.warning("sink %s failed for %s: %s", s.name, ep.episode_id, e)
+                        self.receipts.append((ep.episode_id, s.name, f"error: {e}"))
+            finally:
+                with self._drained:
+                    self._pending -= 1
+                    self._drained.notify_all()
+                self._q.task_done()
 
     def flush(self, timeout: float | None = None) -> bool:
-        done = threading.Event()
-        threading.Thread(target=lambda: (self._q.join(), done.set()), daemon=True).start()
-        return done.wait(timeout)
+        # wait_for checks the predicate before waiting, so flush(0) is a true
+        # poll: an idle dispatcher reports drained instead of racing a helper
+        # thread that has not set its event yet.
+        with self._drained:
+            return self._drained.wait_for(lambda: self._pending == 0, timeout)
 
     def close(self) -> None:
         self._q.put(None)

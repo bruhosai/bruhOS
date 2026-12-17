@@ -9,6 +9,41 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+const ZOOM_KEY = "bruhos-text-zoom";
+const ZOOM_MIN = 80;
+const ZOOM_MAX = 150;
+const ZOOM_STEP = 10;
+let textZoom = 100;
+try {
+  const saved = Number(localStorage.getItem(ZOOM_KEY));
+  if (Number.isFinite(saved) && saved)
+    textZoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, saved));
+} catch {}
+function applyTextZoom() {
+  document.documentElement.style.setProperty(
+    "--text-zoom",
+    String(textZoom / 100),
+  );
+  $("zoom-level").textContent = `${textZoom}%`;
+  $("zoom-out").disabled = textZoom <= ZOOM_MIN;
+  $("zoom-in").disabled = textZoom >= ZOOM_MAX;
+  try {
+    localStorage.setItem(ZOOM_KEY, String(textZoom));
+  } catch {}
+}
+$("zoom-out").addEventListener("click", () => {
+  textZoom = Math.max(ZOOM_MIN, textZoom - ZOOM_STEP);
+  applyTextZoom();
+});
+$("zoom-in").addEventListener("click", () => {
+  textZoom = Math.min(ZOOM_MAX, textZoom + ZOOM_STEP);
+  applyTextZoom();
+});
+$("zoom-reset").addEventListener("click", () => {
+  textZoom = 100;
+  applyTextZoom();
+});
+applyTextZoom();
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>

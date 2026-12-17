@@ -81,3 +81,14 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_ghost_outline_text_stays_unfilled_when_selected():
+    # .ghost is outline-only via color:transparent + -webkit-text-stroke,
+    # but ::selection sets color:#fff, which would paint a solid fill inside
+    # the outline. -webkit-text-fill-color pins the fill transparent.
+    from bruhos.dashboard import WEB
+    css = (WEB / 'styles.css').read_text()
+    ghost = css.split('.ghost {', 1)[1].split('}', 1)[0]
+    assert '-webkit-text-fill-color: transparent' in ghost
+    assert '-webkit-text-stroke' in ghost

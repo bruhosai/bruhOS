@@ -380,6 +380,32 @@ summary:focus-visible {
   margin: 0;
   overflow-wrap: anywhere;
 }
+.episode-rating {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 14px;
+}
+.rating-star {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-size: 20px;
+  line-height: 1;
+  padding: 2px;
+  color: #43588e;
+}
+.rating-star.active { color: #b7791f; }
+.rating-star:focus-visible {
+  outline: 2px solid var(--cobalt);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.episode-rating-label {
+  font-size: 10px;
+  color: #43588e;
+  margin-left: 8px;
+}
 .hash {
   font-family: var(--mono);
   font-size: 11px;

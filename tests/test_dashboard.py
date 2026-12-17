@@ -81,3 +81,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_sky_and_halo_gradients_interpolate_in_oklab():
+    from bruhos.dashboard import WEB
+    css = (WEB / 'styles.css').read_text()
+    # No SVG <stop> exists on the dashboard, so gradient stop colours are
+    # interpolated by CSS; oklab avoids the desaturated sRGB midpoint.
+    assert css.count('gradient(') == 3
+    assert css.count('in oklab') == 3

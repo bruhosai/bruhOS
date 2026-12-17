@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import WEB, Handler, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,15 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_trims_edge_child_margins():
+    css = (WEB / 'styles.css').read_text()
+    # margin-trim drops first/last child margins at container edges;
+    # explicit zero margins are the fallback where it is unsupported.
+    assert '.activity {\n  margin-trim: block-end;' in css
+    assert '.footer-info {\n  margin-trim: block-start;' in css
+    assert 'footer > div:first-child {\n  margin-trim: block-end;' in css
+    assert '.trace-note {' in css and 'margin-bottom: 0;' in css
+    assert '.footer-info p {\n  margin-top: 0;' in css
+    assert 'footer p {\n  font-size: 12px;\n  margin: 5px 0 0;' in css

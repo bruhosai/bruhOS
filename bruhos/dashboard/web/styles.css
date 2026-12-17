@@ -225,6 +225,7 @@ summary:focus-visible {
   font-weight: 500;
 }
 .activity {
+  margin-trim: block-end;
   padding: 52px 0 24px;
   scroll-margin-top: 24px;
 }
@@ -394,6 +395,7 @@ summary:focus-visible {
   color: var(--cobalt-d);
   font-size: 10px;
   margin-top: 18px;
+  margin-bottom: 0;
   opacity: 0.85;
 }
 footer {
@@ -406,6 +408,9 @@ footer {
   border-top: 1px solid #ffffff66;
   color: var(--cobalt-d);
 }
+footer > div:first-child {
+  margin-trim: block-end;
+}
 .footer-brand {
   font-size: 25px;
   font-weight: 500;
@@ -413,11 +418,15 @@ footer {
 }
 footer p {
   font-size: 12px;
-  margin: 5px 0;
+  margin: 5px 0 0;
 }
 .footer-info {
+  margin-trim: block-start;
   text-align: right;
   max-width: 650px;
+}
+.footer-info p {
+  margin-top: 0;
 }
 .footer-info .mono {
   display: block;

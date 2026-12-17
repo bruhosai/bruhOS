@@ -17,8 +17,8 @@ PUBLIC = {'/': WEB / 'index.html'} | {
     for p in WEB.rglob('*') if p.is_file()
 }
 SUMMARY_FIELDS = (
-    'episode_id', 'instruction', 'body', 'brain', 'started_at', 'success',
-    'end_reason', 'recoveries', 'trace_root', 'n_steps',
+    'episode_id', 'instruction', 'body', 'brain', 'brain_version', 'started_at',
+    'success', 'end_reason', 'recoveries', 'trace_root', 'n_steps',
 )
 TRACE_ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError)
 

@@ -62,6 +62,7 @@ function renderEpisodes() {
     for (const [label, value] of [
       ["Episode", ep.episode_id],
       ["Brain", ep.brain],
+      ["Brain version", ep.brain_version || "—"],
       ["Result", ep.end_reason],
       ["Recoveries", String(ep.recoveries)],
       ["Trace root", ep.trace_root],

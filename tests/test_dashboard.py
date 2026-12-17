@@ -81,3 +81,10 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_ui_glyphs_use_text_presentation_not_emoji():
+    from bruhos.dashboard import WEB
+    css = (WEB / 'styles.css').read_text()
+    block = css.split('body {', 1)[1].split('}', 1)[0]
+    assert 'font-variant-emoji: text;' in block

@@ -433,6 +433,8 @@ footer p {
   background: #fff;
   color: var(--cobalt-d);
   border-radius: 8px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
   transform: translateY(-160%);
   z-index: 10;
 }

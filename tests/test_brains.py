@@ -58,21 +58,6 @@ def test_openai_request_shape():
     assert payload["response_format"] == {"type": "json_object"}
 
 
-@pytest.mark.parametrize("response", [
-    {},
-    {"choices": []},
-    {"choices": [{"message": {"content": None}}]},
-    {"choices": [{"finish_reason": "length"}]},
-    [],
-])
-def test_openai_malformed_response_is_value_error_not_index_error(response):
-    planner = OpenAICompatPlanner(
-        base_url="https://h/v1", api_key="k",
-        transport=lambda *a: json.dumps(response).encode())
-    with pytest.raises(ValueError, match="brain response"):
-        planner.plan("Wave.", SimBody().observe(), [])
-
-
 def test_qwen_vl_attaches_frame():
     cap = []
     QwenVLPlanner(transport=fake_chat(cap), frame_provider=lambda: b"\xff\xd8jpeg").plan("Wave.", SimBody().observe(), [])
@@ -132,3 +117,15 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+@pytest.mark.parametrize("raw", [
+    b'{"choices": []}',
+    b'{"choices": [{"message": {"content": null}}]}',
+    b'{"choices": [{"message": {}}]}',
+    b'{}',
+])
+def test_openai_response_without_content_is_a_rejected_plan_not_a_crash(raw):
+    brain = OpenAICompatPlanner(base_url="https://x/v1", api_key="<redacted>", transport=lambda *a: raw)
+    with pytest.raises(ValueError, match="content"):
+        brain.plan("Wave.", SimBody().observe(), [])

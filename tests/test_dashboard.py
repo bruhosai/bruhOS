@@ -81,3 +81,17 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_print_drops_screen_box_shadows():
+    from pathlib import Path
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    # Both screen shadows exist and their elements keep a border, so the
+    # shadows are pure elevation and must not print as a grey smudge.
+    assert 'box-shadow: 0 18px 65px' in css.split('.activity-panel {', 1)[1].split('}', 1)[0]
+    assert 'box-shadow: 0 2px 8px' in css.split(
+        '.filters button[aria-pressed="true"] {', 1)[1].split('}', 1)[0]
+    print_block = css.split('@media print {', 1)[1]
+    assert '.activity-panel' in print_block
+    assert '.filters button[aria-pressed="true"]' in print_block
+    assert 'box-shadow: none' in print_block

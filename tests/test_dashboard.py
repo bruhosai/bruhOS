@@ -81,3 +81,19 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_hero_heading_span_contrast_on_sky_gradient():
+    from pathlib import Path
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    assert '.hero h1 span {\n  color: var(--cobalt-d);\n}' in css
+    def luminance(hex_color):
+        channels = [int(hex_color[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+        channels = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+                    for c in channels]
+        return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+    # --cobalt-d against every stop of the .sky gradient; WCAG AA large
+    # text (the h1 is 56px+) requires at least 3:1.
+    for stop in ('3a8fec', '64b1f2', 'b4e0ff'):
+        ratio = (luminance(stop) + 0.05) / (luminance('13246e') + 0.05)
+        assert ratio >= 3

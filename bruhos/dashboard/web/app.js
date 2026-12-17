@@ -6,6 +6,34 @@ const node = (tag, text, className) => {
   if (className) element.className = className;
   return element;
 };
+const sidebarToggle = $("sidebar-toggle");
+function setSidebarCollapsed(collapsed, persist) {
+  document.body.classList.toggle("sidebar-collapsed", collapsed);
+  sidebarToggle.setAttribute("aria-expanded", String(!collapsed));
+  sidebarToggle.setAttribute(
+    "aria-label",
+    collapsed ? "Expand sidebar" : "Collapse sidebar",
+  );
+  if (persist) {
+    try {
+      localStorage.setItem("bruhos-sidebar-collapsed", String(collapsed));
+    } catch {}
+  }
+}
+let sidebarCollapsed = null;
+try {
+  const stored = localStorage.getItem("bruhos-sidebar-collapsed");
+  if (stored !== null) sidebarCollapsed = stored === "true";
+} catch {}
+if (sidebarCollapsed === null)
+  sidebarCollapsed = window.matchMedia("(max-width: 760px)").matches;
+setSidebarCollapsed(sidebarCollapsed, false);
+sidebarToggle.addEventListener("click", () =>
+  setSidebarCollapsed(
+    !document.body.classList.contains("sidebar-collapsed"),
+    true,
+  ),
+);
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";

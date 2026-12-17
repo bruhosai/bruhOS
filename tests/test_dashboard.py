@@ -1,6 +1,8 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
+import re
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +83,11 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_skip_link_radius_matches_pill_controls():
+    css = (Path(__file__).parent.parent / 'bruhos/dashboard/web/styles.css').read_text()
+    def radius(selector):
+        block = re.search(re.escape(selector) + r'\s*\{([^}]*)\}', css).group(1)
+        return re.search(r'border-radius:\s*([^;]+)', block).group(1)
+    assert radius('.skip') == radius('.pill') == '999px'

@@ -81,3 +81,16 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_status_dot_is_not_italic():
+    from pathlib import Path
+    web = Path(__file__).parents[1] / 'bruhos/dashboard/web'
+    html = (web / 'index.html').read_text()
+    css = (web / 'styles.css').read_text()
+    # The status dot is an empty <i> used purely as a coloured circle, but
+    # the UA stylesheet gives <i> font-style: italic; the author rule must
+    # reset it so the dot is not styled as italic/alternate-voice text.
+    assert '<i></i>' in html
+    dot = css.split('.status-pill i {', 1)[1].split('}', 1)[0]
+    assert 'font-style: normal;' in dot

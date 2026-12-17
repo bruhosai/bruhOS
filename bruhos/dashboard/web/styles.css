@@ -272,7 +272,7 @@ summary:focus-visible {
 .summary b {
   font-weight: 600;
   font-size: 18px;
-  margin-right: 5px;
+  margin-inline-end: 5px;
 }
 .filters {
   display: flex;
@@ -364,7 +364,8 @@ summary:focus-visible {
   color: #8b4a31;
 }
 .detail {
-  padding: 0 0 24px 56px;
+  padding-block-end: 24px;
+  padding-inline-start: 56px;
 }
 .detail dl {
   display: grid;
@@ -476,7 +477,7 @@ footer p {
   }
   .portrait {
     height: 330px;
-    margin-right: -20px;
+    margin-inline-end: -20px;
   }
   .portrait img {
     height: 320px;
@@ -518,7 +519,7 @@ footer p {
     font-size: 10px;
   }
   .detail {
-    padding-left: 0;
+    padding-inline-start: 0;
   }
   .detail dl {
     grid-template-columns: 70px minmax(0, 1fr);
@@ -553,7 +554,7 @@ footer p {
     right: -5px;
     top: 50px;
     width: 150px;
-    margin-right: 0;
+    margin-inline-end: 0;
     height: 230px;
     opacity: 0.45;
     z-index: 0;

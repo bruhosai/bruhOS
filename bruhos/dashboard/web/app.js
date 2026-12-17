@@ -103,6 +103,11 @@ async function update() {
     $("verified").textContent = verifiedCount;
     $("verified-label").textContent = verifiedCount === 1
       ? "trace verified" : "traces verified";
+    const completedCount = data.episodes.filter((ep) => ep.success).length;
+    $("completed").textContent = completedCount;
+    $("completed-label").textContent = data.episodes.length
+      ? `completed (${Math.round((completedCount / data.episodes.length) * 100)}%)`
+      : "completed";
     $("refresh").textContent = data.skipped
       ? `UPDATED JUST NOW · ${data.skipped} UNREADABLE EPISODES SKIPPED`
       : "LOCAL DATA · UPDATED JUST NOW";

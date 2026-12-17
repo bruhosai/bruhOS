@@ -84,11 +84,26 @@ for (const button of document.querySelectorAll("[data-filter]")) {
     renderEpisodes();
   });
 }
+function statusSignal() {
+  // AbortSignal.timeout is missing in older browsers (e.g. Safari < 16);
+  // calling it unguarded throws, the catch below then reports a permanent
+  // "disconnected" even though the console is reachable. Fall back to an
+  // AbortController timer, and to no signal if that is missing too.
+  if (
+    typeof AbortSignal !== "undefined" &&
+    typeof AbortSignal.timeout === "function"
+  )
+    return AbortSignal.timeout(5000);
+  if (typeof AbortController === "undefined") return undefined;
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), 5000);
+  return controller.signal;
+}
 async function update() {
   try {
     const response = await fetch("/status", {
       cache: "no-store",
-      signal: AbortSignal.timeout(5000),
+      signal: statusSignal(),
     });
     if (!response.ok) throw new Error("Status unavailable");
     const data = await response.json();

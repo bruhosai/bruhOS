@@ -81,3 +81,14 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_result_wrapped_text_aligns_to_end():
+    import re
+    from pathlib import Path
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    block = re.search(r'\.result \{([^}]*)\}', css).group(1)
+    assert 'align-items: end' in block
+    # Wrapped status lines ("Stopped / failed") must hug the same end edge
+    # the flex column aligns to, not ragged-left inside the shrunk track.
+    assert 'text-align: end' in block

@@ -504,7 +504,7 @@ footer p {
     margin: 0 18px;
   }
   .episode summary {
-    grid-template-columns: 30px minmax(0, 1fr) auto 12px;
+    grid-template-columns: 30px minmax(0, 1fr) auto 18px;
     gap: 10px;
   }
   .episode-icon {
@@ -582,7 +582,7 @@ footer p {
     max-width: 110px;
   }
   .episode summary {
-    grid-template-columns: minmax(0, 1fr) auto 10px;
+    grid-template-columns: minmax(0, 1fr) auto 18px;
   }
   .episode-icon {
     display: none;

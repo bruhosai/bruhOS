@@ -81,3 +81,25 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_nav_shrinks_below_340px_instead_of_overflowing():
+    # .nav is a non-wrapping flex row: brand (32px mark + 10px gap +
+    # ~75px wordmark at 23px) + 20px gap + GitHub pill (~111px with its
+    # 20px side padding) needs ~248px of content, and .shell adds 20px
+    # padding per side, so viewports under ~288px overflow horizontally.
+    # A max-width:340px block must shrink the nav pieces to fit.
+    import re
+    from pathlib import Path
+
+    css = (
+        Path(__file__).parent.parent
+        / 'bruhos' / 'dashboard' / 'web' / 'styles.css'
+    ).read_text()
+    block = re.search(r'@media \(max-width: 340px\) \{(.+)\}\s*$', css, re.S)
+    assert block, 'missing narrow-viewport nav block'
+    body = block.group(1)
+    assert re.search(r'\.nav\s*\{[^}]*gap:\s*10px;', body)
+    assert re.search(r'\.brand\s*\{[^}]*font-size:\s*20px;', body)
+    assert re.search(r'\.brand img\s*\{[^}]*width:\s*28px;', body)
+    assert re.search(r'\.pill\s*\{[^}]*padding:\s*8px 12px;', body)

@@ -609,3 +609,24 @@ footer p {
     scroll-behavior: auto;
   }
 }
+@media (max-width: 340px) {
+  /* Brand (32px mark + wordmark) and the GitHub pill are single-line flex
+     rows; with the shell's 20px side padding they need ~288px, so below
+     that (e.g. a 280px foldable cover screen) the pill overflows the
+     viewport. Shrink the nav pieces instead of clipping them. */
+  .nav {
+    gap: 10px;
+  }
+  .brand {
+    gap: 8px;
+    font-size: 20px;
+  }
+  .brand img {
+    width: 28px;
+    height: 28px;
+  }
+  .pill {
+    gap: 8px;
+    padding: 8px 12px;
+  }
+}

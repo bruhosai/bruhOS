@@ -99,7 +99,7 @@ summary:focus-visible {
 }
 .hero {
   display: grid;
-  grid-template-columns: 1.1fr 1fr;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   align-items: center;
   min-height: 440px;
   position: relative;
@@ -461,7 +461,7 @@ footer p {
     gap: 10px;
   }
   .hero {
-    grid-template-columns: 1fr 0.8fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
     min-height: 360px;
   }
   .hero h1 {

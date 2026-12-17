@@ -50,6 +50,31 @@ summary:focus-visible {
   max-width: 1440px;
   margin: auto;
   padding: 0 clamp(20px, 4.4vw, 68px);
+  zoom: var(--text-zoom, 1);
+}
+.zoom-controls {
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  background: #ffffff29;
+  border: 1px solid #ffffff80;
+  border-radius: 999px;
+}
+.zoom-controls button {
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 12px;
+  border-radius: 999px;
+  padding: 7px 10px;
+  white-space: nowrap;
+}
+.zoom-controls button:hover:not(:disabled) {
+  background: #ffffff29;
+}
+.zoom-controls button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
 }
 .mono {
   font-family: var(--mono);

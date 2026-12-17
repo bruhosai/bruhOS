@@ -518,7 +518,7 @@ footer p {
     font-size: 10px;
   }
   .detail {
-    padding-left: 0;
+    padding-left: 40px;
   }
   .detail dl {
     grid-template-columns: 70px minmax(0, 1fr);

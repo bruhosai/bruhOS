@@ -24,6 +24,7 @@ body {
   position: fixed;
   inset: 0;
   z-index: -1;
+  contain: strict;
   background:
     radial-gradient(ellipse at 75% 23%, #e2f4ffad, transparent 50%),
     linear-gradient(155deg, #3a8fec 0%, #64b1f2 44%, #b4e0ff 100%);

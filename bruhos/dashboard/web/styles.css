@@ -609,3 +609,11 @@ footer p {
     scroll-behavior: auto;
   }
 }
+@media print {
+  /* Screen elevation only: the panel and selected filter already have
+     borders, so their soft shadows just print as a grey smudge. */
+  .activity-panel,
+  .filters button[aria-pressed="true"] {
+    box-shadow: none;
+  }
+}

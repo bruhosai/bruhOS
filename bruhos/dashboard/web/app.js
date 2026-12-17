@@ -99,6 +99,14 @@ async function update() {
     $("total").textContent = data.episodes.length;
     $("episode-label").textContent =
       data.episodes.length === 1 ? "recent episode" : "recent episodes";
+    const completedCount = data.episodes.filter((ep) => ep.success).length;
+    const counts = {
+      all: data.episodes.length,
+      completed: completedCount,
+      other: data.episodes.length - completedCount,
+    };
+    for (const el of document.querySelectorAll("[data-count]"))
+      el.textContent = counts[el.dataset.count];
     const verifiedCount = data.episodes.filter((ep) => ep.verified).length;
     $("verified").textContent = verifiedCount;
     $("verified-label").textContent = verifiedCount === 1

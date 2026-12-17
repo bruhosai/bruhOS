@@ -81,3 +81,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_portrait_has_non_webp_fallback():
+    from pathlib import Path
+    html = (Path(__file__).parents[1] / 'bruhos/dashboard/web/index.html').read_text()
+    assert '<source type="image/webp" srcset="/assets/bruh.webp" />' in html
+    assert 'src="/assets/favicon.png"' in html
+    assert 'alt="bruh — the face of bruhOS"' in html
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    assert '.portrait picture {' in css

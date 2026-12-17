@@ -81,3 +81,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_no_scripting_hides_dead_dashboard_chrome():
+    from bruhos.dashboard import WEB
+    css = (WEB / 'styles.css').read_text()
+    block = css.split('@media (scripting: none)', 1)[1]
+    for selector in ('.connection', '.panel-head', '.refresh'):
+        assert selector in block
+    assert 'display: none' in block

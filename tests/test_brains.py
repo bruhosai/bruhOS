@@ -89,6 +89,16 @@ def test_lfm3_omni_schema_only_admits_catalog_skills():
     assert kick["properties"]["foot"]["enum"] == ["left", "right"] and kick["additionalProperties"] is False
 
 
+def test_lfm3_omni_schema_bounds_integer_args_to_the_json_safe_range():
+    from bruhos.skills import CATALOG
+
+    calls = plan_schema(CATALOG)["properties"]["plan"]["items"]["anyOf"]
+    follow = next(c for c in calls if c["properties"]["skill"]["const"] == "follow_line")
+    steps = follow["properties"]["args"]["properties"]["steps"]
+    assert steps["type"] == "integer"
+    assert steps["maximum"] == 2**53 - 1 and steps["minimum"] == -(2**53 - 1)
+
+
 def test_lfm3_omni_unconstrained_falls_back_to_json_object():
     cap = []
     LFM3OmniPlanner(constrain=False, transport=fake_chat(cap)).plan("Wave.", SimBody().observe(), [])

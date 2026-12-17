@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,10 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_poll_rerender_preserves_episode_text_selection():
+    js = (Path(__file__).parent.parent / 'bruhos/dashboard/web/app.js').read_text()
+    assert 'getSelection' in js
+    assert 'isCollapsed' in js
+    assert '$("episodes").contains(selection.anchorNode)' in js

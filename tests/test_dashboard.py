@@ -81,3 +81,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_refresh_label_exposes_absolute_update_time():
+    from bruhos.dashboard import WEB
+    index = (WEB / 'index.html').read_text()
+    app = (WEB / 'app.js').read_text()
+    assert '<time class="mono refresh" id="refresh">' in index
+    assert 'refresh.dateTime = updatedAt.toISOString()' in app
+    assert 'refresh.title = `Last updated ${updatedAt.toLocaleString()}`' in app

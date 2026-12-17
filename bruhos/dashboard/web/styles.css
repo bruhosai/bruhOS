@@ -159,6 +159,18 @@ summary:focus-visible {
 #mode {
   color: var(--ice);
 }
+.connection {
+  --connection-state: online;
+}
+.connection:has(.status-pill.offline) {
+  --connection-state: offline;
+}
+@container style(--connection-state: offline) {
+  #mode {
+    color: var(--cobalt-d);
+    font-weight: 600;
+  }
+}
 .portrait {
   height: 430px;
   position: relative;

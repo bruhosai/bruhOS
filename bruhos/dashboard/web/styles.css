@@ -322,9 +322,11 @@ summary:focus-visible {
   font-size: 22px;
   text-align: center;
   font-weight: 400;
+  rotate: 0deg;
+  transition: rotate 160ms ease;
 }
 .episode[open] summary:after {
-  content: "−";
+  rotate: 45deg;
 }
 .episode-icon {
   width: 36px;
@@ -607,5 +609,8 @@ footer p {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .episode summary:after {
+    transition: none;
   }
 }

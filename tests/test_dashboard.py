@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_has_print_button():
+    web = Path(__file__).parents[1] / 'bruhos' / 'dashboard' / 'web'
+    html = (web / 'index.html').read_text()
+    js = (web / 'app.js').read_text()
+    assert 'id="print"' in html
+    assert '>\n                Print' in html
+    assert '$("print").addEventListener("click", () => window.print());' in js

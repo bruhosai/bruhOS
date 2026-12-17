@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,11 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_runtime_strip_implicit_rows_share_height():
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    rule = css.split('.runtime-strip {', 1)[1].split('}', 1)[0]
+    # <=760px the 4 cells wrap to 2 implicit rows; 1fr keeps them equal
+    # height when one value (e.g. a long version) wraps to two lines.
+    assert 'grid-auto-rows: 1fr;' in rule

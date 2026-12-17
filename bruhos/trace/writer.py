@@ -13,7 +13,17 @@ class TraceWriter:
         self.root = Path(root)
 
     def write(self, ep: Episode) -> Path:
-        d = self.root / ep.episode_id
+        episode_id = ep.episode_id
+        # episode_id names one directory under root; a separator, "..", or an
+        # absolute path would write the trace outside the trace root.
+        if (not isinstance(episode_id, str) or not episode_id
+                or episode_id in {".", ".."}
+                or "/" in episode_id or "\\" in episode_id or "\x00" in episode_id
+                or Path(episode_id).name != episode_id):
+            raise ValueError(f"episode_id must be a single path component: {episode_id!r}")
+        d = self.root / episode_id
+        if d.is_symlink():
+            raise ValueError(f"episode directory is a symlink: {d}")
         d.mkdir(parents=True, exist_ok=True)
         with (d / "steps.jsonl").open("w") as f:
             for s in ep.steps:

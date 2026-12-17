@@ -35,14 +35,17 @@ function renderEpisodes() {
     const icon = node("span", ep.success ? "✳" : "↻", "episode-icon");
     icon.setAttribute("aria-hidden", "true");
     const title = node("div", "");
-    title.append(
-      node("div", ep.instruction, "episode-title"),
-      node(
-        "div",
-        `${ep.body} · ${ep.n_steps} skill ${ep.n_steps === 1 ? "step" : "steps"}`,
-        "episode-meta mono",
-      ),
+    const episodeTitle = node("div", ep.instruction, "episode-title");
+    // Full text stays in the DOM; the tooltip helps when a long title or
+    // meta label is visually clipped in the narrow summary grid.
+    episodeTitle.title = ep.instruction;
+    const episodeMeta = node(
+      "div",
+      `${ep.body} · ${ep.n_steps} skill ${ep.n_steps === 1 ? "step" : "steps"}`,
+      "episode-meta mono",
     );
+    episodeMeta.title = episodeMeta.textContent;
+    title.append(episodeTitle, episodeMeta);
     const result = node("div", "", "result");
     result.append(
       node(

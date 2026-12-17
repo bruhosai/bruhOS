@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light dark;
   --sky-l: #cfeaff;
   --ice: #f4faff;
   --cobalt: #2443d8;
@@ -249,8 +250,11 @@ summary:focus-visible {
 }
 .activity-panel {
   border: 1px solid #ffffffb3;
+  border-color: light-dark(#ffffffb3, #ffffff40);
   background: #ffffffc9;
+  background: light-dark(#ffffffc9, #0b1a3df2);
   color: var(--cobalt-d);
+  color: light-dark(var(--cobalt-d), #eaf4ff);
   border-radius: 20px;
   overflow: hidden;
   box-shadow: 0 18px 65px #13246e0a;
@@ -262,6 +266,7 @@ summary:focus-visible {
   gap: 20px;
   padding: 22px 26px;
   border-bottom: 1px solid #2443d81f;
+  border-bottom-color: light-dark(#2443d81f, #ffffff2e);
   flex-wrap: wrap;
 }
 .summary {
@@ -279,13 +284,16 @@ summary:focus-visible {
   gap: 3px;
   padding: 4px;
   background: #2443d80a;
+  background: light-dark(#2443d80a, #ffffff14);
   border: 1px solid #2443d81a;
+  border-color: light-dark(#2443d81a, #ffffff2e);
   border-radius: 999px;
 }
 .filters button {
   border: 0;
   background: transparent;
   color: var(--cobalt-d);
+  color: light-dark(var(--cobalt-d), #eaf4ff);
   font-size: 12px;
   border-radius: 999px;
   padding: 7px 12px;
@@ -293,11 +301,13 @@ summary:focus-visible {
 }
 .filters button[aria-pressed="true"] {
   background: #fff;
+  background: light-dark(#fff, #2443d8);
   box-shadow: 0 2px 8px #13246e0c;
 }
 .episode {
   margin: 0 26px;
   border-bottom: 1px solid #2443d81a;
+  border-bottom-color: light-dark(#2443d81a, #ffffff24);
 }
 .episode:last-child {
   border: 0;
@@ -316,6 +326,7 @@ summary:focus-visible {
 }
 .episode summary:hover .episode-title {
   color: var(--cobalt);
+  color: light-dark(var(--cobalt), var(--sky-l));
 }
 .episode summary:after {
   content: "+";
@@ -332,6 +343,7 @@ summary:focus-visible {
   display: grid;
   place-items: center;
   background: #2443d80b;
+  background: light-dark(#2443d80b, #ffffff1a);
   border-radius: 50%;
   font-size: 18px;
 }
@@ -345,6 +357,7 @@ summary:focus-visible {
   font-size: 11px;
   margin-top: 5px;
   color: #43588e;
+  color: light-dark(#43588e, #a9c3e8);
 }
 .result {
   display: flex;
@@ -359,9 +372,11 @@ summary:focus-visible {
 .verified {
   font-size: 10px;
   color: #355f69;
+  color: light-dark(#355f69, #7fd4c1);
 }
 .unverified {
   color: #8b4a31;
+  color: light-dark(#8b4a31, #f2b28c);
 }
 .detail {
   padding: 0 0 24px 56px;
@@ -375,6 +390,7 @@ summary:focus-visible {
 }
 .detail dt {
   color: #43588e;
+  color: light-dark(#43588e, #a9c3e8);
 }
 .detail dd {
   margin: 0;
@@ -389,6 +405,7 @@ summary:focus-visible {
   text-align: center;
   font-size: 15px;
   color: #43588e;
+  color: light-dark(#43588e, #a9c3e8);
 }
 .trace-note {
   color: var(--cobalt-d);

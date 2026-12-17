@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,18 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_panel_adapts_to_dark_color_scheme():
+    css = (Path(__file__).parent.parent / 'bruhos/dashboard/web/styles.css').read_text()
+    # light-dark() only follows the OS preference when both schemes are enabled.
+    assert 'color-scheme: light dark;' in css
+    panel = css.split('.activity-panel {', 1)[1].split('}', 1)[0]
+    # Plain fallback first for browsers without light-dark(), then the adaptive value.
+    assert panel.index('background: #ffffffc9;') < panel.index(
+        'background: light-dark(#ffffffc9, #0b1a3df2);')
+    assert 'color: light-dark(var(--cobalt-d), #eaf4ff);' in panel
+    # Panel-internal muted/status text must flip too, not stay dark-on-dark.
+    assert css.count('color: light-dark(#43588e, #a9c3e8);') == 3
+    assert 'color: light-dark(#355f69, #7fd4c1);' in css
+    assert 'color: light-dark(#8b4a31, #f2b28c);' in css

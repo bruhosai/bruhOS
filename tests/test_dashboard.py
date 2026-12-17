@@ -1,4 +1,6 @@
 from functools import partial
+from pathlib import Path
+import re
 from http.server import ThreadingHTTPServer
 import json
 import threading
@@ -81,3 +83,21 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_portrait_note_meets_contrast_on_sky_gradient():
+    css = (Path(__file__).parent.parent / 'bruhos/dashboard/web/styles.css').read_text()
+    block = re.search(r'\.portrait-note\s*\{([^}]*)\}', css).group(1)
+    # 9px mono text over the fixed .sky gradient: --cobalt-d (#13246e) is
+    # only 4.2:1 against the darkest stop, below WCAG AA for small text.
+    color = re.search(r'color:\s*#([0-9a-f]{6})', block).group(1)
+    def luminance(hex_color):
+        channels = [int(hex_color[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+        linear = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+                  for c in channels]
+        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+    fg = luminance(color)
+    for stop in ('3a8fec', '64b1f2', 'b4e0ff'):  # .sky gradient stops
+        bg = luminance(stop)
+        ratio = (max(fg, bg) + 0.05) / (min(fg, bg) + 0.05)
+        assert ratio >= 4.5, (stop, ratio)

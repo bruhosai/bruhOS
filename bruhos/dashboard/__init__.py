@@ -5,6 +5,7 @@ import json
 import mimetypes
 import math
 from pathlib import Path
+import time
 from urllib.parse import urlsplit
 
 from bruhos import __version__
@@ -26,6 +27,10 @@ TRACE_ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, Overfl
 def status_data(root):
     candidates, episodes = [], []
     skipped = 0
+    # Episodes are stamped with time.time() when they run; allow a little
+    # clock skew, but a far-future (or pre-epoch) stamp is a corrupt header
+    # that would otherwise pin itself in the latest-12 list indefinitely.
+    latest_start = time.time() + 300
     # Sort small headers first; read/hash step histories only for the visible page.
     for path in Path(root).glob('*/episode.json'):
         try:
@@ -33,7 +38,8 @@ def status_data(root):
                 raise ValueError('Linked trace')
             header = json.loads(path.read_text())
             started = header['started_at']
-            if type(started) not in (int, float) or not math.isfinite(started):
+            if type(started) not in (int, float) or not math.isfinite(started) \
+                    or not 0 <= started <= latest_start:
                 raise ValueError('Invalid episode timestamp')
             json.dumps(header, allow_nan=False)
             candidates.append((started, path.parent))

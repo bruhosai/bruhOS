@@ -1,6 +1,8 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
+import re
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +83,14 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_summary_toggle_column_fits_glyph():
+    css = (Path(__file__).parent.parent
+           / 'bruhos/dashboard/web/styles.css').read_text()
+    templates = re.findall(
+        r'\.episode summary \{[^}]*grid-template-columns: ([^;]+);', css)
+    assert len(templates) == 3
+    for template in templates:
+        toggle = template.split()[-1]
+        assert toggle.endswith('px') and float(toggle[:-2]) >= 18, template

@@ -81,3 +81,24 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_small_mono_labels_meet_contrast_on_sky_gradient():
+    import re
+    from pathlib import Path
+    css = (Path(__file__).parent.parent / 'bruhos/dashboard/web/styles.css').read_text()
+    ink = re.search(r'--ink:\s*(#[0-9a-f]{6})', css).group(1)
+    for selector in ('.eyebrow', '.label', '.refresh'):
+        block = re.search(re.escape(selector) + r'\s*\{([^}]*)\}', css).group(1)
+        assert 'color: var(--ink)' in block, selector
+
+    def luminance(hex_color):
+        channels = [int(hex_color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        linear = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+                  for c in channels]
+        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+    # Every stop of the .sky linear gradient behind these 9-10px labels.
+    for stop in ('#3a8fec', '#64b1f2', '#b4e0ff'):
+        ratio = (luminance(stop) + 0.05) / (luminance(ink) + 0.05)
+        assert ratio >= 4.5, (stop, ratio)

@@ -3,6 +3,7 @@
   --ice: #f4faff;
   --cobalt: #2443d8;
   --cobalt-d: #13246e;
+  --ink: #0e1c57;
   --gold: #f2c46d;
   --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
@@ -109,6 +110,7 @@ summary:focus-visible {
   padding: 35px 0 42px;
 }
 .eyebrow {
+  color: var(--ink);
   font-size: 10px;
   letter-spacing: 0.19em;
 }
@@ -218,7 +220,7 @@ summary:focus-visible {
 .label {
   font-size: 9px;
   letter-spacing: 0.14em;
-  color: var(--ice);
+  color: var(--ink);
 }
 .runtime-strip strong {
   font-size: 15px;
@@ -245,7 +247,7 @@ summary:focus-visible {
 .refresh {
   font-size: 10px;
   text-align: right;
-  color: var(--ice);
+  color: var(--ink);
 }
 .activity-panel {
   border: 1px solid #ffffffb3;

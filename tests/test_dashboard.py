@@ -1,5 +1,6 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
+from pathlib import Path
 import json
 import threading
 from unittest.mock import patch
@@ -81,3 +82,8 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_target_text_highlight_is_readable():
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    assert '::target-text {\n  background: var(--cobalt);\n  color: #fff;\n}' in css

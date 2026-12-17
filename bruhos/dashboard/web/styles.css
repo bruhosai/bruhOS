@@ -46,6 +46,9 @@ summary:focus-visible {
   background: var(--cobalt);
   color: #fff;
 }
+::-webkit-scrollbar-corner {
+  background: var(--ice);
+}
 .shell {
   max-width: 1440px;
   margin: auto;

@@ -27,6 +27,8 @@ from bruhos.schemas import Observation
 from .qwen_vl import QwenVLPlanner
 
 _JSON_TYPES = {"str": "string", "int": "integer", "float": "number", "bool": "boolean"}
+# The largest integer JSON consumers represent exactly; a constrained reply stays inside it.
+_MAX_SAFE_INTEGER = 2**53 - 1
 
 
 def _ask(objects: list[tuple[str, float]], instruction: str, holding: str | None = None) -> str:
@@ -61,6 +63,11 @@ def plan_schema(catalog: list[dict[str, Any]]) -> dict[str, Any]:
         props: dict[str, Any] = {}
         for name, a in spec["args"].items():
             p: dict[str, Any] = {"type": _JSON_TYPES.get(a["type"], "string")}
+            if p["type"] == "integer":
+                # Without a bound the grammar admits any digit string: an int arg past the
+                # JSON safe-integer range cannot round-trip exactly through JSON consumers.
+                p["minimum"] = -_MAX_SAFE_INTEGER
+                p["maximum"] = _MAX_SAFE_INTEGER
             if "choices" in a:
                 p["enum"] = a["choices"]
             props[name] = p

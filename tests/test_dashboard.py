@@ -1,4 +1,5 @@
 from functools import partial
+from pathlib import Path
 from http.server import ThreadingHTTPServer
 import json
 import threading
@@ -81,3 +82,16 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+
+def test_panel_head_stuck_state_via_scroll_state_query():
+    web = Path(__file__).parent.parent / 'bruhos/dashboard/web'
+    css = (web / 'styles.css').read_text()
+    html = (web / 'index.html').read_text()
+    assert 'container-type: scroll-state' in css
+    assert '@container scroll-state(stuck: top)' in css
+    assert '.panel-head-inner' in css
+    assert 'class="panel-head-inner"' in html
+    # overflow: hidden on the panel would trap the sticky head
+    assert 'overflow: clip' in css

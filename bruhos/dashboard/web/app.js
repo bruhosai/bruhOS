@@ -36,7 +36,13 @@ function renderEpisodes() {
     icon.setAttribute("aria-hidden", "true");
     const title = node("div", "");
     title.append(
-      node("div", ep.instruction, "episode-title"),
+      node(
+        "div",
+        typeof ep.instruction === "string" && ep.instruction.trim()
+          ? ep.instruction
+          : "No instruction recorded",
+        "episode-title",
+      ),
       node(
         "div",
         `${ep.body} · ${ep.n_steps} skill ${ep.n_steps === 1 ? "step" : "steps"}`,

@@ -74,6 +74,11 @@ summary:focus-visible {
 .brand b {
   font-weight: 600;
 }
+@media (hover: hover) {
+  .brand:hover {
+    color: var(--cobalt-d);
+  }
+}
 .nav-right {
   display: flex;
   align-items: center;

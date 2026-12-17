@@ -223,6 +223,7 @@ summary:focus-visible {
 .runtime-strip strong {
   font-size: 15px;
   font-weight: 500;
+  color: #0e1c57;
 }
 .activity {
   padding: 52px 0 24px;

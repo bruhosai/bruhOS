@@ -9,6 +9,23 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+let lastSuccessAt = null;
+function staleLabel() {
+  const seconds = Math.max(
+    0,
+    Math.round((Date.now() - lastSuccessAt) / 1000),
+  );
+  const age =
+    seconds < 60
+      ? `${seconds}S`
+      : seconds < 3600
+        ? `${Math.floor(seconds / 60)} MIN`
+        : `${Math.floor(seconds / 3600)} H`;
+  const time = new Date(lastSuccessAt).toLocaleTimeString([], {
+    hour12: false,
+  });
+  return `SHOWING LAST RECEIVED DATA · ${time} (${age} AGO)`;
+}
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -112,11 +129,12 @@ async function update() {
       episodes = data.episodes;
       renderEpisodes();
     }
+    lastSuccessAt = Date.now();
   } catch {
     $("connection").classList.add("offline");
     $("connection").lastElementChild.textContent = "Trace console disconnected";
-    $("refresh").textContent = episodes.length
-      ? "SHOWING LAST RECEIVED DATA"
+    $("refresh").textContent = lastSuccessAt
+      ? staleLabel()
       : "WAITING FOR TRACE CONSOLE";
     if (!lastEpisodes)
       $("episodes").replaceChildren(

@@ -81,3 +81,17 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_disconnected_dashboard_labels_how_old_shown_data_is():
+    from pathlib import Path
+    web = Path(__file__).parent.parent / 'bruhos/dashboard/web'
+    js = (web / 'app.js').read_text()
+    # A successful poll records when the shown data was received, and a
+    # later failure labels it with that time and its age instead of a
+    # bare "last received" note that could mean seconds or hours.
+    assert 'let lastSuccessAt = null;' in js
+    assert 'lastSuccessAt = Date.now();' in js
+    assert 'function staleLabel()' in js
+    assert 'SHOWING LAST RECEIVED DATA · ${time} (${age} AGO)' in js
+    assert 'lastSuccessAt\n      ? staleLabel()' in js

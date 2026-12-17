@@ -143,3 +143,20 @@ def test_runtime_runs_on_bridge(bridge):
     assert ep.success
     assert ("action.play", {"name": "wave"}) in bridge.commands
     body.close()
+
+
+def test_walk_heartbeat_never_overshoots_the_primitive_duration(bridge):
+    """A heartbeat interval longer than the walk must not extend the walk.
+
+    On base, _walk slept the full heartbeat_s before re-checking its deadline,
+    so forward_s=0.2 with heartbeat_s=5 kept the robot walking for ~5 s and
+    sent one more walk.set after the primitive should already have stopped.
+    """
+    body = _body(bridge, forward_s=0.2, heartbeat_s=5.0)
+    started = time.monotonic()
+    assert body.act("forward")
+    elapsed = time.monotonic() - started
+    assert elapsed < 2.0
+    assert bridge.names().count("walk.set") == 1  # only the initial set, none after the deadline
+    assert bridge.commands[-1][1] == {"action": "stop"}
+    body.close()

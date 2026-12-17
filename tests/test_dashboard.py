@@ -81,3 +81,14 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_skip_link_clones_box_decoration_when_wrapped():
+    from bruhos.dashboard import WEB
+    css = (WEB / 'styles.css').read_text()
+    skip = css.split('.skip {', 1)[1].split('}', 1)[0]
+    # The skip link is an inline padded, rounded box; if zoom or text
+    # spacing wraps it, clone keeps padding/background/radius on every
+    # fragment instead of only the first/last line ends.
+    assert '-webkit-box-decoration-break: clone' in skip
+    assert 'box-decoration-break: clone' in skip

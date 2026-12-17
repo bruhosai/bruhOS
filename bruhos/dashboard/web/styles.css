@@ -194,6 +194,13 @@ summary:focus-visible {
   color: transparent;
   -webkit-text-stroke: 1px #ffffff55;
 }
+/* Purely decorative layers: keep them out of hit-testing, selection,
+   focus, and find-in-page where `interactivity` is supported. */
+.sky,
+.halo,
+.ghost {
+  interactivity: inert;
+}
 .portrait-note {
   position: absolute;
   bottom: 5px;

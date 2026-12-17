@@ -609,3 +609,10 @@ footer p {
     scroll-behavior: auto;
   }
 }
+@media print {
+  a[href^="https://"]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.75em;
+    overflow-wrap: anywhere;
+  }
+}

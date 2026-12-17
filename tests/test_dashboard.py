@@ -1,4 +1,5 @@
 from functools import partial
+from pathlib import Path
 from http.server import ThreadingHTTPServer
 import json
 import threading
@@ -81,3 +82,15 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_filter_buttons_show_episode_counts():
+    web = Path(__file__).parents[1] / 'bruhos/dashboard/web'
+    html = (web / 'index.html').read_text()
+    for name in ('all', 'completed', 'other'):
+        assert f'data-count="{name}"' in html
+    js = (web / 'app.js').read_text()
+    assert 'data.episodes.filter((ep) => ep.success).length' in js
+    assert 'counts[el.dataset.count]' in js
+    css = (web / 'styles.css').read_text()
+    assert '.filter-count' in css

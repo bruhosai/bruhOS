@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import Handler, WEB, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_trace_note_uses_small_print_semantics():
+    html = (WEB / 'index.html').read_text()
+    css = (WEB / 'styles.css').read_text()
+    assert '<small class="trace-note mono">' in html
+    assert '<p class="trace-note' not in html
+    block = css.split('.trace-note {', 1)[1].split('}', 1)[0]
+    assert 'display: block' in block

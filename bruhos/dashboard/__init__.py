@@ -56,6 +56,10 @@ def status_data(root):
 
 
 class Handler(BaseHTTPRequestHandler):
+    # A client that never finishes its request line must not hold a handler thread forever:
+    # ThreadingHTTPServer spawns one thread per connection and the default timeout is None.
+    timeout = 10
+
     def __init__(self, *args, root, **kwargs):
         self.root = root
         super().__init__(*args, **kwargs)

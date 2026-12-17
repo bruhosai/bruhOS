@@ -81,3 +81,27 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_uppercase_is_presentational_not_hard_coded():
+    from pathlib import Path
+    web = Path(__file__).parents[1] / 'bruhos' / 'dashboard' / 'web'
+    css = (web / 'styles.css').read_text()
+    html = (web / 'index.html').read_text()
+    js = (web / 'app.js').read_text()
+    # Labels that render uppercase carry the transform in CSS, like .console.
+    for selector in ('.eyebrow', '#mode', '.portrait-note', '.label',
+                     '.refresh', '.footer-info .mono'):
+        block = css.split(selector + ' {', 1)[1].split('}', 1)[0]
+        assert 'text-transform: uppercase;' in block, selector
+    # Source text stays sentence case so assistive tech and copy/paste get
+    # words, not letter-by-letter all-caps strings.
+    for caps in ('THE SKILL OS', 'CONTROL STAYS', '>SOURCE<', '>ACCESS<',
+                 '>REFRESH<', '>RUNTIME<', 'EXECUTION, WITH RECEIPTS',
+                 'BUILT FOR REAL ROBOTS'):
+        assert caps not in html, caps
+    for caps in ('SAVED EPISODES', 'UPDATED JUST NOW', 'LOCAL DATA',
+                 'SHOWING LAST RECEIVED DATA', 'WAITING FOR TRACE CONSOLE'):
+        assert caps not in js, caps
+    assert 'The skill OS that stands next to the robot' in html
+    assert '"Saved episodes · read only"' in js

@@ -1,8 +1,9 @@
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.runtime import Runtime
+from bruhos.schemas import Episode
 from bruhos.sim.kinematic import SimBody
-from bruhos.trace import (ChainSink, LEROBOT_FEATURES, LocalSink, load_episode, merkle_root,
-                          to_lerobot_frames, verify_episode)
+from bruhos.trace import (ChainSink, LEROBOT_FEATURES, LocalSink, Sink, SinkDispatcher,
+                          load_episode, merkle_root, to_lerobot_frames, verify_episode)
 
 
 def _episode():
@@ -77,3 +78,34 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_sink_dispatcher_flush_zero_is_a_poll():
+    """flush(0) on an idle dispatcher is drained, not a race with a helper thread."""
+    import threading
+
+    started = threading.Event()
+    release = threading.Event()
+
+    class BlockingSink(Sink):
+        name = "blocking"
+
+        def emit(self, ep):
+            started.set()
+            release.wait(5)
+            return {"ok": True}
+
+    dispatcher = SinkDispatcher([BlockingSink()])
+    try:
+        assert dispatcher.flush(0)
+        dispatcher.submit(Episode(episode_id="ep1", instruction="wave", brain="rules",
+                                  body="sim", started_at=0.0))
+        assert started.wait(5)
+        assert not dispatcher.flush(0)
+        release.set()
+        assert dispatcher.flush(5)
+        assert dispatcher.flush(0)
+        assert dispatcher.receipts == [("ep1", "blocking", {"ok": True})]
+    finally:
+        release.set()
+        dispatcher.close()

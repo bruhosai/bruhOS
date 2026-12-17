@@ -8,9 +8,15 @@ const node = (tag, text, className) => {
 };
 let episodes = [];
 let selected = "all";
+let sortOrder = "newest";
 let lastEpisodes = "";
 function renderEpisodes() {
-  const filtered = episodes.filter(
+  const ordered = [...episodes].sort((a, b) =>
+    sortOrder === "oldest"
+      ? a.started_at - b.started_at
+      : b.started_at - a.started_at,
+  );
+  const filtered = ordered.filter(
     (ep) =>
       selected === "all" ||
       (selected === "completed" ? ep.success : !ep.success),
@@ -80,6 +86,14 @@ for (const button of document.querySelectorAll("[data-filter]")) {
   button.addEventListener("click", () => {
     selected = button.dataset.filter;
     for (const other of document.querySelectorAll("[data-filter]"))
+      other.setAttribute("aria-pressed", String(other === button));
+    renderEpisodes();
+  });
+}
+for (const button of document.querySelectorAll("[data-sort]")) {
+  button.addEventListener("click", () => {
+    sortOrder = button.dataset.sort;
+    for (const other of document.querySelectorAll("[data-sort]"))
       other.setAttribute("aria-pressed", String(other === button));
     renderEpisodes();
   });

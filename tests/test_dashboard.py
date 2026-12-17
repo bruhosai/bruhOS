@@ -81,3 +81,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_footer_brand_link_has_visible_underline():
+    from pathlib import Path
+    import re
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    block = re.search(r'\.footer-brand \{([^}]*)\}', css).group(1)
+    assert 'text-decoration: underline' in block
+    assert 'text-decoration-color:' in block
+    assert '.footer-brand:hover' in css

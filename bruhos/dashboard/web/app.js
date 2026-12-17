@@ -94,7 +94,7 @@ async function update() {
     const data = await response.json();
     $("connection").classList.remove("offline");
     $("connection").lastElementChild.textContent = "Trace console connected";
-    $("mode").textContent = "SAVED EPISODES · READ ONLY";
+    $("mode").textContent = "Saved episodes · read only";
     $("version").textContent = `bruhOS ${data.version}`;
     $("total").textContent = data.episodes.length;
     $("episode-label").textContent =
@@ -104,8 +104,8 @@ async function update() {
     $("verified-label").textContent = verifiedCount === 1
       ? "trace verified" : "traces verified";
     $("refresh").textContent = data.skipped
-      ? `UPDATED JUST NOW · ${data.skipped} UNREADABLE EPISODES SKIPPED`
-      : "LOCAL DATA · UPDATED JUST NOW";
+      ? `Updated just now · ${data.skipped} unreadable episodes skipped`
+      : "Local data · updated just now";
     const serialized = JSON.stringify(data.episodes);
     if (serialized !== lastEpisodes) {
       lastEpisodes = serialized;
@@ -116,8 +116,8 @@ async function update() {
     $("connection").classList.add("offline");
     $("connection").lastElementChild.textContent = "Trace console disconnected";
     $("refresh").textContent = episodes.length
-      ? "SHOWING LAST RECEIVED DATA"
-      : "WAITING FOR TRACE CONSOLE";
+      ? "Showing last received data"
+      : "Waiting for trace console";
     if (!lastEpisodes)
       $("episodes").replaceChildren(
         node(

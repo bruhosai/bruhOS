@@ -72,6 +72,13 @@ def test_latest_twelve_are_sorted_and_external_links_skipped(tmp_path):
     assert data['skipped'] == 1
 
 
+def test_dashboard_buttons_are_not_text_selectable():
+    from bruhos.dashboard import WEB
+    css = (WEB / 'styles.css').read_text()
+    button_rule = css.split('button {', 1)[1].split('}', 1)[0]
+    assert 'user-select: none' in button_rule
+
+
 @pytest.mark.parametrize('timestamp', [True, float('nan'), float('inf'), 10**400])
 def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     ep = Runtime(SimBody(), make_planner('rules')).run('Wave hello.')

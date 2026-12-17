@@ -81,3 +81,10 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_trims_cjk_punctuation_spacing():
+    from pathlib import Path
+    css = (Path(__file__).parent.parent / 'bruhos' / 'dashboard' / 'web'
+           / 'styles.css').read_text()
+    assert 'text-spacing-trim: trim-start' in css

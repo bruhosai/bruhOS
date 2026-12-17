@@ -609,3 +609,15 @@ footer p {
     scroll-behavior: auto;
   }
 }
+
+@media (pointer: coarse) {
+  .brand,
+  .pill,
+  .footer-brand {
+    min-height: 44px;
+  }
+  .footer-brand {
+    display: inline-flex;
+    align-items: center;
+  }
+}

@@ -274,7 +274,14 @@ summary:focus-visible {
   font-size: 18px;
   margin-right: 5px;
 }
-.filters {
+.panel-controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.filters,
+.density {
   display: flex;
   gap: 3px;
   padding: 4px;
@@ -282,7 +289,8 @@ summary:focus-visible {
   border: 1px solid #2443d81a;
   border-radius: 999px;
 }
-.filters button {
+.filters button,
+.density button {
   border: 0;
   background: transparent;
   color: var(--cobalt-d);
@@ -291,7 +299,8 @@ summary:focus-visible {
   padding: 7px 12px;
   white-space: nowrap;
 }
-.filters button[aria-pressed="true"] {
+.filters button[aria-pressed="true"],
+.density button[aria-pressed="true"] {
   background: #fff;
   box-shadow: 0 2px 8px #13246e0c;
 }
@@ -608,4 +617,30 @@ footer p {
   html {
     scroll-behavior: auto;
   }
+}
+
+/* Compact density: comfortable (the default above) is unchanged. */
+.activity-panel.density-compact .panel-head {
+  padding: 12px 26px;
+}
+.activity-panel.density-compact .episode summary {
+  gap: 10px;
+  padding: 10px 0;
+}
+.activity-panel.density-compact .episode-icon {
+  width: 26px;
+  height: 26px;
+  font-size: 14px;
+}
+.activity-panel.density-compact .episode-title {
+  font-size: 15px;
+}
+.activity-panel.density-compact .episode-meta {
+  margin-top: 2px;
+}
+.activity-panel.density-compact .detail {
+  padding-bottom: 14px;
+}
+.activity-panel.density-compact .empty {
+  padding: 20px 26px;
 }

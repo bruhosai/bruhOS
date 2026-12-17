@@ -76,6 +76,35 @@ function renderEpisodes() {
     list.append(detail);
   }
 }
+const densityButtons = document.querySelectorAll("[data-density]");
+function applyDensity(density) {
+  const compact = density === "compact";
+  document
+    .querySelector(".activity-panel")
+    .classList.toggle("density-compact", compact);
+  for (const button of densityButtons)
+    button.setAttribute(
+      "aria-pressed",
+      String(button.dataset.density === (compact ? "compact" : "comfortable")),
+    );
+}
+let savedDensity = "comfortable";
+try {
+  savedDensity = localStorage.getItem("bruhos-density") || savedDensity;
+} catch {
+  // Storage may be unavailable; the comfortable default still applies.
+}
+applyDensity(savedDensity);
+for (const button of densityButtons) {
+  button.addEventListener("click", () => {
+    applyDensity(button.dataset.density);
+    try {
+      localStorage.setItem("bruhos-density", button.dataset.density);
+    } catch {
+      // The toggle still works for this page view without storage.
+    }
+  });
+}
 for (const button of document.querySelectorAll("[data-filter]")) {
   button.addEventListener("click", () => {
     selected = button.dataset.filter;

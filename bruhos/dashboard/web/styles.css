@@ -419,6 +419,15 @@ footer p {
   text-align: right;
   max-width: 650px;
 }
+.to-top {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 8px 0;
+  color: var(--cobalt-d);
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
 .footer-info .mono {
   display: block;
   margin-top: 16px;

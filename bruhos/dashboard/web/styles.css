@@ -384,6 +384,9 @@ summary:focus-visible {
   font-family: var(--mono);
   font-size: 11px;
 }
+.hash code {
+  font: inherit;
+}
 .empty {
   padding: 40px 26px;
   text-align: center;

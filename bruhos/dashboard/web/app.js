@@ -84,6 +84,20 @@ for (const button of document.querySelectorAll("[data-filter]")) {
     renderEpisodes();
   });
 }
+$("episodes").addEventListener("click", (event) => {
+  // Drag-selecting summary text (e.g. an episode title to copy) still fires a
+  // click on the summary; don't toggle the episode when text was selected.
+  const summary = event.target.closest("summary");
+  const selection = window.getSelection();
+  if (
+    summary &&
+    selection &&
+    !selection.isCollapsed &&
+    selection.anchorNode &&
+    summary.contains(selection.anchorNode)
+  )
+    event.preventDefault();
+});
 async function update() {
   try {
     const response = await fetch("/status", {

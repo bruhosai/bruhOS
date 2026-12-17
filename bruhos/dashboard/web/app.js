@@ -92,7 +92,7 @@ async function update() {
     });
     if (!response.ok) throw new Error("Status unavailable");
     const data = await response.json();
-    $("connection").classList.remove("offline");
+    $("connection").classList.remove("offline", "connecting");
     $("connection").lastElementChild.textContent = "Trace console connected";
     $("mode").textContent = "SAVED EPISODES · READ ONLY";
     $("version").textContent = `bruhOS ${data.version}`;
@@ -113,6 +113,7 @@ async function update() {
       renderEpisodes();
     }
   } catch {
+    $("connection").classList.remove("connecting");
     $("connection").classList.add("offline");
     $("connection").lastElementChild.textContent = "Trace console disconnected";
     $("refresh").textContent = episodes.length

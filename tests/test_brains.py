@@ -117,3 +117,12 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+def test_lerobot_version_never_carries_url_credentials():
+    planner = LeRobotPolicyPlanner(
+        url="https://user:s3cret@policy.example:8100/plan?token=abc#frag",
+        transport=lambda *a: json.dumps(PLAN_JSON).encode(),
+    )
+    assert planner.version == "lerobot_policy:https://policy.example:8100/plan"
+    assert "s3cret" not in planner.version and "token" not in planner.version

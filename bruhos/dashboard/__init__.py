@@ -65,7 +65,12 @@ class Handler(BaseHTTPRequestHandler):
         if not is_loopback(urlsplit('//' + (self.headers.get('Host') or '')).hostname):
             self.send_error(421)
             return
-        path = urlsplit(self.path).path
+        # urlsplit treats a leading '//' as a netloc, so '//app.js' would
+        # parse with an empty path; collapse duplicate leading slashes first.
+        target = '/' + self.path.lstrip('/') if self.path.startswith('//') else self.path
+        path = urlsplit(target).path
+        if path.startswith('//'):
+            path = '/' + path.lstrip('/')
         if path == '/status':
             data, kind = json.dumps(status_data(self.root)).encode(), 'application/json'
         else:

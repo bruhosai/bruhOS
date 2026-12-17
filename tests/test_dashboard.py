@@ -4,7 +4,7 @@ import json
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 import pytest
 
@@ -81,3 +81,25 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_head_requests_return_headers_without_body(tmp_path):
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    url = f'http://127.0.0.1:{server.server_port}'
+    try:
+        for path in ('/', '/styles.css', '/status'):
+            with urlopen(url+path) as response:
+                length = response.headers['Content-Length']
+                assert response.read()
+            with urlopen(Request(url+path, method='HEAD')) as response:
+                assert response.status == 200
+                assert response.headers['Content-Length'] == length
+                assert response.read() == b''
+        with pytest.raises(HTTPError) as err:
+            urlopen(Request(url+'/missing', method='HEAD'))
+        assert err.value.code == 404
+        assert err.value.read() == b''
+    finally:
+        server.shutdown();server.server_close();worker.join(2)

@@ -81,3 +81,19 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_absolute_positioning_uses_logical_inset_inline():
+    from pathlib import Path
+    import re
+
+    css = (
+        Path(__file__).parents[1]
+        / 'bruhos' / 'dashboard' / 'web' / 'styles.css'
+    ).read_text()
+    # Flex/grid layout flips with direction; physical left/right on the
+    # absolutely-positioned skip link, ghost, portrait note and mobile
+    # portrait would not, leaving them on the wrong inline side in RTL.
+    assert not re.search(r'^\s*(?:left|right):', css, re.MULTILINE)
+    assert css.count('inset-inline-start:') == 2
+    assert css.count('inset-inline-end:') == 2

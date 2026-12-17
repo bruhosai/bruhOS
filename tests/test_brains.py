@@ -9,6 +9,7 @@ from bruhos.brain.adapters.lerobot_policy import LeRobotPolicyPlanner
 from bruhos.brain.adapters.openai import OpenAICompatPlanner
 from bruhos.brain.adapters.qwen_vl import QwenVLPlanner
 from bruhos.runtime import Runtime
+from bruhos.schemas import SkillCall
 from bruhos.sim.kinematic import SimBody
 
 PLAN = ["detect", "walk_toward(red_block)", "grab", "walk_toward(box)", "release"]
@@ -117,3 +118,11 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+def test_single_skill_object_parses_as_one_step_plan():
+    # A model answering a one-step instruction in JSON-object mode often emits
+    # the call itself instead of wrapping it in {"plan": [...]}.
+    assert parse_plan({"skill": "wave", "args": {}}) == [SkillCall("wave", {})]
+    assert parse_plan('{"skill": "kick", "args": {"foot": "left"}}') == \
+        [SkillCall("kick", {"foot": "left"})]

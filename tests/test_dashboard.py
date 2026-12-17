@@ -81,3 +81,22 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_poll_does_not_rewrite_unchanged_text():
+    from pathlib import Path
+
+    js = (
+        Path(__file__).parents[1]
+        / 'bruhos' / 'dashboard' / 'web' / 'app.js'
+    ).read_text()
+    # update() polls every 2s; assigning identical textContent still
+    # replaces the text node, and inside the connection pill's
+    # role="status" live region that mutation can re-announce
+    # "Trace console connected" on every poll. All poll-driven writes
+    # must go through the change-guarded setText helper: the only direct
+    # textContent assignments left are node() creating fresh elements
+    # and setText itself.
+    assert 'if (element.textContent !== text) element.textContent = text;' in js
+    assert js.count('.textContent =') == 2
+    assert 'setText($("connection").lastElementChild,' in js

@@ -81,3 +81,15 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+
+def test_dashboard_detail_rows_align_on_baseline():
+    import re
+    from pathlib import Path
+    css = (Path(__file__).parent.parent
+           / 'bruhos/dashboard/web/styles.css').read_text()
+    # Detail labels are 12px sans while the trace-root value is 11px mono;
+    # baseline alignment keeps each label on its value's first text line
+    # instead of the grid row's stretched box top.
+    assert re.search(r'\.detail dl \{[^}]*align-items: baseline;', css)

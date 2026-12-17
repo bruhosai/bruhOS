@@ -370,6 +370,7 @@ summary:focus-visible {
   display: grid;
   grid-template-columns: 90px minmax(0, 1fr);
   gap: 10px 20px;
+  align-items: baseline;
   margin: 0;
   font-size: 12px;
 }

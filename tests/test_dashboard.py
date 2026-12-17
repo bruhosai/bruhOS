@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,16 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_glyphs_use_unit_line_height():
+    css = (
+        Path(__file__).parents[1] / 'bruhos' / 'dashboard' / 'web' / 'styles.css'
+    ).read_text()
+    icon = css.split('.episode-icon {', 1)[1].split('}', 1)[0]
+    glyph = css.split('.episode summary:after {', 1)[1].split('}', 1)[0]
+    # Both glyphs sit on the text baseline with no descender ink, so the
+    # inherited 1.55 body line-height leaves dead space below them and
+    # pushes the visible glyph above the centre of its circle/grid cell.
+    assert 'line-height: 1;' in icon
+    assert 'line-height: 1;' in glyph

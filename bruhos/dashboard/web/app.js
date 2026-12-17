@@ -9,6 +9,26 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+const BOOKMARKS_KEY = "bruhos-bookmarked-episodes";
+function loadBookmarks() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(BOOKMARKS_KEY) || "[]");
+    return new Set(
+      Array.isArray(parsed) ? parsed.filter((id) => typeof id === "string") : [],
+    );
+  } catch {
+    return new Set();
+  }
+}
+const bookmarks = loadBookmarks();
+function saveBookmarks() {
+  try {
+    localStorage.setItem(BOOKMARKS_KEY, JSON.stringify([...bookmarks]));
+  } catch {
+    // Storage may be unavailable (private mode/quota); the toggle still
+    // applies for this page view.
+  }
+}
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -56,7 +76,29 @@ function renderEpisodes() {
         ep.verified ? "verified mono" : "unverified mono",
       ),
     );
-    summary.append(icon, title, result);
+    const bookmark = node("button", "", "bookmark");
+    bookmark.type = "button";
+    const paintBookmark = () => {
+      const marked = bookmarks.has(ep.episode_id);
+      bookmark.textContent = marked ? "★" : "☆";
+      bookmark.setAttribute("aria-pressed", String(marked));
+      bookmark.setAttribute(
+        "aria-label",
+        `${marked ? "Remove bookmark from" : "Bookmark"} episode ${ep.episode_id}`,
+      );
+      bookmark.title = marked ? "Bookmarked" : "Bookmark this episode";
+    };
+    paintBookmark();
+    bookmark.addEventListener("click", (event) => {
+      // The button sits in the <summary>; don't expand/collapse the row.
+      event.preventDefault();
+      event.stopPropagation();
+      if (bookmarks.has(ep.episode_id)) bookmarks.delete(ep.episode_id);
+      else bookmarks.add(ep.episode_id);
+      saveBookmarks();
+      paintBookmark();
+    });
+    summary.append(icon, title, result, bookmark);
     const body = node("div", "", "detail");
     const dl = node("dl", "");
     for (const [label, value] of [

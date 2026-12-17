@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import Handler, WEB, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,15 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_wrapped_panel_filters_stay_end_aligned():
+    css = (WEB / 'styles.css').read_text()
+    panel = css.split('.panel-head {', 1)[1].split('}', 1)[0]
+    assert 'justify-content: space-between;' in panel
+    assert 'flex-wrap: wrap;' in panel
+    filters = css.split('.filters {', 1)[1].split('}', 1)[0]
+    # space-between only distributes items sharing a line; once the
+    # filters wrap onto their own line they would stick to the start
+    # edge unless the auto inline-start margin absorbs the free space.
+    assert 'margin-inline-start: auto;' in filters

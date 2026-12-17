@@ -158,8 +158,9 @@ def follow_line(ctx: SkillContext, args: dict) -> Outcome:
 @skill(SkillSpec("grab", "Close the hand on the object in reach."))
 def grab(ctx: SkillContext, args: dict) -> Outcome:
     if not ctx.body.act("grab"):
-        obs = ctx.body.observe()
-        return _fallen(obs) or Outcome(Status.FAILED, "nothing in reach" if not obs.holding else "hand full")
+        # act() gives no reason: an unmapped action group, a halted body and
+        # an empty reach all refuse alike, so do not guess which one it was.
+        return _refused(ctx, "grab")
     obs = ctx.body.observe()
     return _fallen(obs) or Outcome(Status.OK, f"holding {obs.holding}", {"holding": obs.holding})
 
@@ -168,8 +169,7 @@ def grab(ctx: SkillContext, args: dict) -> Outcome:
 def release(ctx: SkillContext, args: dict) -> Outcome:
     before = ctx.body.observe().holding
     if not ctx.body.act("release"):
-        obs = ctx.body.observe()
-        return _fallen(obs) or Outcome(Status.FAILED, "hand empty")
+        return _refused(ctx, "release")
     return Outcome(Status.OK, f"released {before}", {"released": before})
 
 

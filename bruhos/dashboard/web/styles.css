@@ -609,3 +609,11 @@ footer p {
     scroll-behavior: auto;
   }
 }
+@media (inverted-colors: inverted) {
+  .brand img {
+    filter: invert(1);
+  }
+  .portrait img {
+    filter: invert(1) drop-shadow(0 20px 35px #13246e24);
+  }
+}

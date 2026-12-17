@@ -83,6 +83,24 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def method_not_allowed(self):
+        # The console is read-only: say so with 405 + Allow instead of
+        # BaseHTTPRequestHandler's default 501 for unimplemented verbs.
+        if not is_loopback(urlsplit('//' + (self.headers.get('Host') or '')).hostname):
+            self.send_error(421)
+            return
+        data = b'Method Not Allowed\n'
+        self.send_response(405)
+        self.send_header('Allow', 'GET')
+        self.send_header('Content-Type', 'text/plain; charset=utf-8')
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('Content-Length', str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    do_POST = do_PUT = do_PATCH = do_DELETE = do_OPTIONS = method_not_allowed
+
     def log_message(self, *args):
         pass
 

@@ -66,10 +66,32 @@ function renderEpisodes() {
       ["Recoveries", String(ep.recoveries)],
       ["Trace root", ep.trace_root],
     ]) {
-      dl.append(
-        node("dt", label),
-        node("dd", value, label === "Trace root" ? "hash" : ""),
-      );
+      const dd = node("dd", "", label === "Trace root" ? "hash" : "");
+      dd.append(node("span", value));
+      if (label === "Trace root") {
+        const copy = node("button", "Copy", "copy-hash");
+        copy.type = "button";
+        copy.setAttribute("aria-label", "Copy trace root");
+        copy.addEventListener("click", async () => {
+          try {
+            if (navigator.clipboard?.writeText) {
+              await navigator.clipboard.writeText(value);
+            } else {
+              const area = node("textarea", value);
+              document.body.append(area);
+              area.select();
+              document.execCommand("copy");
+              area.remove();
+            }
+            copy.textContent = "Copied";
+          } catch {
+            copy.textContent = "Copy failed";
+          }
+          setTimeout(() => (copy.textContent = "Copy"), 1500);
+        });
+        dd.append(copy);
+      }
+      dl.append(node("dt", label), dd);
     }
     body.append(dl);
     detail.append(summary, body);

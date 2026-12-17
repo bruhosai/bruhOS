@@ -81,3 +81,15 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_meta_labels_blank_body_instead_of_dangling_separator():
+    from pathlib import Path
+    web = Path(__file__).parent.parent / 'bruhos/dashboard/web'
+    js = (web / 'app.js').read_text()
+    # A trace header with a blank/whitespace/missing body used to render
+    # the episode meta as " · 3 skill steps" (or "null · ..."); the meta
+    # line must name the body as unknown instead of a dangling separator.
+    assert 'const bodyLabel = String(ep.body ?? "").trim() || "Unknown body";' in js
+    assert '`${bodyLabel} · ${ep.n_steps} skill' in js
+    assert '`${ep.body} ·' not in js

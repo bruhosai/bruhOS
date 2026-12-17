@@ -432,7 +432,7 @@ footer p {
   padding: 8px 14px;
   background: #fff;
   color: var(--cobalt-d);
-  border-radius: 8px;
+  border-radius: 999px;
   transform: translateY(-160%);
   z-index: 10;
 }

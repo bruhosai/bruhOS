@@ -6,6 +6,8 @@ const node = (tag, text, className) => {
   if (className) element.className = className;
   return element;
 };
+const fmt = (value) =>
+  typeof value === "number" ? value.toLocaleString("en-US") : String(value);
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
@@ -39,7 +41,7 @@ function renderEpisodes() {
       node("div", ep.instruction, "episode-title"),
       node(
         "div",
-        `${ep.body} · ${ep.n_steps} skill ${ep.n_steps === 1 ? "step" : "steps"}`,
+        `${ep.body} · ${fmt(ep.n_steps)} skill ${ep.n_steps === 1 ? "step" : "steps"}`,
         "episode-meta mono",
       ),
     );
@@ -63,7 +65,7 @@ function renderEpisodes() {
       ["Episode", ep.episode_id],
       ["Brain", ep.brain],
       ["Result", ep.end_reason],
-      ["Recoveries", String(ep.recoveries)],
+      ["Recoveries", fmt(ep.recoveries)],
       ["Trace root", ep.trace_root],
     ]) {
       dl.append(
@@ -104,7 +106,7 @@ async function update() {
     $("verified-label").textContent = verifiedCount === 1
       ? "trace verified" : "traces verified";
     $("refresh").textContent = data.skipped
-      ? `UPDATED JUST NOW · ${data.skipped} UNREADABLE EPISODES SKIPPED`
+      ? `UPDATED JUST NOW · ${fmt(data.skipped)} UNREADABLE EPISODES SKIPPED`
       : "LOCAL DATA · UPDATED JUST NOW";
     const serialized = JSON.stringify(data.episodes);
     if (serialized !== lastEpisodes) {

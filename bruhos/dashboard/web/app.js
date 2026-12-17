@@ -6,6 +6,13 @@ const node = (tag, text, className) => {
   if (className) element.className = className;
   return element;
 };
+// Only touch the DOM when the text actually changes: update() runs every
+// 2 seconds, and rewriting identical textContent still replaces the text
+// node — inside the connection pill's role="status" live region that
+// mutation can re-announce "Trace console connected" on every poll.
+const setText = (element, text) => {
+  if (element.textContent !== text) element.textContent = text;
+};
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
@@ -93,19 +100,26 @@ async function update() {
     if (!response.ok) throw new Error("Status unavailable");
     const data = await response.json();
     $("connection").classList.remove("offline");
-    $("connection").lastElementChild.textContent = "Trace console connected";
-    $("mode").textContent = "SAVED EPISODES · READ ONLY";
-    $("version").textContent = `bruhOS ${data.version}`;
-    $("total").textContent = data.episodes.length;
-    $("episode-label").textContent =
-      data.episodes.length === 1 ? "recent episode" : "recent episodes";
+    setText($("connection").lastElementChild, "Trace console connected");
+    setText($("mode"), "SAVED EPISODES · READ ONLY");
+    setText($("version"), `bruhOS ${data.version}`);
+    setText($("total"), String(data.episodes.length));
+    setText(
+      $("episode-label"),
+      data.episodes.length === 1 ? "recent episode" : "recent episodes",
+    );
     const verifiedCount = data.episodes.filter((ep) => ep.verified).length;
-    $("verified").textContent = verifiedCount;
-    $("verified-label").textContent = verifiedCount === 1
-      ? "trace verified" : "traces verified";
-    $("refresh").textContent = data.skipped
-      ? `UPDATED JUST NOW · ${data.skipped} UNREADABLE EPISODES SKIPPED`
-      : "LOCAL DATA · UPDATED JUST NOW";
+    setText($("verified"), String(verifiedCount));
+    setText(
+      $("verified-label"),
+      verifiedCount === 1 ? "trace verified" : "traces verified",
+    );
+    setText(
+      $("refresh"),
+      data.skipped
+        ? `UPDATED JUST NOW · ${data.skipped} UNREADABLE EPISODES SKIPPED`
+        : "LOCAL DATA · UPDATED JUST NOW",
+    );
     const serialized = JSON.stringify(data.episodes);
     if (serialized !== lastEpisodes) {
       lastEpisodes = serialized;
@@ -114,10 +128,13 @@ async function update() {
     }
   } catch {
     $("connection").classList.add("offline");
-    $("connection").lastElementChild.textContent = "Trace console disconnected";
-    $("refresh").textContent = episodes.length
-      ? "SHOWING LAST RECEIVED DATA"
-      : "WAITING FOR TRACE CONSOLE";
+    setText($("connection").lastElementChild, "Trace console disconnected");
+    setText(
+      $("refresh"),
+      episodes.length
+        ? "SHOWING LAST RECEIVED DATA"
+        : "WAITING FOR TRACE CONSOLE",
+    );
     if (!lastEpisodes)
       $("episodes").replaceChildren(
         node(

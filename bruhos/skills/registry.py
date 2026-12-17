@@ -91,6 +91,14 @@ def validate(call: SkillCall) -> SkillCall:
             raise SkillError(f"{call.skill}.{k}: expected {a.type.__name__}, got {v!r}") from e
         if isinstance(v, float) and not math.isfinite(v):
             raise SkillError(f"{call.skill}.{k}: must be a finite number, got {v!r}")
+        if isinstance(v, int) and abs(v) > 2**53 - 1:
+            # Skill args cross JSON (brain plans, canonical trace hashing, the dashboard),
+            # where integers past 2**53 - 1 lose precision in other consumers; a huge
+            # enough int even makes canonical JSON raise at seal time. Reject it here,
+            # before the minimum/choices messages below would repr() it and raise
+            # ValueError instead of SkillError.
+            raise SkillError(f"{call.skill}.{k}: must be a JSON safe integer, "
+                             f"got an integer with {v.bit_length()} bits")
         if a.minimum is not None and v < a.minimum:
             raise SkillError(f"{call.skill}.{k}: must be >= {a.minimum}, got {v!r}")
         if a.choices and v not in a.choices:

@@ -62,3 +62,15 @@ def test_shorthand_rejects_duplicate_arg():
 def test_catalog_hash_stable():
     assert catalog_hash() == catalog_hash()
     assert catalog_hash().startswith("sha256:")
+
+
+def test_int_args_must_be_json_safe_integers():
+    # 2**53 is the first integer JSON consumers (JS dashboard, other languages)
+    # cannot represent exactly; far larger ints make canonical trace JSON raise.
+    assert validate(SkillCall("follow_line", {"steps": 2**53 - 1})).args["steps"] == 2**53 - 1
+    with pytest.raises(SkillError, match="safe integer"):
+        validate(SkillCall("follow_line", {"steps": 2**53}))
+    with pytest.raises(SkillError, match="safe integer"):
+        validate(SkillCall("follow_line", {"steps": 10**5000}))
+    with pytest.raises(SkillError, match="safe integer"):
+        validate(SkillCall("follow_line", {"steps": -(10**5000)}))

@@ -81,3 +81,15 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_sky_fills_use_wide_gamut_on_p3_displays():
+    from bruhos.dashboard import WEB
+    css = (WEB / 'styles.css').read_text()
+    # The dashboard has no SVG fills; its sky/halo fills are CSS gradients
+    # specified only in sRGB, so wide-gamut displays render them duller
+    # than intended. P3 values apply only where the display supports them,
+    # and the sRGB declarations remain as the fallback.
+    assert '@media (color-gamut: p3)' in css
+    assert css.count('color(display-p3') >= 5
+    assert '#3a8fec' in css

@@ -81,3 +81,21 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_filter_change_uses_guarded_view_transition():
+    from pathlib import Path
+
+    web = Path(__file__).parents[1] / 'bruhos' / 'dashboard' / 'web'
+    js = (web / 'app.js').read_text()
+    css = (web / 'styles.css').read_text()
+    # Filter clicks crossfade via the View Transition API only when it
+    # exists and the user has not asked for reduced motion; the 2s poll
+    # re-render must never animate.
+    assert js.count('document.startViewTransition') == 2
+    assert 'prefers-reduced-motion: reduce' in js
+    assert 'startViewTransition' not in js.split('async function poll')[1]
+    assert '::view-transition-old(root)' in css
+    assert '::view-transition-new(root)' in css
+    reduced = css.split('@media (prefers-reduced-motion: reduce)')[1]
+    assert 'animation: none' in reduced

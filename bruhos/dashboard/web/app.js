@@ -78,10 +78,18 @@ function renderEpisodes() {
 }
 for (const button of document.querySelectorAll("[data-filter]")) {
   button.addEventListener("click", () => {
-    selected = button.dataset.filter;
-    for (const other of document.querySelectorAll("[data-filter]"))
-      other.setAttribute("aria-pressed", String(other === button));
-    renderEpisodes();
+    const applyFilter = () => {
+      selected = button.dataset.filter;
+      for (const other of document.querySelectorAll("[data-filter]"))
+        other.setAttribute("aria-pressed", String(other === button));
+      renderEpisodes();
+    };
+    if (
+      document.startViewTransition &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      document.startViewTransition(applyFilter);
+    else applyFilter();
   });
 }
 async function update() {

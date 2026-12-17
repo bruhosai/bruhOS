@@ -200,7 +200,13 @@ class ElizaBridgeBody(Body):
                 if self._halted.is_set() or self._deadman.is_set():
                     ok = False
                     break
-                time.sleep(w["heartbeat_s"])
+                # Never sleep past the deadline: a heartbeat interval longer than
+                # the remaining walk would otherwise extend the primitive (and
+                # revive motion with a walk.set sent after it should have stopped).
+                remaining = end - time.monotonic()
+                time.sleep(min(max(w["heartbeat_s"], 0.01), remaining))
+                if time.monotonic() >= end:
+                    break
                 if not self._send("walk.set", params).get("ok"):
                     ok = False
                     break

@@ -112,6 +112,7 @@ async function update() {
       episodes = data.episodes;
       renderEpisodes();
     }
+    document.querySelector(".filters").removeAttribute("inert");
   } catch {
     $("connection").classList.add("offline");
     $("connection").lastElementChild.textContent = "Trace console disconnected";

@@ -48,7 +48,11 @@ _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.MULTILINE)
 
 def parse_plan(raw: Any) -> list[SkillCall]:
     """Accept ``{"plan": [...]}``, a list of ``{"skill", "args"}`` objects, or shorthand strings."""
-    if isinstance(raw, (bytes, str)):
+    # A model in JSON mode sometimes double-encodes: the content is a JSON string
+    # whose value is the plan JSON. Decode at most twice so that still parses.
+    for _ in range(2):
+        if not isinstance(raw, (bytes, str)):
+            break
         text = _FENCE.sub("", raw.decode() if isinstance(raw, bytes) else raw).strip()
         raw = json.loads(text)
     guard_no_joint_actions(raw)

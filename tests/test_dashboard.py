@@ -81,3 +81,21 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_eyebrow_text_has_readable_contrast_on_sky():
+    from pathlib import Path
+    import re
+
+    css = (
+        Path(__file__).parents[1]
+        / 'bruhos' / 'dashboard' / 'web' / 'styles.css'
+    ).read_text()
+    # Eyebrow labels are 10px text over the sky gradient; inheriting the
+    # white body color gives only ~2.3-3.3:1 against the gradient stops,
+    # below WCAG AA 4.5:1 for small text. The dark cobalt already used
+    # for other text on the sky (portrait note, trace note, footer)
+    # gives ~4.2:1 at the darkest stop and more elsewhere.
+    eyebrow = re.search(r'^\.eyebrow \{([^}]*)\}', css, re.MULTILINE)
+    assert eyebrow is not None
+    assert 'color: var(--cobalt-d);' in eyebrow.group(1)

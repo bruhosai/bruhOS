@@ -111,6 +111,7 @@ summary:focus-visible {
 .eyebrow {
   font-size: 10px;
   letter-spacing: 0.19em;
+  color: var(--cobalt-d);
 }
 .hero h1 {
   font-size: clamp(56px, 6vw, 86px);

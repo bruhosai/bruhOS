@@ -28,6 +28,11 @@ from .qwen_vl import QwenVLPlanner
 
 _JSON_TYPES = {"str": "string", "int": "integer", "float": "number", "bool": "boolean"}
 
+# A constrained decoder must not be able to emit an unbounded plan: every skill is
+# step-budgeted, but without a cap here the plan itself is not. Eval/example plans
+# are at most 5 calls; 20 leaves generous headroom for compound instructions.
+MAX_PLAN_CALLS = 20
+
 
 def _ask(objects: list[tuple[str, float]], instruction: str, holding: str | None = None) -> str:
     seen = [{"name": n, "distance_m": d} for n, d in objects]
@@ -74,7 +79,8 @@ def plan_schema(catalog: list[dict[str, Any]]) -> dict[str, Any]:
             "required": ["skill", "args"],
             "additionalProperties": False,
         })
-    return {"type": "object", "properties": {"plan": {"type": "array", "items": {"anyOf": calls}}},
+    return {"type": "object", "properties": {"plan": {"type": "array", "maxItems": MAX_PLAN_CALLS,
+                                                        "items": {"anyOf": calls}}},
             "required": ["plan"], "additionalProperties": False}
 
 

@@ -274,6 +274,25 @@ summary:focus-visible {
   font-size: 18px;
   margin-right: 5px;
 }
+.panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.export-button {
+  border: 1px solid #2443d81a;
+  background: #fff;
+  color: var(--cobalt-d);
+  font-size: 12px;
+  border-radius: 999px;
+  padding: 8px 14px;
+  white-space: nowrap;
+}
+.export-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 .filters {
   display: flex;
   gap: 3px;

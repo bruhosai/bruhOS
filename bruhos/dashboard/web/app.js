@@ -9,12 +9,16 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
-function renderEpisodes() {
-  const filtered = episodes.filter(
+function filteredEpisodes() {
+  return episodes.filter(
     (ep) =>
       selected === "all" ||
       (selected === "completed" ? ep.success : !ep.success),
   );
+}
+function renderEpisodes() {
+  const filtered = filteredEpisodes();
+  $("export-episodes").disabled = !filtered.length;
   const list = $("episodes");
   list.replaceChildren();
   if (!filtered.length) {
@@ -84,6 +88,29 @@ for (const button of document.querySelectorAll("[data-filter]")) {
     renderEpisodes();
   });
 }
+$("export-episodes").addEventListener("click", () => {
+  const filtered = filteredEpisodes();
+  if (!filtered.length) return;
+  const payload = JSON.stringify(
+    {
+      exported_at: new Date().toISOString(),
+      filter: selected,
+      episodes: filtered,
+    },
+    null,
+    2,
+  );
+  const url = URL.createObjectURL(
+    new Blob([payload], { type: "application/json" }),
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "bruhos-episodes.json";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+});
 async function update() {
   try {
     const response = await fetch("/status", {

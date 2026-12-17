@@ -57,7 +57,7 @@ summary:focus-visible {
   letter-spacing: 0.04em;
 }
 .nav {
-  height: 96px;
+  min-height: 96px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -452,7 +452,7 @@ footer p {
 }
 @media (max-width: 760px) {
   .nav {
-    height: 78px;
+    min-height: 78px;
   }
   .console {
     display: none;

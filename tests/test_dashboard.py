@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import Handler, WEB, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,11 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_filter_buttons_support_arrow_key_navigation():
+    app = (WEB / 'app.js').read_text()
+    for key in ('ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End'):
+        assert f'event.key === "{key}"' in app
+    assert 'filterButtons[next].focus()' in app
+    assert 'event.preventDefault()' in app

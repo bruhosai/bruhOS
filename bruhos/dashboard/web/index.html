@@ -30,8 +30,13 @@
           >
         </div>
       </header>
+      <nav class="section-nav" aria-label="Dashboard sections">
+        <a href="#overview">Overview</a
+        ><a href="#trace-source">Trace source</a
+        ><a href="#activity">Robot activity</a>
+      </nav>
       <main>
-        <section class="hero" aria-labelledby="heading">
+        <section class="hero" id="overview" aria-labelledby="heading">
           <div class="hero-copy">
             <div class="eyebrow mono">
               THE SKILL OS THAT STANDS NEXT TO THE ROBOT
@@ -59,7 +64,7 @@
             <div class="portrait-note mono">CONTROL STAYS ON THE BODY.</div>
           </div>
         </section>
-        <section class="runtime-strip" aria-label="Trace source">
+        <section class="runtime-strip" id="trace-source" aria-label="Trace source">
           <div><span class="mono label">SOURCE</span><strong>Local episodes</strong></div>
           <div><span class="mono label">ACCESS</span><strong>Read only</strong></div>
           <div><span class="mono label">REFRESH</span><strong>Every 2 seconds</strong></div>

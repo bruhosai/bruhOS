@@ -4,7 +4,7 @@ import json
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 import pytest
 
@@ -81,3 +81,17 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+@pytest.mark.parametrize('method', ['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'])
+def test_read_only_console_rejects_non_get_with_405(tmp_path, method):
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    try:
+        request = Request(f'http://127.0.0.1:{server.server_port}/status', method=method)
+        with pytest.raises(HTTPError) as err:
+            urlopen(request)
+        assert err.value.code == 405
+        assert err.value.headers['Allow'] == 'GET'
+    finally:
+        server.shutdown();server.server_close();worker.join(2)

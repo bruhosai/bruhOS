@@ -609,3 +609,30 @@ footer p {
     scroll-behavior: auto;
   }
 }
+@media (color-gamut: p3) {
+  body {
+    background: color(display-p3 0.16 0.53 0.97);
+  }
+  .sky {
+    background:
+      radial-gradient(
+        ellipse at 75% 23%,
+        color(display-p3 0.89 0.96 1 / 0.68),
+        transparent 50%
+      ),
+      linear-gradient(
+        155deg,
+        color(display-p3 0.16 0.53 0.97) 0%,
+        color(display-p3 0.34 0.67 0.99) 44%,
+        color(display-p3 0.68 0.87 1) 100%
+      );
+  }
+  .halo {
+    background: radial-gradient(
+      closest-side,
+      color(display-p3 1 1 1 / 0.6),
+      color(display-p3 0.83 0.93 1 / 0.25) 55%,
+      transparent 95%
+    );
+  }
+}

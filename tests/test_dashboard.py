@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,15 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_filter_persists_in_url_hash():
+    app_js = (Path(__file__).parent.parent
+              / 'bruhos' / 'dashboard' / 'web' / 'app.js').read_text()
+    # Restored on load / back-forward, written without a history entry or
+    # scroll jump, and anchor hashes (#activity) must not reset the filter.
+    assert 'new URLSearchParams(location.hash.slice(1)).get("filter")' in app_js
+    assert 'addEventListener("hashchange"' in app_js
+    assert 'history.replaceState(' in app_js
+    assert '`#filter=${selected}`' in app_js
+    assert 'if (value === null) return;' in app_js

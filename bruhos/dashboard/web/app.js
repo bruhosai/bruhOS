@@ -8,13 +8,19 @@ const node = (tag, text, className) => {
 };
 let episodes = [];
 let selected = "all";
+let query = "";
 let lastEpisodes = "";
 function renderEpisodes() {
-  const filtered = episodes.filter(
-    (ep) =>
+  const needle = query.trim().toLowerCase();
+  const filtered = episodes.filter((ep) => {
+    const statusMatches =
       selected === "all" ||
-      (selected === "completed" ? ep.success : !ep.success),
-  );
+      (selected === "completed" ? ep.success : !ep.success);
+    if (!statusMatches || !needle) return statusMatches;
+    return [ep.instruction, ep.body, ep.brain, ep.episode_id, ep.end_reason]
+      .map((value) => String(value ?? "").toLowerCase())
+      .some((value) => value.includes(needle));
+  });
   const list = $("episodes");
   list.replaceChildren();
   if (!filtered.length) {
@@ -22,7 +28,9 @@ function renderEpisodes() {
       node(
         "div",
         episodes.length
-          ? "No episodes match this filter."
+          ? needle
+            ? "No episodes match your search."
+            : "No episodes match this filter."
           : "No robot activity yet. Completed skills will appear here.",
         "empty",
       ),
@@ -84,6 +92,10 @@ for (const button of document.querySelectorAll("[data-filter]")) {
     renderEpisodes();
   });
 }
+$("episode-search").addEventListener("input", (event) => {
+  query = event.target.value;
+  renderEpisodes();
+});
 async function update() {
   try {
     const response = await fetch("/status", {

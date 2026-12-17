@@ -34,7 +34,7 @@ function renderEpisodes() {
     const summary = node("summary", "");
     const icon = node("span", ep.success ? "✳" : "↻", "episode-icon");
     icon.setAttribute("aria-hidden", "true");
-    const title = node("div", "");
+    const title = node("div", "", "episode-heading");
     title.append(
       node("div", ep.instruction, "episode-title"),
       node(

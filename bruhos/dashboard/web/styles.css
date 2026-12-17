@@ -350,6 +350,7 @@ summary:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: end;
+  text-align: end;
   gap: 6px;
   font-size: 12px;
 }

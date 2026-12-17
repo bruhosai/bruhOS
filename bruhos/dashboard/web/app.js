@@ -6,6 +6,53 @@ const node = (tag, text, className) => {
   if (className) element.className = className;
   return element;
 };
+const RATING_KEY = "bruhos-episode-ratings";
+function loadRatings() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(RATING_KEY) || "{}");
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? parsed : {};
+  } catch { return {}; }
+}
+function saveRating(episodeId, rating) {
+  const ratings = loadRatings();
+  if (rating) ratings[episodeId] = rating; else delete ratings[episodeId];
+  try { localStorage.setItem(RATING_KEY, JSON.stringify(ratings)); } catch {}
+}
+function ratingControl(ep) {
+  const wrap = node("div", "", "episode-rating");
+  const label = node("span", "", "episode-rating-label mono");
+  const buttons = [];
+  const paint = (rating) => {
+    label.textContent = rating
+      ? `Your rating: ${rating}/5 (saved locally)`
+      : "Rate this episode (saved locally)";
+    buttons.forEach((button, index) => {
+      const active = index < rating;
+      button.textContent = active ? "★" : "☆";
+      button.setAttribute("aria-pressed", String(index + 1 === rating));
+      button.classList.toggle("active", active);
+    });
+  };
+  for (let value = 1; value <= 5; value += 1) {
+    const button = node("button", "☆", "rating-star");
+    button.type = "button";
+    button.setAttribute("aria-label",
+      `Rate episode ${value} star${value === 1 ? "" : "s"}`);
+    button.addEventListener("click", () => {
+      const current = loadRatings()[ep.episode_id] || 0;
+      const next = current === value ? 0 : value;
+      saveRating(ep.episode_id, next);
+      paint(next);
+    });
+    buttons.push(button);
+    wrap.append(button);
+  }
+  wrap.append(label);
+  const stored = loadRatings()[ep.episode_id];
+  paint(Number.isInteger(stored) && stored >= 1 && stored <= 5 ? stored : 0);
+  return wrap;
+}
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
@@ -71,7 +118,7 @@ function renderEpisodes() {
         node("dd", value, label === "Trace root" ? "hash" : ""),
       );
     }
-    body.append(dl);
+    body.append(dl, ratingControl(ep));
     detail.append(summary, body);
     list.append(detail);
   }

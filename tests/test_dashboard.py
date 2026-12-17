@@ -81,3 +81,16 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_has_local_episode_rating():
+    from pathlib import Path
+    web = Path(__file__).resolve().parent.parent / 'bruhos' / 'dashboard' / 'web'
+    js = (web / 'app.js').read_text()
+    css = (web / 'styles.css').read_text()
+    assert 'bruhos-episode-ratings' in js
+    assert 'localStorage.getItem(RATING_KEY)' in js
+    assert 'localStorage.setItem(RATING_KEY' in js
+    assert 'ratingControl(ep)' in js
+    assert 'aria-pressed' in js
+    assert '.episode-rating' in css

@@ -81,3 +81,14 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_filter_buttons_share_full_width_bar_equally():
+    from pathlib import Path
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    # At <=440px .filters is width:100%; content-sized flex-basis left the
+    # leftover width as uneven space-between gaps. Buttons must grow from
+    # a zero basis so they split the bar evenly.
+    narrow = css.split('@media (max-width: 440px)', 1)[1]
+    button = narrow.split('.filters button {', 1)[1].split('}', 1)[0]
+    assert 'flex: 1 1 0;' in button

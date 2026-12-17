@@ -2,6 +2,7 @@ from functools import partial
 from http.server import ThreadingHTTPServer
 import json
 import threading
+from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import urlopen
@@ -81,3 +82,9 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_font_size_adjusts_for_fallback_fonts():
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    body = css.split('body {', 1)[1].split('}', 1)[0]
+    assert 'font-size-adjust: from-font;' in body

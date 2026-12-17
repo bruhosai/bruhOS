@@ -201,6 +201,7 @@ summary:focus-visible {
   color: var(--cobalt-d);
   font-size: 9px;
   letter-spacing: 0.15em;
+  margin-inline-end: -0.15em;
 }
 .runtime-strip {
   display: grid;
@@ -246,6 +247,7 @@ summary:focus-visible {
   font-size: 10px;
   text-align: right;
   color: var(--ice);
+  margin-inline-end: -0.04em;
 }
 .activity-panel {
   border: 1px solid #ffffffb3;
@@ -424,6 +426,7 @@ footer p {
   margin-top: 16px;
   font-size: 9px;
   letter-spacing: 0.13em;
+  margin-inline-end: -0.13em;
 }
 .skip {
   position: fixed;

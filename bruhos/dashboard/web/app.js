@@ -76,14 +76,28 @@ function renderEpisodes() {
     list.append(detail);
   }
 }
-for (const button of document.querySelectorAll("[data-filter]")) {
+const filterButtons = [...document.querySelectorAll("[data-filter]")];
+filterButtons.forEach((button, index) => {
   button.addEventListener("click", () => {
     selected = button.dataset.filter;
-    for (const other of document.querySelectorAll("[data-filter]"))
+    for (const other of filterButtons)
       other.setAttribute("aria-pressed", String(other === button));
     renderEpisodes();
   });
-}
+  button.addEventListener("keydown", (event) => {
+    const last = filterButtons.length - 1;
+    let next;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown")
+      next = index === last ? 0 : index + 1;
+    else if (event.key === "ArrowLeft" || event.key === "ArrowUp")
+      next = index === 0 ? last : index - 1;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = last;
+    else return;
+    event.preventDefault();
+    filterButtons[next].focus();
+  });
+});
 async function update() {
   try {
     const response = await fetch("/status", {

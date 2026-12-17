@@ -46,6 +46,21 @@ summary:focus-visible {
   background: var(--cobalt);
   color: #fff;
 }
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track {
+  background: var(--ice);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--cobalt);
+  border: 2px solid var(--ice);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--cobalt-d);
+}
 .shell {
   max-width: 1440px;
   margin: auto;

@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import WEB, Handler, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_poll_period_is_measured_from_fetch_start():
+    # The console advertises "Every 2 seconds"; scheduling a fixed 2s
+    # delay after update() finishes makes the real period
+    # fetch-duration + 2s, so a slow /status stretches every cycle.
+    script = (WEB / 'app.js').read_text()
+    assert 'const started = performance.now();' in script
+    assert 'Math.max(0, 2000 - (performance.now() - started))' in script
+    assert 'setTimeout(poll, 2000)' not in script

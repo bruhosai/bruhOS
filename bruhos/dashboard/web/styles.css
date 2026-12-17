@@ -609,3 +609,47 @@ footer p {
     scroll-behavior: auto;
   }
 }
+
+/* Each episode summary is its own grid, so its auto-sized result column
+   ("Completed" vs "Stopped / failed") shifts the title column from row to
+   row. Where subgrid is supported, share one set of tracks across all
+   episodes so icon/title/result/chevron line up; elsewhere the per-row
+   grid above is unchanged. */
+@supports (grid-template-columns: subgrid) {
+  #episodes {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto 18px;
+    column-gap: 16px;
+    padding: 0 26px;
+  }
+  .episode {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .episode summary {
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+    gap: 0;
+  }
+  .detail,
+  .empty {
+    grid-column: 1 / -1;
+  }
+  .empty {
+    padding-inline: 0;
+  }
+  @media (max-width: 760px) {
+    #episodes {
+      grid-template-columns: 30px minmax(0, 1fr) auto 12px;
+      column-gap: 10px;
+      padding: 0 18px;
+    }
+  }
+  @media (max-width: 440px) {
+    #episodes {
+      grid-template-columns: minmax(0, 1fr) auto 10px;
+    }
+  }
+}

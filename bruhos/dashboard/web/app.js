@@ -115,6 +115,8 @@ async function update() {
   } catch {
     $("connection").classList.add("offline");
     $("connection").lastElementChild.textContent = "Trace console disconnected";
+    if ($("mode").textContent === "Checking environment")
+      $("mode").textContent = "ENVIRONMENT UNAVAILABLE";
     $("refresh").textContent = episodes.length
       ? "SHOWING LAST RECEIVED DATA"
       : "WAITING FOR TRACE CONSOLE";

@@ -434,10 +434,12 @@ footer p {
   color: var(--cobalt-d);
   border-radius: 8px;
   transform: translateY(-160%);
+  clip-path: inset(50%);
   z-index: 10;
 }
 .skip:focus {
   transform: none;
+  clip-path: none;
 }
 @media (min-width: 1600px) {
   .hero {

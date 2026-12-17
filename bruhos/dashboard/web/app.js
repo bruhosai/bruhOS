@@ -6,6 +6,32 @@ const node = (tag, text, className) => {
   if (className) element.className = className;
   return element;
 };
+async function copyText(text) {
+  // navigator.clipboard needs a secure context: localhost qualifies, but
+  // the console served over plain http on a LAN address does not.
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fall through to the legacy path below.
+  }
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.append(area);
+  area.select();
+  try {
+    return document.execCommand("copy");
+  } catch {
+    return false;
+  } finally {
+    area.remove();
+  }
+}
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
@@ -66,10 +92,21 @@ function renderEpisodes() {
       ["Recoveries", String(ep.recoveries)],
       ["Trace root", ep.trace_root],
     ]) {
-      dl.append(
-        node("dt", label),
-        node("dd", value, label === "Trace root" ? "hash" : ""),
-      );
+      const dd = node("dd", "", label === "Trace root" ? "hash" : "");
+      dd.append(node("span", value));
+      if (label === "Episode") {
+        const copy = node("button", "Copy", "copy-id mono");
+        copy.type = "button";
+        copy.setAttribute("aria-label", `Copy episode ID ${value}`);
+        copy.addEventListener("click", async () => {
+          copy.textContent = (await copyText(value)) ? "Copied" : "Copy failed";
+          setTimeout(() => {
+            if (copy.isConnected) copy.textContent = "Copy";
+          }, 1500);
+        });
+        dd.append(copy);
+      }
+      dl.append(node("dt", label), dd);
     }
     body.append(dl);
     detail.append(summary, body);

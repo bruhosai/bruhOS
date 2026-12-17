@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_header_stays_visible_while_scrolling():
+    css = (Path(__file__).parent.parent / 'bruhos/dashboard/web/styles.css').read_text()
+    nav = css.split('.nav {', 1)[1].split('}', 1)[0]
+    assert 'position: sticky' in nav
+    assert 'top: 0' in nav
+    assert 'background:' in nav
+    activity = css.split('.activity {', 1)[1].split('}', 1)[0]
+    assert 'scroll-margin-top: 120px' in activity

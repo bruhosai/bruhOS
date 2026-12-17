@@ -9,7 +9,56 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+let pendingReveal = true;
+function linkedEpisodeId() {
+  const match = location.hash.match(/^#episode=(.+)$/);
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return null;
+  }
+}
+function episodeLink(episodeId) {
+  return `${location.origin}${location.pathname}#episode=${encodeURIComponent(episodeId)}`;
+}
+async function copyText(text) {
+  // navigator.clipboard only exists in secure contexts; the console is
+  // often reached over plain http on a LAN address, so fall back.
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.append(area);
+  area.select();
+  try {
+    if (!document.execCommand("copy")) throw new Error("copy failed");
+  } finally {
+    area.remove();
+  }
+}
 function renderEpisodes() {
+  const linked = linkedEpisodeId();
+  if (
+    linked &&
+    selected !== "all" &&
+    episodes.some((ep) => ep.episode_id === linked) &&
+    !episodes.some(
+      (ep) =>
+        ep.episode_id === linked &&
+        (selected === "completed" ? ep.success : !ep.success),
+    )
+  ) {
+    // A shared link must not land on an episode hidden by the filter.
+    selected = "all";
+    for (const other of document.querySelectorAll("[data-filter]"))
+      other.setAttribute("aria-pressed", String(other.dataset.filter === "all"));
+  }
   const filtered = episodes.filter(
     (ep) =>
       selected === "all" ||
@@ -31,6 +80,8 @@ function renderEpisodes() {
   }
   for (const ep of filtered) {
     const detail = node("details", "", "episode");
+    detail.dataset.episodeId = ep.episode_id;
+    if (ep.episode_id === linked) detail.open = true;
     const summary = node("summary", "");
     const icon = node("span", ep.success ? "✳" : "↻", "episode-icon");
     icon.setAttribute("aria-hidden", "true");
@@ -71,7 +122,20 @@ function renderEpisodes() {
         node("dd", value, label === "Trace root" ? "hash" : ""),
       );
     }
-    body.append(dl);
+    const copy = node("button", "Copy episode link", "copy-link");
+    copy.type = "button";
+    copy.addEventListener("click", async () => {
+      const link = episodeLink(ep.episode_id);
+      history.replaceState(null, "", link);
+      try {
+        await copyText(link);
+        copy.textContent = "Link copied";
+      } catch {
+        copy.textContent = "Copy failed — link is in the address bar";
+      }
+      setTimeout(() => (copy.textContent = "Copy episode link"), 2000);
+    });
+    body.append(dl, copy);
     detail.append(summary, body);
     list.append(detail);
   }
@@ -84,6 +148,12 @@ for (const button of document.querySelectorAll("[data-filter]")) {
     renderEpisodes();
   });
 }
+window.addEventListener("hashchange", () => {
+  renderEpisodes();
+  document
+    .querySelector(`[data-episode-id="${CSS.escape(linkedEpisodeId() ?? "")}"]`)
+    ?.scrollIntoView({ block: "start" });
+});
 async function update() {
   try {
     const response = await fetch("/status", {
@@ -111,6 +181,14 @@ async function update() {
       lastEpisodes = serialized;
       episodes = data.episodes;
       renderEpisodes();
+      if (pendingReveal && linkedEpisodeId()) {
+        pendingReveal = false;
+        document
+          .querySelector(
+            `[data-episode-id="${CSS.escape(linkedEpisodeId())}"]`,
+          )
+          ?.scrollIntoView({ block: "start" });
+      }
     }
   } catch {
     $("connection").classList.add("offline");

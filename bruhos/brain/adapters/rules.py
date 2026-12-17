@@ -62,6 +62,17 @@ class RulesPlanner(Planner):
         if has("drop", "release", "let go", "open your hand"):
             return [_c("release")]
 
+        # Counting asks for every visible object (detect with no target reports the
+        # count and names), not a scan for one named target. Plural nouns do not
+        # resolve through _target, so "count the blocks" / "how many blocks do you
+        # see" otherwise fall through to no plan. Contents of the box are not
+        # visible to detect, so a count scoped to the box stays unplanned.
+        countable = re.search(
+            r"\b(blocks?|cubes?|bricks?|box(?:es)?|bins?|baskets?|balls?|objects?|things?|"
+            + "|".join(sorted(COLORS)) + r")\b", s)
+        if has("count", "how many") and countable and not into_box:
+            return [_c("detect")]
+
         obj = _target(s)
         if has("pick up", "grab", "take", "get", "hold") and obj:
             return [_c("walk_toward", target=obj), _c("grab")]

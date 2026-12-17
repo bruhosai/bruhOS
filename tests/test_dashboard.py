@@ -81,3 +81,19 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_brand_link_contrast_on_darkest_sky_stop():
+    import re
+    from pathlib import Path
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    block = re.search(r'\.brand \{([^}]*)\}', css).group(1)
+    fg = re.search(r'color:\s*(#[0-9a-f]{6})', block).group(1)
+    def lum(hexc):
+        chans = [int(hexc[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        chans = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+                 for c in chans]
+        return 0.2126 * chans[0] + 0.7152 * chans[1] + 0.0722 * chans[2]
+    # Darkest stop of the .sky gradient behind the top-left brand link.
+    ratio = (lum('#3a8fec') + 0.05) / (lum(fg) + 0.05)
+    assert ratio >= 4.5

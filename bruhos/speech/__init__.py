@@ -20,6 +20,13 @@ class SpeechConfig:
     def __post_init__(self) -> None:
         if self.language != "en" and not self.allow_non_english:
             raise ValueError(f"bruhOS is English-first; language={self.language!r} needs allow_non_english=True")
+        primary = (self.language.lower().replace("_", "-").split("-", 1)[0]
+                   if isinstance(self.language, str) else "")
+        model = (self.asr_model.strip().lower().rsplit("/", 1)[-1]
+                 if isinstance(self.asr_model, str) else "")
+        if primary != "en" and model.endswith(".en"):
+            raise ValueError(f"asr_model={self.asr_model!r} is English-only; "
+                             f"language={self.language!r} needs a multilingual ASR model")
 
 
 class ASR(ABC):

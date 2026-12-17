@@ -81,3 +81,21 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_block_borders_use_logical_border_block():
+    from pathlib import Path
+    import re
+
+    css = (
+        Path(__file__).parents[1]
+        / 'bruhos' / 'dashboard' / 'web' / 'styles.css'
+    ).read_text()
+    # Physical border-top/border-bottom pin the runtime strip, panel
+    # head, episode rows and footer rules to the physical block axis;
+    # logical border-block* follows the writing mode like the rest of
+    # the layout, and renders identically in horizontal-tb.
+    assert not re.search(r'^\s*border-(?:top|bottom):', css, re.MULTILINE)
+    assert css.count('border-block:') == 1
+    assert css.count('border-block-start:') == 1
+    assert css.count('border-block-end:') == 2

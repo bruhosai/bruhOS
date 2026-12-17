@@ -609,3 +609,9 @@ footer p {
     scroll-behavior: auto;
   }
 }
+
+@media (pointer: coarse) {
+  .filters button {
+    padding-block: 13px;
+  }
+}

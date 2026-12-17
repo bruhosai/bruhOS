@@ -6,6 +6,29 @@ const node = (tag, text, className) => {
   if (className) element.className = className;
   return element;
 };
+const contrastToggle = $("contrast-toggle");
+function applyContrast(high) {
+  if (high) document.documentElement.dataset.contrast = "high";
+  else delete document.documentElement.dataset.contrast;
+  contrastToggle.setAttribute("aria-pressed", String(high));
+}
+let highContrast = false;
+try {
+  const saved = localStorage.getItem("bruhos-contrast");
+  highContrast = saved
+    ? saved === "high"
+    : matchMedia("(prefers-contrast: more)").matches;
+} catch {
+  highContrast = matchMedia("(prefers-contrast: more)").matches;
+}
+applyContrast(highContrast);
+contrastToggle.addEventListener("click", () => {
+  highContrast = !highContrast;
+  applyContrast(highContrast);
+  try {
+    localStorage.setItem("bruhos-contrast", highContrast ? "high" : "normal");
+  } catch {}
+});
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";

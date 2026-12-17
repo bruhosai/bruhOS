@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import PUBLIC, Handler, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,18 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_public_allowlist_cannot_be_rewritten(tmp_path):
+    # Handler serves any path present in PUBLIC, so an importer must not be
+    # able to add a file outside the web tree to the allowlist (or remove a
+    # real asset) after import.
+    assert PUBLIC['/'].name == 'index.html'
+    secret = tmp_path / 'secret.txt'
+    secret.write_text('private')
+    with pytest.raises(TypeError):
+        PUBLIC['/secret.txt'] = secret
+    with pytest.raises(TypeError):
+        del PUBLIC['/app.js']
+    assert '/secret.txt' not in PUBLIC
+    assert '/app.js' in PUBLIC

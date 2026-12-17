@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import Handler, WEB, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,15 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_detail_shows_duration(tmp_path):
+    ep = Runtime(SimBody(), make_planner('rules')).run('Wave hello.')
+    ep.started_at, ep.ended_at = 100.0, 112.5
+    TraceWriter(tmp_path).write(ep)
+    summary = status_data(tmp_path)['episodes'][0]
+    assert summary['started_at'] == 100.0
+    assert summary['ended_at'] == 112.5
+    app = (WEB / 'app.js').read_text()
+    assert '["Duration", formatDuration(ep)]' in app
+    assert 'ep.ended_at - ep.started_at' in app

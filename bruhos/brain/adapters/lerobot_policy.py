@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 from typing import Any
+from urllib.parse import urlsplit
 
 from bruhos.brain.base import Planner, parse_plan
 from bruhos.schemas import Observation, SkillCall
@@ -24,7 +25,19 @@ class LeRobotPolicyPlanner(Planner):
         self.url = url
         self.timeout = timeout
         self.transport = transport or http_post
-        self.version = f"lerobot_policy:{url}"
+        # version lands in the sealed trace header (and any sink it is published to), so it names
+        # the endpoint without the URL's userinfo, query or fragment, which may carry a token.
+        parts = urlsplit(url)
+        host = parts.hostname or ""
+        if ":" in host:
+            host = f"[{host}]"
+        try:
+            port = parts.port
+        except ValueError:
+            port = None
+        if port:
+            host = f"{host}:{port}"
+        self.version = f"lerobot_policy:{parts.scheme}://{host}{parts.path}" if host else "lerobot_policy"
 
     def plan(self, instruction: str, obs: Observation, catalog: list[dict[str, Any]]) -> list[SkillCall]:
         body = json.dumps({"instruction": instruction, "observation": obs.to_dict(), "skills": catalog}).encode()

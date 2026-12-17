@@ -318,6 +318,7 @@ summary:focus-visible {
   color: var(--cobalt);
 }
 .episode summary:after {
+  align-self: start;
   content: "+";
   font-size: 22px;
   text-align: center;
@@ -327,6 +328,7 @@ summary:focus-visible {
   content: "−";
 }
 .episode-icon {
+  align-self: start;
   width: 36px;
   height: 36px;
   display: grid;
@@ -347,6 +349,7 @@ summary:focus-visible {
   color: #43588e;
 }
 .result {
+  align-self: start;
   display: flex;
   flex-direction: column;
   align-items: end;

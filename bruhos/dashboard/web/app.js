@@ -9,6 +9,32 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+let scrolledHash = "";
+let permalinkPending = true;
+const episodeAnchor = (ep) => `episode-${ep.episode_id}`;
+function revealPermalink(resetFilter = false) {
+  let id;
+  try {
+    id = decodeURIComponent(location.hash.slice(1));
+  } catch {
+    id = location.hash.slice(1);
+  }
+  if (!id.startsWith("episode-")) return;
+  let target = $(id);
+  if (!target && resetFilter && episodes.some((ep) => episodeAnchor(ep) === id)) {
+    selected = "all";
+    for (const button of document.querySelectorAll("[data-filter]"))
+      button.setAttribute("aria-pressed", String(button.dataset.filter === "all"));
+    renderEpisodes();
+    target = $(id);
+  }
+  if (!target) return;
+  target.open = true;
+  if (scrolledHash !== location.hash) {
+    scrolledHash = location.hash;
+    target.scrollIntoView({ block: "start" });
+  }
+}
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -31,6 +57,7 @@ function renderEpisodes() {
   }
   for (const ep of filtered) {
     const detail = node("details", "", "episode");
+    detail.id = episodeAnchor(ep);
     const summary = node("summary", "");
     const icon = node("span", ep.success ? "✳" : "↻", "episode-icon");
     icon.setAttribute("aria-hidden", "true");
@@ -71,11 +98,20 @@ function renderEpisodes() {
         node("dd", value, label === "Trace root" ? "hash" : ""),
       );
     }
-    body.append(dl);
+    const permalink = node("a", "# Permalink to this episode", "episode-permalink mono");
+    permalink.href = `#${encodeURIComponent(episodeAnchor(ep))}`;
+    permalink.setAttribute("aria-label", `Permalink to episode ${ep.episode_id}`);
+    body.append(permalink, dl);
     detail.append(summary, body);
     list.append(detail);
   }
+  revealPermalink(permalinkPending);
+  permalinkPending = false;
 }
+window.addEventListener("hashchange", () => {
+  scrolledHash = "";
+  revealPermalink(true);
+});
 for (const button of document.querySelectorAll("[data-filter]")) {
   button.addEventListener("click", () => {
     selected = button.dataset.filter;

@@ -81,3 +81,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_counter_inverts_images_for_inverted_colors():
+    from bruhos.dashboard import WEB
+    css = (WEB / 'styles.css').read_text()
+    block = css.split('@media (inverted-colors: inverted)', 1)[1]
+    assert '.brand img' in block
+    assert '.portrait img' in block
+    assert block.count('filter: invert(1)') == 2

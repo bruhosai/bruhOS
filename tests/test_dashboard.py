@@ -1,5 +1,6 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
+from pathlib import Path
 import json
 import threading
 from unittest.mock import patch
@@ -81,3 +82,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_print_stylesheet_shows_external_link_urls():
+    css = (
+        Path(__file__).parents[1] / 'bruhos' / 'dashboard' / 'web' / 'styles.css'
+    ).read_text()
+    print_block = css.split('@media print', 1)[1]
+    assert 'a[href^="https://"]::after' in print_block
+    assert 'attr(href)' in print_block

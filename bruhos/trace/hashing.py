@@ -9,8 +9,37 @@ from typing import Any
 from bruhos.schemas import Episode, Step
 
 
+def _ordered(obj: Any, _seen: frozenset[int] = frozenset()) -> Any:
+    """Rebuild ``obj`` with dict keys in the order a JS canonicalizer emits.
+
+    JavaScript's default string sort compares UTF-16 code units, so an
+    astral key (whose first surrogate is 0xD800-0xDBFF) sorts before a
+    BMP key at 0xE000 or above. Python's ``sort_keys`` compares code
+    points and puts that BMP key first, so the two canonicalizers hash
+    different bytes for the same parsed trace. Ordering string keys by
+    their UTF-16BE encoding matches the JS order; ASCII and BMP-only
+    keys keep exactly the order ``sort_keys`` gave them.
+    """
+    if isinstance(obj, dict):
+        if id(obj) in _seen:
+            raise ValueError("Circular reference detected")
+        seen = _seen | {id(obj)}
+        items = [(k, _ordered(v, seen)) for k, v in obj.items()]
+        if all(isinstance(k, str) for k, _ in items):
+            items.sort(key=lambda kv: kv[0].encode("utf-16-be", "surrogatepass"))
+        else:
+            items.sort(key=lambda kv: kv[0])
+        return dict(items)
+    if isinstance(obj, (list, tuple)):
+        if id(obj) in _seen:
+            raise ValueError("Circular reference detected")
+        seen = _seen | {id(obj)}
+        return [_ordered(v, seen) for v in obj]
+    return obj
+
+
 def canonical(obj: Any) -> bytes:
-    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    return json.dumps(_ordered(obj), separators=(",", ":"), ensure_ascii=False).encode()
 
 
 def sha256_hex(b: bytes) -> str:

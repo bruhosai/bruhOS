@@ -384,6 +384,19 @@ summary:focus-visible {
   font-family: var(--mono);
   font-size: 11px;
 }
+.copy-id {
+  margin-left: 10px;
+  border: 1px solid #2443d82e;
+  background: transparent;
+  color: var(--cobalt-d);
+  font-size: 10px;
+  border-radius: 999px;
+  padding: 2px 9px;
+  vertical-align: middle;
+}
+.copy-id:hover {
+  background: #2443d80a;
+}
 .empty {
   padding: 40px 26px;
   text-align: center;

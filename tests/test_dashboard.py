@@ -81,3 +81,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_disclosure_glyph_is_not_announced():
+    from bruhos.dashboard import WEB
+    css = (WEB / 'styles.css').read_text()
+    # Generated +/- glyphs are decorative; empty alternative text keeps
+    # them out of the summary accessible name in supporting browsers.
+    assert 'content: "+" / "";' in css
+    assert 'content: "\u2212" / "";' in css

@@ -81,3 +81,21 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_episode_notes_are_local_per_episode():
+    from pathlib import Path
+    web = Path(__file__).parents[1]/'bruhos'/'dashboard'/'web'
+    app = (web/'app.js').read_text()
+    styles = (web/'styles.css').read_text()
+    # Notes live only in this browser, keyed by the stable episode id,
+    # so the read-only trace data on disk is never mutated.
+    assert 'bruhos-episode-notes-v1' in app
+    assert 'localStorage.getItem(NOTES_KEY)' in app
+    assert 'localStorage.setItem(NOTES_KEY' in app
+    assert 'notes[ep.episode_id]' in app
+    assert 'saveNote(ep.episode_id, noteInput.value)' in app
+    assert 'delete notes[episodeId]' in app
+    assert 'document.createElement("textarea")' in app
+    assert 'saved in this browser only' in app
+    assert '.episode-note textarea' in styles

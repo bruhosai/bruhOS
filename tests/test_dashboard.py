@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,20 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_disclosure_glyph_rotates_open():
+    css = (
+        Path(__file__).parents[1] / 'bruhos' / 'dashboard' / 'web' / 'styles.css'
+    ).read_text()
+    closed = css.split('.episode summary:after {', 1)[1].split('}', 1)[0]
+    opened = css.split('.episode[open] summary:after {', 1)[1].split('}', 1)[0]
+    # The same '+' glyph rotates 45deg into a close 'x' instead of an
+    # abrupt content swap to a minus sign with no motion cue.
+    assert 'content: "+";' in closed
+    assert 'rotate: 0deg;' in closed
+    assert 'transition: rotate 160ms ease;' in closed
+    assert 'rotate: 45deg;' in opened
+    assert 'content:' not in opened
+    reduced = css.split('@media (prefers-reduced-motion: reduce) {', 1)[1]
+    assert '.episode summary:after {\n    transition: none;' in reduced

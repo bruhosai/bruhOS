@@ -282,6 +282,9 @@ summary:focus-visible {
   border: 1px solid #2443d81a;
   border-radius: 999px;
 }
+.filters[inert] {
+  opacity: 0.55;
+}
 .filters button {
   border: 0;
   background: transparent;

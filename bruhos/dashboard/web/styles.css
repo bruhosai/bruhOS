@@ -326,6 +326,20 @@ summary:focus-visible {
 .episode[open] summary:after {
   content: "−";
 }
+.episode::details-content {
+  opacity: 0;
+  transition:
+    opacity 0.2s ease,
+    content-visibility 0.2s allow-discrete;
+}
+.episode[open]::details-content {
+  opacity: 1;
+}
+@starting-style {
+  .episode[open]::details-content {
+    opacity: 0;
+  }
+}
 .episode-icon {
   width: 36px;
   height: 36px;
@@ -607,5 +621,8 @@ footer p {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .episode::details-content {
+    transition: none;
   }
 }

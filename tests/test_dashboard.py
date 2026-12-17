@@ -81,3 +81,15 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_disclosure_transitions_discrete_content():
+    from pathlib import Path
+    css = (Path(__file__).parent.parent / 'bruhos/dashboard/web/styles.css').read_text()
+    assert '.episode::details-content' in css
+    assert 'content-visibility 0.2s allow-discrete' in css
+    assert '.episode[open]::details-content' in css
+    assert '@starting-style' in css
+    reduced = css.split('@media (prefers-reduced-motion: reduce)')[1]
+    assert '.episode::details-content' in reduced
+    assert 'transition: none' in reduced

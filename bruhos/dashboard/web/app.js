@@ -9,6 +9,27 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+const NOTES_KEY = "bruhos-episode-notes-v1";
+function loadNotes() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(NOTES_KEY) || "{}");
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? parsed
+      : {};
+  } catch {
+    return {};
+  }
+}
+function saveNote(episodeId, value) {
+  const notes = loadNotes();
+  if (value.trim()) notes[episodeId] = value;
+  else delete notes[episodeId];
+  try {
+    localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
+  } catch {
+    // Storage may be unavailable or full; the note stays visible this session.
+  }
+}
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -29,7 +50,8 @@ function renderEpisodes() {
     );
     return;
   }
-  for (const ep of filtered) {
+  const notes = loadNotes();
+  for (const [index, ep] of filtered.entries()) {
     const detail = node("details", "", "episode");
     const summary = node("summary", "");
     const icon = node("span", ep.success ? "✳" : "↻", "episode-icon");
@@ -71,7 +93,25 @@ function renderEpisodes() {
         node("dd", value, label === "Trace root" ? "hash" : ""),
       );
     }
-    body.append(dl);
+    const noteWrap = node("div", "", "episode-note");
+    const noteLabel = node(
+      "label",
+      "Your note — saved in this browser only",
+      "episode-note-label mono",
+    );
+    noteLabel.htmlFor = `episode-note-${index}`;
+    const noteInput = document.createElement("textarea");
+    noteInput.id = noteLabel.htmlFor;
+    noteInput.rows = 3;
+    noteInput.maxLength = 2000;
+    noteInput.placeholder = "Add a note about this episode…";
+    noteInput.value =
+      typeof notes[ep.episode_id] === "string" ? notes[ep.episode_id] : "";
+    noteInput.addEventListener("input", () =>
+      saveNote(ep.episode_id, noteInput.value),
+    );
+    noteWrap.append(noteLabel, noteInput);
+    body.append(dl, noteWrap);
     detail.append(summary, body);
     list.append(detail);
   }

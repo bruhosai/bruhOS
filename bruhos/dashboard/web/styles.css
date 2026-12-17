@@ -384,6 +384,32 @@ summary:focus-visible {
   font-family: var(--mono);
   font-size: 11px;
 }
+.episode-note {
+  display: grid;
+  gap: 8px;
+  max-width: 640px;
+  margin-top: 18px;
+}
+.episode-note-label {
+  color: #43588e;
+  font-size: 10px;
+}
+.episode-note textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 10px 12px;
+  border: 1px solid #2443d833;
+  border-radius: 10px;
+  background: #ffffffb3;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.episode-note textarea:focus-visible {
+  outline: 3px solid var(--cobalt-d);
+  outline-offset: 2px;
+}
 .empty {
   padding: 40px 26px;
   text-align: center;

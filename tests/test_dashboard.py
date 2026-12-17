@@ -81,3 +81,22 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_inline_caps_use_logical_max_inline_size():
+    from pathlib import Path
+    import re
+
+    css = (
+        Path(__file__).parents[1]
+        / 'bruhos' / 'dashboard' / 'web' / 'styles.css'
+    ).read_text()
+    # The shell, footer-info and small-screen text caps limit the inline
+    # measure; physical max-width does not follow the inline axis in
+    # vertical writing modes. Logical max-inline-size does, and renders
+    # identically in horizontal-tb. Viewport media queries stay physical.
+    assert not re.search(r'^\s*max-width:', css, re.MULTILINE)
+    assert re.findall(r'^\s*max-inline-size: (\d+px);', css, re.MULTILINE) == [
+        '1440px', '650px', '230px', '220px', '110px', '160px',
+    ]
+    assert css.count('@media (max-width:') == 2

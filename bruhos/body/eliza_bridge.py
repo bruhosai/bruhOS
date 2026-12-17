@@ -127,10 +127,17 @@ class ElizaBridgeBody(Body):
         box: list[dict[str, Any]] = []
         self._pending[rid] = (done, box)
         try:
-            self.ws.send(json.dumps({
-                "type": "command", "request_id": rid, "timestamp": datetime.now(UTC).isoformat(),
-                "command": command, "payload": payload, "preempt": preempt,
-            }))
+            try:
+                self.ws.send(json.dumps({
+                    "type": "command", "request_id": rid, "timestamp": datetime.now(UTC).isoformat(),
+                    "command": command, "payload": payload, "preempt": preempt,
+                }))
+            except Exception as e:
+                # The bridge can drop between the caller's _closed check and
+                # this send; websockets raises ConnectionClosedError, which
+                # halt() (the e-stop path) and act() do not catch. Surface
+                # it as the BridgeError both already handle.
+                raise BridgeError(f"{command}: bridge connection lost on send") from e
             if not done.wait(self.timeout) or not box:
                 raise BridgeError(f"{command}: no response from bridge")
             return box[0]

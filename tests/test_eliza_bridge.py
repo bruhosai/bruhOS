@@ -143,3 +143,22 @@ def test_runtime_runs_on_bridge(bridge):
     assert ep.success
     assert ("action.play", {"name": "wave"}) in bridge.commands
     body.close()
+
+
+def test_halt_and_act_survive_bridge_dropping_mid_send(bridge):
+    # The bridge can drop between the _closed check and ws.send; websockets
+    # then raises ConnectionClosedError, not BridgeError. halt() is the
+    # e-stop path (Runtime.stop -> body.halt) and must never raise, and
+    # act() must report failure instead of crashing the episode.
+    from websockets.exceptions import ConnectionClosedError
+
+    body = _body(bridge)
+
+    def dropped(_raw):
+        raise ConnectionClosedError(None, None)
+
+    body.ws.send = dropped
+    body.halt()  # must not raise
+    body.resume()
+    assert not body.act("forward")
+    body.close()

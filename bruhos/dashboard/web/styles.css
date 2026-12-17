@@ -152,6 +152,7 @@ summary:focus-visible {
 }
 .status-pill.offline {
   background: #13246e22;
+  background: color-mix(in srgb, var(--cobalt-d) 13.33%, transparent);
 }
 .status-pill.offline i {
   background: var(--gold);
@@ -172,6 +173,7 @@ summary:focus-visible {
   width: 100%;
   object-fit: contain;
   filter: drop-shadow(0 20px 35px #13246e24);
+  filter: drop-shadow(0 20px 35px color-mix(in srgb, var(--cobalt-d) 14.12%, transparent));
 }
 .halo {
   position: absolute;
@@ -254,6 +256,7 @@ summary:focus-visible {
   border-radius: 20px;
   overflow: hidden;
   box-shadow: 0 18px 65px #13246e0a;
+  box-shadow: 0 18px 65px color-mix(in srgb, var(--cobalt-d) 3.92%, transparent);
 }
 .panel-head {
   display: flex;
@@ -262,6 +265,7 @@ summary:focus-visible {
   gap: 20px;
   padding: 22px 26px;
   border-bottom: 1px solid #2443d81f;
+  border-bottom: 1px solid color-mix(in srgb, var(--cobalt) 12.16%, transparent);
   flex-wrap: wrap;
 }
 .summary {
@@ -279,7 +283,9 @@ summary:focus-visible {
   gap: 3px;
   padding: 4px;
   background: #2443d80a;
+  background: color-mix(in srgb, var(--cobalt) 3.92%, transparent);
   border: 1px solid #2443d81a;
+  border: 1px solid color-mix(in srgb, var(--cobalt) 10.20%, transparent);
   border-radius: 999px;
 }
 .filters button {
@@ -294,10 +300,12 @@ summary:focus-visible {
 .filters button[aria-pressed="true"] {
   background: #fff;
   box-shadow: 0 2px 8px #13246e0c;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--cobalt-d) 4.71%, transparent);
 }
 .episode {
   margin: 0 26px;
   border-bottom: 1px solid #2443d81a;
+  border-bottom: 1px solid color-mix(in srgb, var(--cobalt) 10.20%, transparent);
 }
 .episode:last-child {
   border: 0;
@@ -332,6 +340,7 @@ summary:focus-visible {
   display: grid;
   place-items: center;
   background: #2443d80b;
+  background: color-mix(in srgb, var(--cobalt) 4.31%, transparent);
   border-radius: 50%;
   font-size: 18px;
 }

@@ -35,11 +35,12 @@ function renderEpisodes() {
     const icon = node("span", ep.success ? "✳" : "↻", "episode-icon");
     icon.setAttribute("aria-hidden", "true");
     const title = node("div", "");
+    const bodyLabel = String(ep.body ?? "").trim() || "Unknown body";
     title.append(
       node("div", ep.instruction, "episode-title"),
       node(
         "div",
-        `${ep.body} · ${ep.n_steps} skill ${ep.n_steps === 1 ? "step" : "steps"}`,
+        `${bodyLabel} · ${ep.n_steps} skill ${ep.n_steps === 1 ? "step" : "steps"}`,
         "episode-meta mono",
       ),
     );

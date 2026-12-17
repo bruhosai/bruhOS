@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_runtime_strip_tracks_can_shrink_below_min_content():
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    # Plain 1fr is minmax(auto, 1fr): a long unbreakable version token
+    # would force its track wider than its share and squeeze/overflow
+    # the strip. minmax(0, 1fr) lets every explicit track shrink.
+    assert 'grid-template-columns: repeat(4, minmax(0, 1fr));' in css
+    assert 'grid-template-columns: repeat(2, minmax(0, 1fr));' in css

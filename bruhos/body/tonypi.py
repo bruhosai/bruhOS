@@ -87,6 +87,8 @@ class TonyPiBody(Body):
         if not group:
             return False
         with self._lock:
+            if self._halted.is_set():
+                return False  # halt() landed while queued behind another primitive
             kw = {"path": self.action_path} if self.action_path else {}
             try:
                 self.agc.runActionGroup(group, **kw)
@@ -104,7 +106,11 @@ class TonyPiBody(Body):
         if stop:
             stop()
         if self.actions.get("stand"):
-            threading.Thread(target=self.agc.runActionGroup, args=(self.actions["stand"],), daemon=True).start()
+            def _stand() -> None:
+                with self._lock:  # serialize with any in-flight primitive
+                    if self._halted.is_set():
+                        self.agc.runActionGroup(self.actions["stand"])
+            threading.Thread(target=_stand, daemon=True).start()
 
     def resume(self) -> None:
         self._halted.clear()

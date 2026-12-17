@@ -84,6 +84,7 @@ for (const button of document.querySelectorAll("[data-filter]")) {
     renderEpisodes();
   });
 }
+$("print").addEventListener("click", () => window.print());
 async function update() {
   try {
     const response = await fetch("/status", {

@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import WEB, Handler, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,14 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_bfcache_restore_refreshes_instead_of_showing_stale_data():
+    # A pageshow with persisted=True is a back/forward-cache restore: the
+    # frozen DOM (including its "UPDATED JUST NOW" label) is arbitrarily
+    # old, so the script must cancel the resumed poll timer and refresh
+    # immediately rather than wait out the remaining delay.
+    script = (WEB / 'app.js').read_text()
+    assert 'addEventListener("pageshow"' in script
+    assert 'event.persisted' in script
+    assert 'clearTimeout(pollTimer)' in script

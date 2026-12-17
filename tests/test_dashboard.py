@@ -81,3 +81,17 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_filters_inert_until_first_successful_update():
+    from bruhos.dashboard import WEB
+
+    html = (WEB / 'index.html').read_text()
+    assert 'class="filters" role="group" aria-label="Filter episodes" inert' in html
+    js = (WEB / 'app.js').read_text()
+    # Enabled only on the success path of update(), never in the catch branch,
+    # so a pre-data click cannot replace the connecting/unavailable message
+    # with a misleading "No robot activity yet" empty state.
+    assert js.index('removeAttribute("inert")') < js.index('} catch {')
+    css = (WEB / 'styles.css').read_text()
+    assert '.filters[inert]' in css

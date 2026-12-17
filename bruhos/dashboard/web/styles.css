@@ -336,6 +336,7 @@ summary:focus-visible {
   font-size: 18px;
 }
 .episode-title {
+  white-space: pre-line;
   font-size: 19px;
   font-weight: 500;
   letter-spacing: -0.02em;
@@ -377,6 +378,7 @@ summary:focus-visible {
   color: #43588e;
 }
 .detail dd {
+  white-space: pre-line;
   margin: 0;
   overflow-wrap: anywhere;
 }

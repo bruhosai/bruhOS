@@ -72,7 +72,8 @@ def test_latest_twelve_are_sorted_and_external_links_skipped(tmp_path):
     assert data['skipped'] == 1
 
 
-@pytest.mark.parametrize('timestamp', [True, float('nan'), float('inf'), 10**400])
+@pytest.mark.parametrize('timestamp', [True, float('nan'), float('inf'), 10**400,
+                                       -1.0, 4102444800.0])  # pre-epoch / year 2100
 def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     ep = Runtime(SimBody(), make_planner('rules')).run('Wave hello.')
     ep.started_at = timestamp

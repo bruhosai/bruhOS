@@ -132,4 +132,88 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+const commandPalette = $("command-palette");
+const commandSearch = $("command-search");
+const commandList = $("command-list");
+const setEpisodeDetailsOpen = (open) => {
+  for (const detail of document.querySelectorAll(".episode")) detail.open = open;
+};
+const commands = [
+  { label: "Refresh episodes now", hint: "Fetch the latest local traces", run: () => update() },
+  { label: "Show all episodes", hint: "Clear the status filter", run: () => document.querySelector('[data-filter="all"]').click() },
+  { label: "Show completed episodes", hint: "Filter to completed skills", run: () => document.querySelector('[data-filter="completed"]').click() },
+  { label: "Show stopped / failed episodes", hint: "Filter to stopped or failed skills", run: () => document.querySelector('[data-filter="other"]').click() },
+  { label: "Expand all episode details", hint: "Open every visible trace", run: () => setEpisodeDetailsOpen(true) },
+  { label: "Collapse all episode details", hint: "Close every visible trace", run: () => setEpisodeDetailsOpen(false) },
+  { label: "Jump to robot activity", hint: "Scroll to the episode list", run: () => $("activity").scrollIntoView() },
+  { label: "Jump to top", hint: "Scroll to the top of the console", run: () => window.scrollTo({ top: 0 }) },
+];
+let visibleCommands = commands;
+let activeCommand = 0;
+function renderCommands() {
+  const query = commandSearch.value.trim().toLowerCase();
+  visibleCommands = commands.filter((command) =>
+    `${command.label} ${command.hint}`.toLowerCase().includes(query),
+  );
+  activeCommand = Math.min(activeCommand, Math.max(visibleCommands.length - 1, 0));
+  commandList.replaceChildren();
+  if (!visibleCommands.length) {
+    commandList.append(node("div", "No commands match.", "command-empty"));
+    return;
+  }
+  visibleCommands.forEach((command, index) => {
+    const option = node("button", "", "command-option");
+    option.type = "button";
+    option.setAttribute("role", "option");
+    option.setAttribute("aria-selected", String(index === activeCommand));
+    option.append(node("span", command.label), node("small", command.hint));
+    option.addEventListener("mouseenter", () => {
+      activeCommand = index;
+      renderCommands();
+    });
+    option.addEventListener("click", () => runCommand(index));
+    commandList.append(option);
+  });
+}
+function runCommand(index = activeCommand) {
+  const command = visibleCommands[index];
+  if (!command) return;
+  commandPalette.close();
+  command.run();
+}
+function openCommandPalette() {
+  commandSearch.value = "";
+  activeCommand = 0;
+  renderCommands();
+  if (!commandPalette.open) commandPalette.showModal();
+  commandSearch.focus();
+}
+$("command-open").addEventListener("click", openCommandPalette);
+commandSearch.addEventListener("input", () => {
+  activeCommand = 0;
+  renderCommands();
+});
+commandPalette.addEventListener("keydown", (event) => {
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    if (!visibleCommands.length) return;
+    const step = event.key === "ArrowDown" ? 1 : -1;
+    activeCommand =
+      (activeCommand + step + visibleCommands.length) % visibleCommands.length;
+    renderCommands();
+  } else if (event.key === "Enter") {
+    event.preventDefault();
+    runCommand();
+  }
+});
+commandPalette.addEventListener("click", (event) => {
+  if (event.target === commandPalette) commandPalette.close();
+});
+document.addEventListener("keydown", (event) => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+    event.preventDefault();
+    if (commandPalette.open) commandPalette.close();
+    else openCommandPalette();
+  }
+});
 poll();

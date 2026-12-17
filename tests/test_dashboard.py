@@ -1,4 +1,5 @@
 from functools import partial
+from pathlib import Path
 from http.server import ThreadingHTTPServer
 import json
 import threading
@@ -81,3 +82,23 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_command_palette_quick_actions():
+    web = Path(__file__).resolve().parent.parent / 'bruhos' / 'dashboard' / 'web'
+    html = (web / 'index.html').read_text()
+    script = (web / 'app.js').read_text()
+    styles = (web / 'styles.css').read_text()
+    assert 'id="command-open"' in html and 'aria-haspopup="dialog"' in html
+    assert '<dialog' in html and 'id="command-palette"' in html
+    assert 'id="command-search"' in html and 'id="command-list"' in html
+    assert 'event.ctrlKey || event.metaKey' in script
+    assert 'event.key.toLowerCase() === "k"' in script
+    for label in (
+        'Refresh episodes now', 'Show all episodes',
+        'Show completed episodes', 'Show stopped / failed episodes',
+        'Expand all episode details', 'Collapse all episode details',
+    ):
+        assert label in script
+    assert '"ArrowDown"' in script and '"ArrowUp"' in script
+    assert '.command-palette' in styles

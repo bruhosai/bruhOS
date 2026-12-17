@@ -72,6 +72,21 @@ def test_latest_twelve_are_sorted_and_external_links_skipped(tmp_path):
     assert data['skipped'] == 1
 
 
+
+def test_public_files_exclude_symlinks(tmp_path):
+    from bruhos.dashboard import public_files
+    outside = tmp_path/'outside.txt'
+    outside.write_text('secret')
+    web = tmp_path/'web'
+    (web/'assets').mkdir(parents=True)
+    (web/'index.html').write_text('ok')
+    (web/'assets'/'logo.png').write_text('ok')
+    (web/'assets'/'escape.txt').symlink_to(outside)
+    assert set(public_files(web)) == {'/', '/index.html', '/assets/logo.png'}
+    (web/'index.html').unlink()
+    (web/'index.html').symlink_to(outside)
+    assert set(public_files(web)) == {'/assets/logo.png'}
+
 @pytest.mark.parametrize('timestamp', [True, float('nan'), float('inf'), 10**400])
 def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     ep = Runtime(SimBody(), make_planner('rules')).run('Wave hello.')

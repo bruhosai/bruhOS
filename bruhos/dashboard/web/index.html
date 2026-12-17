@@ -20,6 +20,14 @@
           ></a
         >
         <div class="nav-right">
+          <button
+            type="button"
+            class="pill command-open"
+            id="command-open"
+            aria-haspopup="dialog"
+          >
+            Commands <kbd>Ctrl/⌘ K</kbd>
+          </button>
           <span class="console mono">Trace console</span
           ><a
             class="pill"
@@ -129,5 +137,22 @@
         </div>
       </footer>
     </div>
+    <dialog
+      class="command-palette"
+      id="command-palette"
+      aria-labelledby="command-palette-title"
+    >
+      <h2 id="command-palette-title" class="command-title">Quick actions</h2>
+      <label class="command-label" for="command-search">Search commands</label>
+      <input
+        id="command-search"
+        type="search"
+        autocomplete="off"
+        placeholder="Filter, refresh, expand…"
+        aria-controls="command-list"
+      />
+      <div id="command-list" role="listbox" aria-label="Commands"></div>
+      <p class="command-hint mono">↑↓ navigate · Enter run · Esc close</p>
+    </dialog>
   </body>
 </html>

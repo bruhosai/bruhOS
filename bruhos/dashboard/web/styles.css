@@ -46,6 +46,19 @@ summary:focus-visible {
   background: var(--cobalt);
   color: #fff;
 }
+/* White text sits directly on the light sky gradient (contrast as low as
+   ~1.4:1 at the pale stop, ~1.1:1 for the hero span), so give the copy
+   over the gradient a subtle dark shadow to keep glyph edges legible
+   without changing the palette. Solid surfaces opt back out. */
+.nav,
+.hero-copy,
+.runtime-strip,
+.section-head {
+  text-shadow: 0 1px 3px #13246e59;
+}
+.pill {
+  text-shadow: none;
+}
 .shell {
   max-width: 1440px;
   margin: auto;

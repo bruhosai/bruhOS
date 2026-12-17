@@ -117,3 +117,42 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+def test_falsy_callable_brain_hooks_are_honored():
+    """A callable hook object may be falsy (e.g. __bool__/__len__); only None means absent."""
+    class Falsy:
+        def __bool__(self):
+            return False
+
+    class FalsyChatTransport(Falsy):
+        def __call__(self, url, headers, body, timeout):
+            return json.dumps({"choices": [{"message": {"content": '{"plan": [{"skill": "wave", "args": {}}]}'}}]}).encode()
+
+    class FalsyFrameProvider(Falsy):
+        def __call__(self):
+            return b"\xff\xd8jpeg"
+
+    obs = SimBody().observe()
+    plan = OpenAICompatPlanner(base_url="https://x/v1", api_key="", transport=FalsyChatTransport()).plan("Wave.", obs, [])
+    assert [c.skill for c in plan] == ["wave"]
+
+    class FalsyPolicyTransport(Falsy):
+        def __call__(self, url, headers, body, timeout):
+            return json.dumps(PLAN_JSON).encode()
+
+    plan = LeRobotPolicyPlanner(transport=FalsyPolicyTransport()).plan("Put the red one in the box.", obs, [])
+    assert [c.skill for c in plan] == PLAN
+
+    cap = []
+    QwenVLPlanner(transport=fake_chat(cap), frame_provider=FalsyFrameProvider()).plan("Wave.", obs, [])
+    assert cap[0][2]["messages"][-1]["content"][0]["type"] == "image_url"
+
+    cap = []
+    LFM3OmniPlanner(transport=fake_chat(cap), frame_provider=FalsyFrameProvider()).plan("Wave.", obs, [])
+    assert cap[0][2]["messages"][-1]["content"][0]["type"] == "image_url"
+
+    seen = []
+    GR00TS2Planner(reasoner=lambda frame, text, o: seen.append(frame) or PLAN,
+                   frame_provider=FalsyFrameProvider()).plan("Wave.", obs, [])
+    assert seen == [b"\xff\xd8jpeg"]

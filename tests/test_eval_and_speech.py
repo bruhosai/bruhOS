@@ -44,3 +44,12 @@ def test_shipped_configs_are_english(cfg):
         speech = tomllib.load(f)["speech"]
     SpeechConfig(**speech)
     assert speech["language"] == "en"
+
+
+def test_non_english_language_rejects_english_only_asr_model():
+    # allow_non_english alone used to keep the default base.en checkpoint, so
+    # WhisperASR would be handed language="zh" with an English-only model.
+    with pytest.raises(ValueError, match="English-only"):
+        SpeechConfig(language="zh", allow_non_english=True)
+    cfg = SpeechConfig(language="zh", allow_non_english=True, asr_model="base")
+    assert cfg.asr_model == "base"

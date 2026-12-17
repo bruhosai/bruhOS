@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_runtime_strip_implicit_columns_match_explicit_tracks():
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    rule = css.split('.runtime-strip {', 1)[1].split('}', 1)[0]
+    # A fifth cell would create an implicit column; default auto sizing is
+    # max-content, so a long unbreakable value would overflow the strip and
+    # break the equal-track layout. minmax(0, 1fr) matches the explicit
+    # repeat(4, 1fr) tracks and lets the implicit track shrink.
+    assert 'grid-auto-columns: minmax(0, 1fr);' in rule

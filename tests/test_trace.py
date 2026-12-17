@@ -77,3 +77,21 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_writer_refuses_episode_id_outside_trace_root(tmp_path):
+    import pytest
+
+    from bruhos.schemas import Episode
+    from bruhos.trace import TraceWriter
+
+    writer = TraceWriter(tmp_path / "traces")
+    for bad_id in ("../escape", "/tmp/abs", "a/b", "..", ""):
+        ep = Episode(episode_id=bad_id, instruction="x", brain="b", body="sim",
+                     started_at=0.0)
+        with pytest.raises(ValueError, match="single path component"):
+            writer.write(ep)
+    assert not (tmp_path / "escape").exists()
+    good = Episode(episode_id="20261218T040600-abc123", instruction="x",
+                   brain="b", body="sim", started_at=0.0)
+    assert writer.write(good).parent == tmp_path / "traces"

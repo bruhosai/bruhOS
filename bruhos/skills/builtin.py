@@ -161,7 +161,14 @@ def grab(ctx: SkillContext, args: dict) -> Outcome:
         obs = ctx.body.observe()
         return _fallen(obs) or Outcome(Status.FAILED, "nothing in reach" if not obs.holding else "hand full")
     obs = ctx.body.observe()
-    return _fallen(obs) or Outcome(Status.OK, f"holding {obs.holding}", {"holding": obs.holding})
+    if (f := _fallen(obs)):
+        return f
+    if not obs.holding:
+        # The primitive ran but the hand is empty (a missed grasp on hardware):
+        # that is not a successful grab, and the plan must not carry on as if
+        # it were holding something.
+        return Outcome(Status.FAILED, "grabbed nothing")
+    return Outcome(Status.OK, f"holding {obs.holding}", {"holding": obs.holding})
 
 
 @skill(SkillSpec("release", "Open the hand."))

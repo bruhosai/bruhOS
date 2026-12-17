@@ -109,3 +109,52 @@ def test_runtime_does_not_mark_a_refused_skill_successful():
     ep = Runtime(body, FixedPlanner([SkillCall("wave")])).run("Wave hello.")
     assert not ep.success
     assert ep.steps[-1].outcome["status"] == Status.FAILED.value
+
+
+class FallenBody(Body):
+    """Lying down; only ``recovers_on`` gets it back up, other primitives leave it fallen."""
+
+    name = "fallen"
+    turn_step_deg = 15.0
+
+    def __init__(self, fell_forward, recovers_on=None):
+        self.fell_forward = fell_forward
+        self.recovers_on = recovers_on
+        self.fallen = True
+        self.acts: list[str] = []
+
+    def observe(self):
+        return Observation(t=0, frame=0,
+                           imu=Imu(fallen=self.fallen,
+                                   fell_forward=self.fell_forward if self.fallen else None),
+                           line=LineReading())
+
+    def act(self, primitive):
+        self.acts.append(primitive)
+        if primitive == self.recovers_on:
+            self.fallen = False
+        return True
+
+    def halt(self):
+        pass
+
+
+def test_stand_up_never_tries_the_opposite_direction_when_imu_knows_it():
+    # Face-down: only the front get-up may run, even though the back one
+    # would (wrongly) report the body standing in this fake.
+    body = FallenBody(fell_forward=True, recovers_on="stand_up_back")
+    out = _run(body, "stand_up")
+    assert out.status is Status.FAILED
+    assert body.acts == ["stand_up_front"]
+
+    body = FallenBody(fell_forward=False, recovers_on="stand_up_front")
+    out = _run(body, "stand_up")
+    assert out.status is Status.FAILED
+    assert body.acts == ["stand_up_back"]
+
+
+def test_stand_up_tries_both_directions_when_imu_reports_none():
+    body = FallenBody(fell_forward=None, recovers_on="stand_up_back")
+    out = _run(body, "stand_up")
+    assert out.status is Status.OK
+    assert body.acts == ["stand_up_front", "stand_up_back"]

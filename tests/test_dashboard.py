@@ -81,3 +81,10 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_title_reflects_connection_state():
+    from bruhos.dashboard import WEB
+    app = (WEB / 'app.js').read_text()
+    assert 'document.title = "Disconnected · bruhOS trace console"' in app
+    assert 'document.title = "bruhOS · Trace console"' in app

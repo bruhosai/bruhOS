@@ -609,3 +609,13 @@ footer p {
     scroll-behavior: auto;
   }
 }
+@media (prefers-reduced-data: reduce) {
+  .sky {
+    background: #3a8fec;
+  }
+  .halo,
+  .ghost,
+  .portrait img {
+    display: none;
+  }
+}

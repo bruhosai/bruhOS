@@ -173,6 +173,12 @@ summary:focus-visible {
   object-fit: contain;
   filter: drop-shadow(0 20px 35px #13246e24);
 }
+.portrait picture {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+}
 .halo {
   position: absolute;
   inset: 6%;

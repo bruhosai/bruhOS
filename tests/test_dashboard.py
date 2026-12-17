@@ -81,3 +81,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_trace_root_has_copy_button():
+    from bruhos.dashboard import WEB
+    app = (WEB / 'app.js').read_text()
+    styles = (WEB / 'styles.css').read_text()
+    assert 'navigator.clipboard?.writeText' in app
+    assert 'aria-label", "Copy trace root"' in app
+    assert '.copy-hash' in styles

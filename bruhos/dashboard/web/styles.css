@@ -140,6 +140,7 @@ summary:focus-visible {
   gap: 8px;
   border: 1px solid #ffffff80;
   background: #ffffff29;
+  background-clip: padding-box;
   padding: 7px 12px;
   border-radius: 999px;
   font-size: 13px;
@@ -250,6 +251,7 @@ summary:focus-visible {
 .activity-panel {
   border: 1px solid #ffffffb3;
   background: #ffffffc9;
+  background-clip: padding-box;
   color: var(--cobalt-d);
   border-radius: 20px;
   overflow: hidden;
@@ -279,6 +281,7 @@ summary:focus-visible {
   gap: 3px;
   padding: 4px;
   background: #2443d80a;
+  background-clip: padding-box;
   border: 1px solid #2443d81a;
   border-radius: 999px;
 }

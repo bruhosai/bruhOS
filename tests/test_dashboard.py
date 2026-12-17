@@ -81,3 +81,24 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_web_app_manifest_is_linked_and_served(tmp_path):
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    url = f'http://127.0.0.1:{server.server_port}'
+    try:
+        with urlopen(url+'/') as response:
+            assert 'rel="manifest" href="/manifest.webmanifest"' in response.read().decode()
+        with urlopen(url+'/manifest.webmanifest') as response:
+            assert response.headers.get_content_type() == 'application/manifest+json'
+            manifest = json.load(response)
+    finally:
+        server.shutdown();server.server_close();worker.join(2)
+    assert manifest['name'] == 'bruhOS · Trace console'
+    assert manifest['short_name'] == 'bruhOS'
+    assert manifest['start_url'] == manifest['scope'] == '/'
+    assert manifest['display'] == 'standalone'
+    assert manifest['theme_color'] == '#3a8fec'
+    assert {icon['sizes'] for icon in manifest['icons']} == {'64x64', '1024x1024'}

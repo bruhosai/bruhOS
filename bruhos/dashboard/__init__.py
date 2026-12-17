@@ -12,10 +12,18 @@ from bruhos._net import is_loopback
 from bruhos.trace import load_episode, verify_episode
 
 WEB = Path(__file__).with_name('web')
-PUBLIC = {'/': WEB / 'index.html'} | {
-    '/' + p.relative_to(WEB).as_posix(): p
-    for p in WEB.rglob('*') if p.is_file()
-}
+
+
+def public_files(web):
+    return {'/': web / 'index.html'} | {
+        '/' + p.relative_to(web).as_posix(): p
+        for p in web.rglob('*')
+        if p.is_file()
+        and not any(part.startswith('.') for part in p.relative_to(web).parts)
+    }
+
+
+PUBLIC = public_files(WEB)
 SUMMARY_FIELDS = (
     'episode_id', 'instruction', 'body', 'brain', 'started_at', 'success',
     'end_reason', 'recoveries', 'trace_root', 'n_steps',

@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,14 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_offline_connection_style_query_marks_mode_label():
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    assert '--connection-state: online' in css
+    assert '.connection:has(.status-pill.offline)' in css
+    assert '--connection-state: offline' in css
+    assert '@container style(--connection-state: offline)' in css
+    offline_block = css.split('@container style(--connection-state: offline)', 1)[1]
+    assert '#mode' in offline_block
+    assert 'color: var(--cobalt-d)' in offline_block

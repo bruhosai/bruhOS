@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import WEB, Handler, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_autospaces_cjk_prose_but_not_hash():
+    css = (WEB / 'styles.css').read_text()
+    # Mixed CJK/Latin episode prose gets interscript spacing (browsers
+    # default to no-autospace); the exact trace hash is excluded.
+    assert '.episode-title {\n  text-autospace: normal;' in css
+    assert '.detail dd:not(.hash) {\n  text-autospace: normal;' in css
+    assert css.count('text-autospace: normal;') == 2

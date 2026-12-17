@@ -391,6 +391,8 @@ summary:focus-visible {
   color: #43588e;
 }
 .trace-note {
+  display: block;
+  margin-bottom: 1em;
   color: var(--cobalt-d);
   font-size: 10px;
   margin-top: 18px;

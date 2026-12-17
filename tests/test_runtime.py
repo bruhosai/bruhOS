@@ -93,3 +93,12 @@ def test_failed_sink_does_not_crash():
 def test_out_of_scope_instruction_has_no_plan():
     ep = Runtime(SimBody(), RulesPlanner()).run("Do a backflip.")
     assert not ep.success and ep.end_reason == "no plan for instruction"
+
+
+def test_sim_body_refuses_primitives_after_close():
+    body = SimBody()
+    body.close()
+    assert not body.act("forward")
+    assert (body.world.x, body.world.y) == (0.0, 0.0)
+    body.resume()                       # resume clears a halt, not a close
+    assert not body.act("forward")

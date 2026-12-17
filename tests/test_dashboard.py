@@ -1,5 +1,6 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
+from pathlib import Path
 import json
 import threading
 from unittest.mock import patch
@@ -81,3 +82,16 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_block_padding_uses_logical_properties():
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    for declaration in (
+        'padding-block: 35px 42px',
+        'padding-block: 52px 24px',
+        'padding-block: 30px 20px',
+        'padding-block-start: 20px',
+        'padding-block-start: 34px',
+    ):
+        assert declaration in css
+    assert 'padding-top:' not in css

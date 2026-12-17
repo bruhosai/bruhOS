@@ -197,7 +197,13 @@ def stand_up(ctx: SkillContext, args: dict) -> Outcome:
     if not obs.imu.fallen:
         return Outcome(Status.OK, "already standing")
     front = obs.imu.fell_forward
-    order = ["stand_up_front", "stand_up_back"] if front is not False else ["stand_up_back", "stand_up_front"]
+    # A known fall direction gets only its own get-up primitive: running the
+    # opposite one on a robot lying face-down/up is the wrong recovery motion.
+    # Both are tried only when the IMU reports no direction (e.g. sideways).
+    if front is None:
+        order = ["stand_up_front", "stand_up_back"]
+    else:
+        order = ["stand_up_front"] if front else ["stand_up_back"]
     for prim in order:
         ctx.body.act(prim)
         obs = ctx.body.observe()

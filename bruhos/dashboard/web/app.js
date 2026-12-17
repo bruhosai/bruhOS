@@ -76,12 +76,20 @@ function renderEpisodes() {
     list.append(detail);
   }
 }
+function selectFilter(button) {
+  selected = button.dataset.filter;
+  for (const other of document.querySelectorAll("[data-filter]"))
+    other.setAttribute("aria-pressed", String(other === button));
+  renderEpisodes();
+}
 for (const button of document.querySelectorAll("[data-filter]")) {
-  button.addEventListener("click", () => {
-    selected = button.dataset.filter;
-    for (const other of document.querySelectorAll("[data-filter]"))
-      other.setAttribute("aria-pressed", String(other === button));
-    renderEpisodes();
+  button.addEventListener("click", () => selectFilter(button));
+  button.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || selected === "all") return;
+    event.preventDefault();
+    const all = document.querySelector('[data-filter="all"]');
+    selectFilter(all);
+    all.focus();
   });
 }
 async function update() {

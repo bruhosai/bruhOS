@@ -81,3 +81,20 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_offers_filtered_episodes_json_export():
+    from pathlib import Path
+    web = Path(__file__).parent.parent/'bruhos'/'dashboard'/'web'
+    html = (web/'index.html').read_text()
+    script = (web/'app.js').read_text()
+    styles = (web/'styles.css').read_text()
+    assert 'id="export-episodes"' in html
+    assert 'Export JSON' in html
+    assert 'disabled' in html.split('id="export-episodes"', 1)[1].split('>', 1)[0]
+    assert 'filteredEpisodes()' in script
+    assert '$("export-episodes").disabled = !filtered.length' in script
+    assert 'new Blob([payload], { type: "application/json" })' in script
+    assert 'link.download = "bruhos-episodes.json"' in script
+    assert 'URL.revokeObjectURL(url)' in script
+    assert '.export-button:disabled' in styles

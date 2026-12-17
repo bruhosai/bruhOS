@@ -93,3 +93,18 @@ def test_failed_sink_does_not_crash():
 def test_out_of_scope_instruction_has_no_plan():
     ep = Runtime(SimBody(), RulesPlanner()).run("Do a backflip.")
     assert not ep.success and ep.end_reason == "no plan for instruction"
+
+
+def test_dispatcher_flush_after_close_and_submit_after_close():
+    d = SinkDispatcher([])
+    ep = Runtime(SimBody(), RulesPlanner(), d).run("Wave hello.")
+    assert ep.success
+    d.close()
+    d.close()  # idempotent: a second sentinel must not wedge flush
+    assert d.flush(2)
+    try:
+        d.submit(ep)
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("submit after close was silently queued and lost")

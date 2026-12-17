@@ -276,6 +276,7 @@ summary:focus-visible {
 }
 .filters {
   display: flex;
+  margin-inline-start: auto;
   gap: 3px;
   padding: 4px;
   background: #2443d80a;

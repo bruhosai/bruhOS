@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_colour_custom_properties_are_registered():
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    for name, value in (
+        ('--sky-l', '#cfeaff'), ('--ice', '#f4faff'), ('--cobalt', '#2443d8'),
+        ('--cobalt-d', '#13246e'), ('--gold', '#f2c46d'),
+    ):
+        assert f'@property {name} {{ syntax: "<color>"; inherits: true; initial-value: {value}; }}' in css
+        assert f'{name}: {value};' in css

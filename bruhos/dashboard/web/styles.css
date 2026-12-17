@@ -1,3 +1,11 @@
+/* Registered so an invalid override falls back to the theme colour
+   instead of making dependent declarations invalid at computed-value
+   time; unsupported browsers ignore these and use :root below. */
+@property --sky-l { syntax: "<color>"; inherits: true; initial-value: #cfeaff; }
+@property --ice { syntax: "<color>"; inherits: true; initial-value: #f4faff; }
+@property --cobalt { syntax: "<color>"; inherits: true; initial-value: #2443d8; }
+@property --cobalt-d { syntax: "<color>"; inherits: true; initial-value: #13246e; }
+@property --gold { syntax: "<color>"; inherits: true; initial-value: #f2c46d; }
 :root {
   --sky-l: #cfeaff;
   --ice: #f4faff;

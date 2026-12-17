@@ -320,6 +320,7 @@ summary:focus-visible {
 .episode summary:after {
   content: "+";
   font-size: 22px;
+  line-height: 1;
   text-align: center;
   font-weight: 400;
 }
@@ -334,6 +335,7 @@ summary:focus-visible {
   background: #2443d80b;
   border-radius: 50%;
   font-size: 18px;
+  line-height: 1;
 }
 .episode-title {
   font-size: 19px;

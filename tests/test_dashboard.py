@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import Handler, WEB, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,11 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_print_expands_episode_details_and_restores_them():
+    app = (WEB/'app.js').read_text()
+    assert 'addEventListener("beforeprint"' in app
+    assert 'addEventListener("afterprint"' in app
+    assert 'detail.open = true' in app
+    assert 'detail.open = printOpen[index]' in app

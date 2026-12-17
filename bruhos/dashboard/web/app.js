@@ -128,6 +128,20 @@ async function update() {
       );
   }
 }
+let printOpen = null;
+addEventListener("beforeprint", () => {
+  if (printOpen) return;
+  const details = document.querySelectorAll(".episode");
+  printOpen = [...details].map((detail) => detail.open);
+  for (const detail of details) detail.open = true;
+});
+addEventListener("afterprint", () => {
+  if (!printOpen) return;
+  document.querySelectorAll(".episode").forEach((detail, index) => {
+    if (index < printOpen.length) detail.open = printOpen[index];
+  });
+  printOpen = null;
+});
 async function poll() {
   await update();
   setTimeout(poll, 2000);

@@ -56,6 +56,13 @@ summary:focus-visible {
   font-size: 11px;
   letter-spacing: 0.04em;
 }
+.mono,
+.hash {
+  /* Trace labels and hashes are language-neutral identifiers; pin their
+     glyph forms so language-specific OpenType variants (locl) cannot
+     reshape them if the page language context changes. */
+  font-language-override: "ENG";
+}
 .nav {
   height: 96px;
   display: flex;

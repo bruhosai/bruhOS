@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,22 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_collapsible_sidebar():
+    web = Path(__file__).resolve().parent.parent / 'bruhos' / 'dashboard' / 'web'
+    html = (web / 'index.html').read_text()
+    script = (web / 'app.js').read_text()
+    styles = (web / 'styles.css').read_text()
+    assert '<aside class="sidebar" id="sidebar"' in html
+    assert 'id="sidebar-toggle"' in html and 'aria-controls="sidebar"' in html
+    assert 'aria-expanded="true"' in html
+    for target in ('#overview', '#source', '#activity'):
+        assert f'href="{target}"' in html
+    assert 'id="overview"' in html and 'id="source"' in html
+    assert 'sidebar-collapsed' in script
+    assert 'bruhos-sidebar-collapsed' in script
+    assert '"Expand sidebar"' in script and '"Collapse sidebar"' in script
+    assert '.sidebar {' in styles
+    assert 'body.sidebar-collapsed .sidebar' in styles
+    assert 'body.sidebar-collapsed .sidebar-label' in styles

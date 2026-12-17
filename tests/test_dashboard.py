@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import WEB, Handler, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,11 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_open_episode_closes_on_escape():
+    script = (WEB / 'app.js').read_text()
+    assert 'event.key !== "Escape"' in script
+    assert 'closest("details[open]")' in script
+    assert 'detail.open = false' in script
+    assert 'querySelector("summary").focus()' in script

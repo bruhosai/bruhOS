@@ -84,6 +84,13 @@ for (const button of document.querySelectorAll("[data-filter]")) {
     renderEpisodes();
   });
 }
+$("episodes").addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  const detail = event.target.closest("details[open]");
+  if (!detail) return;
+  detail.open = false;
+  detail.querySelector("summary").focus();
+});
 async function update() {
   try {
     const response = await fetch("/status", {

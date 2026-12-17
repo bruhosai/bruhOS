@@ -125,7 +125,7 @@ summary:focus-visible {
 .intro {
   font-size: 19px;
   line-height: 1.55;
-  color: #fff;
+  color: var(--cobalt-d);
   margin: 24px 0;
 }
 .connection {

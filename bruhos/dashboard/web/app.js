@@ -68,7 +68,7 @@ function renderEpisodes() {
     ]) {
       dl.append(
         node("dt", label),
-        node("dd", value, label === "Trace root" ? "hash" : ""),
+        node("dd", value || "—", label === "Trace root" ? "hash" : ""),
       );
     }
     body.append(dl);

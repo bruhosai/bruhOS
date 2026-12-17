@@ -117,3 +117,12 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+def test_lfm3_omni_schema_carries_arg_minimum():
+    from bruhos.skills import CATALOG
+
+    calls = plan_schema(CATALOG)["properties"]["plan"]["items"]["anyOf"]
+    by_skill = {c["properties"]["skill"]["const"]: c["properties"]["args"]["properties"] for c in calls}
+    assert by_skill["follow_line"]["steps"]["minimum"] == 0
+    assert by_skill["walk_toward"]["stop_distance_m"]["minimum"] == 0.0

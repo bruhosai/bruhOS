@@ -62,3 +62,14 @@ def test_shorthand_rejects_duplicate_arg():
 def test_catalog_hash_stable():
     assert catalog_hash() == catalog_hash()
     assert catalog_hash().startswith("sha256:")
+
+
+def test_catalog_describes_arg_minimum():
+    """Brains only see the catalog: a minimum validate() enforces must be described there,
+    or a planner can generate e.g. follow_line(steps=-3) that is then rejected wholesale."""
+    from bruhos.skills import CATALOG
+
+    by_skill = {c["skill"]: c["args"] for c in CATALOG}
+    assert by_skill["follow_line"]["steps"]["minimum"] == 0
+    assert by_skill["walk_toward"]["stop_distance_m"]["minimum"] == 0.0
+    assert "minimum" not in by_skill["kick"]["foot"]

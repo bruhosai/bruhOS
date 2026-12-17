@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import Handler, WEB, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,16 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_filter_head_sticks_while_list_scrolls():
+    css = (WEB / 'styles.css').read_text()
+    panel = css.split('.activity-panel {', 1)[1].split('}', 1)[0]
+    head = css.split('.panel-head {', 1)[1].split('}', 1)[0]
+    # overflow:clip must follow the hidden fallback: hidden would create a
+    # scroll container and stop the sticky head sticking to the viewport
+    assert panel.index('overflow: hidden') < panel.index('overflow: clip')
+    assert 'position: sticky' in head
+    assert 'top: 0' in head
+    # opaque background so episodes do not show through the stuck head
+    assert 'background: var(--ice)' in head

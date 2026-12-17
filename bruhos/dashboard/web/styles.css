@@ -253,6 +253,9 @@ summary:focus-visible {
   color: var(--cobalt-d);
   border-radius: 20px;
   overflow: hidden;
+  /* clip (unlike hidden) creates no scroll container, so the sticky
+     panel head below can stick to the viewport while episodes scroll */
+  overflow: clip;
   box-shadow: 0 18px 65px #13246e0a;
 }
 .panel-head {
@@ -263,6 +266,11 @@ summary:focus-visible {
   padding: 22px 26px;
   border-bottom: 1px solid #2443d81f;
   flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--ice);
+  border-radius: 20px 20px 0 0;
 }
 .summary {
   display: flex;

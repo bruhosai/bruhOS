@@ -38,6 +38,7 @@ button {
 }
 a:focus-visible,
 button:focus-visible,
+input:focus-visible,
 summary:focus-visible {
   outline: 3px solid var(--cobalt-d);
   outline-offset: 5px;
@@ -294,6 +295,19 @@ summary:focus-visible {
 .filters button[aria-pressed="true"] {
   background: #fff;
   box-shadow: 0 2px 8px #13246e0c;
+}
+#episode-search {
+  border: 1px solid #2443d81a;
+  background: #ffffffb3;
+  color: var(--cobalt-d);
+  font: inherit;
+  font-size: 12px;
+  border-radius: 999px;
+  padding: 8px 14px;
+  min-width: 180px;
+}
+#episode-search::placeholder {
+  color: #43588e;
 }
 .episode {
   margin: 0 26px;
@@ -593,6 +607,9 @@ footer p {
   }
   .filters button {
     padding: 7px 10px;
+  }
+  #episode-search {
+    width: 100%;
   }
   .runtime-strip strong {
     font-size: 13px;

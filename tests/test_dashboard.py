@@ -81,3 +81,22 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_bookmark_toggle_persists_in_local_storage():
+    from bruhos.dashboard import WEB
+    app = (WEB/'app.js').read_text()
+    styles = (WEB/'styles.css').read_text()
+    # Bookmarks are a per-browser preference: stored client-side only,
+    # keyed by episode id, with the read-only server untouched.
+    assert 'bruhos-bookmarked-episodes' in app
+    assert 'localStorage.getItem(BOOKMARKS_KEY)' in app
+    assert 'localStorage.setItem(BOOKMARKS_KEY' in app
+    assert 'bookmarks.has(ep.episode_id)' in app
+    assert 'bookmarks.add(ep.episode_id)' in app
+    assert 'bookmarks.delete(ep.episode_id)' in app
+    # Accessible toggle that does not expand/collapse the episode row.
+    assert '"aria-pressed"' in app
+    assert 'event.preventDefault()' in app
+    assert 'event.stopPropagation()' in app
+    assert '.bookmark[aria-pressed="true"]' in styles

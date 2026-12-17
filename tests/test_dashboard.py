@@ -1,6 +1,8 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
+import re
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +83,11 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_panel_head_wrapped_row_gap_is_tighter_than_column_gap():
+    css = (Path(__file__).parent.parent / 'bruhos/dashboard/web/styles.css').read_text()
+    block = re.search(r'\.panel-head \{([^}]*)\}', css).group(1)
+    assert 'flex-wrap: wrap' in block
+    assert 'gap: 20px' in block
+    assert 'row-gap: 12px' in block

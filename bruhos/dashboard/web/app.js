@@ -108,6 +108,14 @@ async function update() {
       : "LOCAL DATA · UPDATED JUST NOW";
     const serialized = JSON.stringify(data.episodes);
     if (serialized !== lastEpisodes) {
+      const selection = window.getSelection();
+      if (
+        selection &&
+        !selection.isCollapsed &&
+        selection.anchorNode &&
+        $("episodes").contains(selection.anchorNode)
+      )
+        return; // Re-rendering would destroy the selection; retry next poll.
       lastEpisodes = serialized;
       episodes = data.episodes;
       renderEpisodes();

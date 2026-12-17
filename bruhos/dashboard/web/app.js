@@ -84,6 +84,18 @@ for (const button of document.querySelectorAll("[data-filter]")) {
     renderEpisodes();
   });
 }
+document.addEventListener("keydown", (event) => {
+  if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+    return;
+  const filters = { Digit1: "all", Digit2: "completed", Digit3: "other" };
+  const button = document.querySelector(
+    `[data-filter="${filters[event.code]}"]`,
+  );
+  if (!button) return;
+  event.preventDefault();
+  button.focus();
+  button.click();
+});
 async function update() {
   try {
     const response = await fetch("/status", {

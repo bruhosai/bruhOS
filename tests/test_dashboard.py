@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,11 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_mono_labels_do_not_inherit_prose_line_height():
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    rule = css.split('.mono {', 1)[1].split('}', 1)[0]
+    # .mono is 9-11px labels/meta, not 16px prose: inheriting body's 1.55
+    # leading inflates label/value rows beyond their declared gaps.
+    assert 'line-height: 1.4;' in rule

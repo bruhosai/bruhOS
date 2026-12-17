@@ -609,3 +609,12 @@ footer p {
     scroll-behavior: auto;
   }
 }
+@media (scripting: none) {
+  /* Without JavaScript these never update: dead filter buttons and
+     placeholder counts/status would only mislead. */
+  .connection,
+  .panel-head,
+  .refresh {
+    display: none;
+  }
+}

@@ -53,6 +53,7 @@ summary:focus-visible {
 }
 .mono {
   font-family: var(--mono);
+  font-variant-ligatures: none;
   font-size: 11px;
   letter-spacing: 0.04em;
 }
@@ -382,6 +383,7 @@ summary:focus-visible {
 }
 .hash {
   font-family: var(--mono);
+  font-variant-ligatures: none;
   font-size: 11px;
 }
 .empty {

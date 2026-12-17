@@ -81,3 +81,16 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_activity_panel_clips_with_focus_outline_margin():
+    from bruhos.dashboard import WEB
+    css = (WEB / 'styles.css').read_text()
+    panel = css.split('.activity-panel {', 1)[1].split('}', 1)[0]
+    # overflow:clip keeps the rounded-corner clipping without making
+    # the panel a scroll container (unlike hidden, kept first as the
+    # fallback for browsers without clip support), and the clip
+    # margin must cover the 3px focus outline at 5px offset so
+    # focus rings on edge-adjacent controls are not cut off.
+    assert panel.index('overflow: hidden') < panel.index('overflow: clip')
+    assert 'overflow-clip-margin: 8px' in panel

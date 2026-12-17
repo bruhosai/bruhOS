@@ -115,7 +115,7 @@ async function update() {
   } catch {
     $("connection").classList.add("offline");
     $("connection").lastElementChild.textContent = "Trace console disconnected";
-    $("refresh").textContent = episodes.length
+    $("refresh").textContent = lastEpisodes
       ? "SHOWING LAST RECEIVED DATA"
       : "WAITING FOR TRACE CONSOLE";
     if (!lastEpisodes)

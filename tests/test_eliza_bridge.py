@@ -143,3 +143,19 @@ def test_runtime_runs_on_bridge(bridge):
     assert ep.success
     assert ("action.play", {"name": "wave"}) in bridge.commands
     body.close()
+
+
+def test_walk_heartbeat_does_not_resend_past_the_primitive_duration(bridge):
+    # forward_s is not a whole number of heartbeats: sleeping a full
+    # heartbeat and then re-sending walk.set re-asserts the motion
+    # parameters after the primitive should already have stopped, and
+    # stretches the walk by up to one heartbeat.
+    body = _body(bridge, forward_s=0.35, heartbeat_s=0.2)
+    started = time.monotonic()
+    assert body.act("forward")
+    elapsed = time.monotonic() - started
+    # Initial walk.set plus the heartbeat at 0.2s; nothing at 0.4s.
+    assert bridge.names().count("walk.set") == 2
+    assert bridge.commands[-1][1] == {"action": "stop"}
+    assert elapsed < 0.45
+    body.close()

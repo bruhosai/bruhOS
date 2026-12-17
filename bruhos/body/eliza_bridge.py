@@ -196,11 +196,27 @@ class ElizaBridgeBody(Body):
         ok = True
         end = time.monotonic() + (w["forward_s"] if primitive == "forward" else w["turn_s"])
         try:
-            while time.monotonic() < end:
+            while True:
+                remaining = end - time.monotonic()
+                if remaining <= 0:
+                    break
                 if self._halted.is_set() or self._deadman.is_set():
                     ok = False
                     break
-                time.sleep(w["heartbeat_s"])
+                # Sleep only to the next heartbeat or the primitive's end,
+                # whichever comes first: sleeping a full heartbeat past the
+                # end and then re-sending walk.set re-asserts the motion
+                # parameters after the walk should have stopped (and after
+                # a halt that landed during the sleep), stretching every
+                # primitive whose duration is not a whole number of
+                # heartbeats by up to one heartbeat.
+                heartbeat = w["heartbeat_s"]
+                time.sleep(min(heartbeat, remaining) if heartbeat > 0 else remaining)
+                if time.monotonic() >= end:
+                    break
+                if self._halted.is_set() or self._deadman.is_set():
+                    ok = False
+                    break
                 if not self._send("walk.set", params).get("ok"):
                     ok = False
                     break

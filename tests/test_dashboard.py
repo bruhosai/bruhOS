@@ -81,3 +81,17 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_has_manual_refresh_button():
+    from pathlib import Path
+    web = Path(__file__).parent.parent/'bruhos'/'dashboard'/'web'
+    html = (web/'index.html').read_text()
+    script = (web/'app.js').read_text()
+    assert 'id="refresh-now"' in html
+    assert 'Refresh now' in html
+    assert '$("refresh-now").addEventListener("click", update)' in script
+    # A manual refresh must not race the 2-second poll.
+    assert 'if (updating) return;' in script
+    assert '$("refresh-now").disabled = true;' in script
+    assert '$("refresh-now").disabled = false;' in script

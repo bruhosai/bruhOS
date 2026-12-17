@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,11 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_disconnect_after_empty_load_reports_last_received_data():
+    app = (Path(__file__).parent.parent / 'bruhos/dashboard/web/app.js').read_text()
+    # A successful empty load still counts as received data: the disconnect
+    # label must key off the last payload, not the episode count.
+    assert 'lastEpisodes\n      ? "SHOWING LAST RECEIVED DATA"' in app
+    assert 'episodes.length\n      ? "SHOWING LAST RECEIVED DATA"' not in app

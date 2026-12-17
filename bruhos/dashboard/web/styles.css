@@ -194,6 +194,11 @@ summary:focus-visible {
   color: transparent;
   -webkit-text-stroke: 1px #ffffff55;
 }
+@supports not (-webkit-text-stroke: 1px #000) {
+  .ghost {
+    color: #ffffff55;
+  }
+}
 .portrait-note {
   position: absolute;
   bottom: 5px;

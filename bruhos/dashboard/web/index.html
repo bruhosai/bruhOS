@@ -88,6 +88,7 @@
                   <span id="verified-label">traces verified</span></span
                 >
               </div>
+              <div class="panel-actions">
               <div class="filters" role="group" aria-label="Filter episodes">
                 <button type="button" aria-pressed="true" data-filter="all">
                   All</button
@@ -100,6 +101,15 @@
                 ><button type="button" aria-pressed="false" data-filter="other">
                   Stopped / failed
                 </button>
+              </div>
+              <button
+                type="button"
+                class="export-button"
+                id="export-episodes"
+                disabled
+              >
+                Export JSON
+              </button>
               </div>
             </div>
             <div id="episodes">

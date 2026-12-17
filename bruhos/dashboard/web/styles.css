@@ -546,7 +546,7 @@ footer p {
     padding: 30px 0 20px;
   }
   .hero h1 {
-    font-size: 62px;
+    font-size: clamp(44px, 15vw, 62px);
   }
   .portrait {
     position: absolute;

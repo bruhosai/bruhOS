@@ -81,3 +81,16 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_summary_stacks_result_on_narrow_screens():
+    from pathlib import Path
+    css = (Path(__file__).parent.parent
+           / 'bruhos/dashboard/web/styles.css').read_text()
+    narrow = css.split('@media (max-width: 440px)', 1)[1]
+    # Title gets the full row; status/verified move below it instead of
+    # squeezing the instruction into the leftover column.
+    assert 'grid-template-columns: minmax(0, 1fr) 10px' in narrow
+    assert '.result {' in narrow
+    assert 'grid-row: 2' in narrow
+    assert 'flex-direction: row' in narrow

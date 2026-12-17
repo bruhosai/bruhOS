@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,11 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_row_hover_highlight():
+    css = (Path(__file__).parent.parent / 'bruhos/dashboard/web/styles.css').read_text()
+    # Whole clickable summary row highlights on hover, not just its title.
+    assert '.episode summary:hover {\n  background: #2443d80a;\n}' in css
+    # Negative margin + equal padding widens the highlight without shifting content.
+    assert 'margin: 0 -14px;\n  padding: 23px 14px;\n  border-radius: 12px;' in css

@@ -128,8 +128,26 @@ async function update() {
       );
   }
 }
+let pollTimer;
+let pollActive = false;
 async function poll() {
-  await update();
-  setTimeout(poll, 2000);
+  if (pollActive) return;
+  pollActive = true;
+  try {
+    await update();
+  } finally {
+    pollActive = false;
+  }
+  pollTimer = setTimeout(poll, 2000);
 }
+// A back/forward-cache restore revives the frozen page as-is: the episode
+// list and "UPDATED JUST NOW" label can be arbitrarily old, and the pending
+// poll timer only resumes its remaining delay. Refresh immediately instead
+// of presenting stale data as current; pollActive keeps a restore that
+// lands mid-fetch from starting a second poll chain.
+window.addEventListener("pageshow", (event) => {
+  if (!event.persisted) return;
+  clearTimeout(pollTimer);
+  poll();
+});
 poll();

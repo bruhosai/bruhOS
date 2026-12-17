@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,15 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_filter_buttons_advertise_working_keyshortcuts():
+    web = Path(__file__).parent.parent / 'bruhos' / 'dashboard' / 'web'
+    html = (web / 'index.html').read_text()
+    for shortcut, name in ((1, 'all'), (2, 'completed'), (3, 'other')):
+        assert f'aria-keyshortcuts="Alt+{shortcut}"' in html
+        assert f'data-filter="{name}"' in html
+    js = (web / 'app.js').read_text()
+    assert 'addEventListener("keydown"' in js
+    for shortcut, name in ((1, 'all'), (2, 'completed'), (3, 'other')):
+        assert f'Digit{shortcut}: "{name}"' in js

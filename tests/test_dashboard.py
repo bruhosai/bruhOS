@@ -81,3 +81,15 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_detail_labels_invalid_recoveries_unknown():
+    from pathlib import Path
+    web = Path(__file__).parent.parent / 'bruhos/dashboard/web'
+    js = (web / 'app.js').read_text()
+    # load_episode copies header recoveries without validation, so a corrupt
+    # header could render "-2", "1.5", "null" or "undefined" as the count;
+    # only a non-negative integer may be shown as-is.
+    assert 'Number.isInteger(ep.recoveries) && ep.recoveries >= 0' in js
+    assert '["Recoveries", recoveries]' in js
+    assert '["Recoveries", String(ep.recoveries)]' not in js

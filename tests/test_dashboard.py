@@ -1,4 +1,5 @@
 from functools import partial
+from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
 import json
 import threading
@@ -81,3 +82,29 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_double_slash_paths_are_served_like_single_slash(tmp_path):
+    # urlsplit('//app.js') treats 'app.js' as a netloc with an empty path,
+    # so duplicate leading slashes used to 404 every asset and /status.
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    try:
+        for path, expected in (
+            ('//app.js', 200),
+            ('//status', 200),
+            ('///styles.css', 200),
+            ('//secret.txt', 404),
+            ('//../secret.txt', 404),
+        ):
+            conn = HTTPConnection('127.0.0.1', server.server_port, timeout=5)
+            conn.putrequest('GET', path, skip_host=True)
+            conn.putheader('Host', '127.0.0.1')
+            conn.endheaders()
+            response = conn.getresponse()
+            response.read()
+            conn.close()
+            assert response.status == expected, path
+    finally:
+        server.shutdown();server.server_close();worker.join(2)

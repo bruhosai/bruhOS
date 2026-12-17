@@ -56,6 +56,23 @@ def status_data(root):
 
 
 class Handler(BaseHTTPRequestHandler):
+    # A client that stalls mid-request (or stops reading) must not pin its
+    # handler thread and socket forever; idle keep-alive sockets are closed
+    # after the same interval and browsers simply reconnect.
+    timeout = 10
+
+    def handle(self):
+        try:
+            super().handle()
+        except TimeoutError:
+            pass
+
+    def finish(self):
+        try:
+            super().finish()
+        except TimeoutError:
+            pass
+
     def __init__(self, *args, root, **kwargs):
         self.root = root
         super().__init__(*args, **kwargs)

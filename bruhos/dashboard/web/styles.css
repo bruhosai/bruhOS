@@ -609,3 +609,15 @@ footer p {
     scroll-behavior: auto;
   }
 }
+@media print {
+  .episode summary {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    cursor: auto;
+  }
+  .episode-icon {
+    display: grid;
+  }
+  .episode summary:after {
+    content: none;
+  }
+}

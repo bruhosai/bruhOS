@@ -81,3 +81,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_print_hides_episode_toggle():
+    from pathlib import Path
+    web = Path(__file__).resolve().parent.parent / 'bruhos' / 'dashboard' / 'web'
+    css = (web / 'styles.css').read_text()
+    print_css = css.split('@media print', 1)[1]
+    assert '.episode summary:after' in print_css
+    assert 'content: none' in print_css
+    assert 'grid-template-columns: 40px minmax(0, 1fr) auto' in print_css

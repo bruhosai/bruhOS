@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import Handler, WEB, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,9 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_selected_filter_does_not_use_pointer_cursor():
+    css = (WEB / 'styles.css').read_text()
+    selected = css.split('.filters button[aria-pressed="true"] {', 1)[1].split('}', 1)[0]
+    assert 'cursor: default;' in selected

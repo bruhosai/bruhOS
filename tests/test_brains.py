@@ -117,3 +117,15 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+@pytest.mark.parametrize("raw", [
+    b'{"choices": []}',
+    b'{"choices": [{"message": {"content": null}}]}',
+    b'{"choices": [{"message": {}}]}',
+    b'{}',
+])
+def test_openai_response_without_content_is_a_rejected_plan_not_a_crash(raw):
+    brain = OpenAICompatPlanner(base_url="https://x/v1", api_key="<redacted>", transport=lambda *a: raw)
+    with pytest.raises(ValueError, match="content"):
+        brain.plan("Wave.", SimBody().observe(), [])

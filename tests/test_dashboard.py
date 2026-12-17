@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_ghost_word_scales_with_portrait_container():
+    css = (Path(__file__).parent.parent / 'bruhos/dashboard/web/styles.css').read_text()
+    portrait = css.split('.portrait {', 1)[1].split('}', 1)[0]
+    ghost = css.split('.ghost {', 1)[1].split('}', 1)[0]
+    assert 'container-type: inline-size' in portrait
+    # vw fallback first, then container-relative sizing so the word tracks
+    # the portrait column (which shrinks at the 760px breakpoint) not the viewport
+    assert ghost.index('12vw') < ghost.index('27cqw')

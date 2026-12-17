@@ -609,3 +609,80 @@ footer p {
     scroll-behavior: auto;
   }
 }
+
+@media (monochrome) {
+  body {
+    background: #fff;
+    color: #000;
+  }
+  .sky,
+  .halo,
+  .ghost {
+    display: none;
+  }
+  .hero h1 span,
+  .intro,
+  #mode,
+  .label,
+  .refresh,
+  .portrait-note,
+  .trace-note {
+    color: #000;
+    opacity: 1;
+  }
+  .pill {
+    border: 1px solid #000;
+    color: #000;
+  }
+  .status-pill {
+    border-color: #000;
+    background: #fff;
+    color: #000;
+  }
+  .status-pill i {
+    background: #000;
+  }
+  .status-pill.offline {
+    background: #fff;
+  }
+  .status-pill.offline i {
+    background: #fff;
+    border: 1px solid #000;
+  }
+  .runtime-strip,
+  footer {
+    border-color: #000;
+    color: #000;
+  }
+  .activity-panel {
+    background: #fff;
+    color: #000;
+    border-color: #000;
+    box-shadow: none;
+  }
+  .filters button[aria-pressed="true"] {
+    background: #000;
+    color: #fff;
+    box-shadow: none;
+  }
+  .episode-icon {
+    background: #fff;
+    border: 1px solid #000;
+  }
+  .episode-meta,
+  .verified,
+  .unverified,
+  .detail dt,
+  .empty {
+    color: #000;
+  }
+  a:focus-visible,
+  button:focus-visible,
+  summary:focus-visible {
+    outline-color: #000;
+  }
+  ::selection {
+    background: #000;
+    color: #fff;
+  }
+}

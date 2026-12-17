@@ -81,3 +81,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_has_monochrome_fallback():
+    from pathlib import Path
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    block = css.split('@media (monochrome)', 1)[1]
+    assert 'background: #fff' in block
+    assert 'color: #000' in block
+    assert '.status-pill.offline i' in block
+    assert '.filters button[aria-pressed="true"]' in block

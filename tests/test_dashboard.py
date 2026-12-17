@@ -81,3 +81,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_detail_aligns_with_title_at_tablet_width():
+    from pathlib import Path
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    tablet = css.split('@media (max-width: 760px)')[1].split('@media')[0]
+    # Summary grid is 30px icon + 10px gap, so the title starts at 40px;
+    # the expanded detail must start at the same x (56px on desktop:
+    # 40px icon + 16px gap; 0 on phones where the icon is hidden).
+    assert '.detail {\n    padding-left: 40px;\n  }' in tablet

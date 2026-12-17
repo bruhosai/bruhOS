@@ -295,6 +295,30 @@ summary:focus-visible {
   background: #fff;
   box-shadow: 0 2px 8px #13246e0c;
 }
+.keyboard-help {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: #43588e;
+}
+.keyboard-help summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.keyboard-help ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  line-height: 1.7;
+}
+.keyboard-help kbd {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 1px 5px;
+  border: 1px solid #2443d833;
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: #fff;
+  color: var(--cobalt-d);
+}
 .episode {
   margin: 0 26px;
   border-bottom: 1px solid #2443d81a;

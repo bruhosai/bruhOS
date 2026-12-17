@@ -81,3 +81,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_portrait_is_figure_with_caption():
+    from bruhos.dashboard import WEB
+    html = (WEB / 'index.html').read_text()
+    css = (WEB / 'styles.css').read_text()
+    assert '<figure class="portrait">' in html
+    assert '<figcaption class="portrait-note mono">' in html
+    # UA figure margins would shift the hero layout.
+    assert 'margin: 0;' in css.split('.portrait {', 1)[1].split('}', 1)[0]

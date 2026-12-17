@@ -309,7 +309,12 @@ summary:focus-visible {
   grid-template-columns: 40px minmax(0, 1fr) auto 18px;
   gap: 16px;
   align-items: center;
-  padding: 23px 0;
+  margin: 0 -14px;
+  padding: 23px 14px;
+  border-radius: 12px;
+}
+.episode summary:hover {
+  background: #2443d80a;
 }
 .episode summary::-webkit-details-marker {
   display: none;

@@ -81,3 +81,14 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_disables_synthetic_font_weight():
+    from pathlib import Path
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    # The dashboard sets 500/600 weights on a system font stack; where the
+    # fallback lacks that weight the browser must pick a real face instead
+    # of synthesizing (smearing) a faux bold.
+    assert 'font-weight: 500' in css and 'font-weight: 600' in css
+    body = css.split('body {', 1)[1].split('}', 1)[0]
+    assert 'font-synthesis-weight: none;' in body

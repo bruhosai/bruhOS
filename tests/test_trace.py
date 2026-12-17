@@ -1,7 +1,7 @@
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.runtime import Runtime
 from bruhos.sim.kinematic import SimBody
-from bruhos.trace import (ChainSink, LEROBOT_FEATURES, LocalSink, load_episode, merkle_root,
+from bruhos.trace import (ChainSink, IpfsSink, LEROBOT_FEATURES, LocalSink, load_episode, merkle_root,
                           to_lerobot_frames, verify_episode)
 
 
@@ -77,3 +77,32 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_ipfs_filename_cannot_break_out_of_the_multipart_header(monkeypatch):
+    import json as _json
+    import urllib.request
+
+    ep = _episode()
+    ep.episode_id = 'x"\r\nContent-Type: text/plain\r\n\r\ninjected'
+    captured = {}
+
+    class _Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return _json.dumps({"Hash": "bafytest"}).encode()
+
+    def fake_urlopen(req, timeout=None):
+        captured["body"] = req.data
+        return _Resp()
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    assert IpfsSink().emit(ep) == {"cid": "bafytest"}
+    head = captured["body"].split(b"\r\n\r\n", 1)[0]
+    assert head.count(b"Content-Type:") == 1
+    assert b'filename="x___Content-Type__text_plain____injected.json"' in head

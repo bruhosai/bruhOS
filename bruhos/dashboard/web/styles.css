@@ -257,6 +257,7 @@ summary:focus-visible {
 }
 .panel-head {
   display: flex;
+  reading-flow: flex-visual;
   justify-content: space-between;
   align-items: center;
   gap: 20px;
@@ -276,6 +277,7 @@ summary:focus-visible {
 }
 .filters {
   display: flex;
+  reading-flow: flex-visual;
   gap: 3px;
   padding: 4px;
   background: #2443d80a;

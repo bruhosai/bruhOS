@@ -81,3 +81,15 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_detail_block_size_is_capped_and_scrollable():
+    import re
+    from pathlib import Path
+    web = Path(__file__).parent.parent / 'bruhos' / 'dashboard' / 'web'
+    css = (web / 'styles.css').read_text()
+    detail = re.search(r'\.detail\s*\{([^}]*)\}', css).group(1)
+    assert 'max-block-size:' in detail
+    assert 'overflow: auto' in detail
+    # The capped region must stay keyboard-scrollable when opened.
+    assert 'body.tabIndex = 0' in (web / 'app.js').read_text()

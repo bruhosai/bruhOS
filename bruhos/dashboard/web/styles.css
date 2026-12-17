@@ -365,6 +365,8 @@ summary:focus-visible {
 }
 .detail {
   padding: 0 0 24px 56px;
+  max-block-size: min(24rem, 60vh);
+  overflow: auto;
 }
 .detail dl {
   display: grid;

@@ -81,3 +81,18 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_hero_grid_columns_can_shrink_below_image_min_content():
+    from pathlib import Path
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    # Bare fr tracks are minmax(auto, fr): the portrait image (fixed height,
+    # square intrinsic ratio) contributes a min-content width equal to its
+    # height, forcing the portrait column wider than its fr share on narrow
+    # viewports and squeezing the hero copy. Zero track minimums let the
+    # columns keep their intended proportions; the image is width:100% with
+    # object-fit:contain, so it simply letterboxes smaller.
+    assert 'grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);' in css
+    narrow = css.split('@media (max-width: 760px)', 1)[1]
+    hero = narrow.split('.hero {', 1)[1].split('}', 1)[0]
+    assert 'grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);' in hero

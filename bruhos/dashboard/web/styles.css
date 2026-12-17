@@ -106,7 +106,7 @@ summary:focus-visible {
 }
 .hero-copy {
   z-index: 1;
-  padding: 35px 0 42px;
+  padding-block: 35px 42px;
 }
 .eyebrow {
   font-size: 10px;
@@ -207,7 +207,7 @@ summary:focus-visible {
   grid-template-columns: repeat(4, 1fr);
   border-top: 1px solid #ffffff66;
   border-bottom: 1px solid #ffffff66;
-  padding: 22px 0;
+  padding-block: 22px;
   gap: 20px;
 }
 .runtime-strip > div {
@@ -225,7 +225,7 @@ summary:focus-visible {
   font-weight: 500;
 }
 .activity {
-  padding: 52px 0 24px;
+  padding-block: 52px 24px;
   scroll-margin-top: 24px;
 }
 .section-head {
@@ -309,7 +309,7 @@ summary:focus-visible {
   grid-template-columns: 40px minmax(0, 1fr) auto 18px;
   gap: 16px;
   align-items: center;
-  padding: 23px 0;
+  padding-block: 23px;
 }
 .episode summary::-webkit-details-marker {
   display: none;
@@ -402,7 +402,7 @@ footer {
   align-items: start;
   gap: 25px;
   margin-top: 30px;
-  padding: 30px 0;
+  padding-block: 30px;
   border-top: 1px solid #ffffff66;
   color: var(--cobalt-d);
 }
@@ -472,7 +472,7 @@ footer p {
     letter-spacing: 0.12em;
   }
   .hero-copy {
-    padding-top: 20px;
+    padding-block-start: 20px;
   }
   .portrait {
     height: 330px;
@@ -492,7 +492,7 @@ footer p {
     gap: 20px;
   }
   .activity {
-    padding-top: 34px;
+    padding-block-start: 34px;
   }
   .section-head h2 {
     font-size: 30px;
@@ -543,7 +543,7 @@ footer p {
     min-height: 0;
   }
   .hero-copy {
-    padding: 30px 0 20px;
+    padding-block: 30px 20px;
   }
   .hero h1 {
     font-size: 62px;
@@ -575,7 +575,7 @@ footer p {
     max-width: 220px;
   }
   .runtime-strip {
-    padding-top: 20px;
+    padding-block-start: 20px;
     margin-top: 12px;
   }
   .refresh {

@@ -228,6 +228,14 @@ summary:focus-visible {
   padding: 52px 0 24px;
   scroll-margin-top: 24px;
 }
+.activity:target {
+  /* The skip link (and any #activity deep link) lands here; without a
+     target marker a sighted keyboard user gets no visual cue which
+     section they were scrolled to. */
+  outline: 3px solid var(--cobalt-d);
+  outline-offset: 8px;
+  border-radius: 20px;
+}
 .section-head {
   display: flex;
   justify-content: space-between;

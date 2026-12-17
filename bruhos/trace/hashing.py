@@ -4,13 +4,35 @@ from __future__ import annotations
 
 import hashlib
 import json
+from decimal import Decimal
 from typing import Any
 
 from bruhos.schemas import Episode, Step
 
 
+def _normalize(obj: Any) -> Any:
+    """Spell large floats the way JSON.stringify does, not Python's json.
+
+    Python switches to exponent spelling at 1e16 (``1e+20``); ECMAScript
+    keeps fixed notation below 1e21 (``100000000000000000000``), so a JS
+    verifier canonicalizing a parsed trace recomputes a different step hash
+    for any value in [1e16, 1e21) and a sealed trace reads as tampered.
+    ``Decimal(repr(x))`` keeps the shortest round-trip digits both languages
+    agree on, expanded to the fixed integer spelling. Other values pass
+    through untouched.
+    """
+    if isinstance(obj, float) and 1e16 <= abs(obj) < 1e21:
+        return int(Decimal(repr(obj)))
+    if isinstance(obj, dict):
+        return {k: _normalize(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_normalize(v) for v in obj]
+    return obj
+
+
 def canonical(obj: Any) -> bytes:
-    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    return json.dumps(_normalize(obj), sort_keys=True, separators=(",", ":"),
+                      ensure_ascii=False).encode()
 
 
 def sha256_hex(b: bytes) -> str:

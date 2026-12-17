@@ -5,6 +5,7 @@ import json
 import mimetypes
 import math
 from pathlib import Path
+from types import MappingProxyType
 from urllib.parse import urlsplit
 
 from bruhos import __version__
@@ -12,10 +13,13 @@ from bruhos._net import is_loopback
 from bruhos.trace import load_episode, verify_episode
 
 WEB = Path(__file__).with_name('web')
-PUBLIC = {'/': WEB / 'index.html'} | {
+# The allowlist is the dashboard's static-file boundary: Handler serves any
+# path present here, so it must not be rewritable by an importer adding a
+# path outside the web tree.
+PUBLIC = MappingProxyType({'/': WEB / 'index.html'} | {
     '/' + p.relative_to(WEB).as_posix(): p
     for p in WEB.rglob('*') if p.is_file()
-}
+})
 SUMMARY_FIELDS = (
     'episode_id', 'instruction', 'body', 'brain', 'started_at', 'success',
     'end_reason', 'recoveries', 'trace_root', 'n_steps',

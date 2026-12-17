@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,19 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_short_viewport_compacts_hero():
+    css = (Path(__file__).parent.parent
+           / 'bruhos/dashboard/web/styles.css').read_text()
+    # Width-only breakpoints keep the 96px nav + 440px hero on short
+    # viewports (landscape phones, short windows), pushing the robot
+    # activity below the fold; a height breakpoint compacts the hero.
+    block = css.split(
+        '@media (min-width: 441px) and (max-height: 560px) {', 1)[1]
+    block = block.split('@media (prefers-reduced-motion: reduce)', 1)[0]
+    for rule in ('.nav {\n    height: 64px;',
+                 '.hero {\n    min-height: 0;',
+                 '.portrait {\n    height: 260px;',
+                 '.portrait img {\n    height: 240px;'):
+        assert rule in block

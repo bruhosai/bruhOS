@@ -4,7 +4,7 @@ import pytest
 
 from bruhos.brain import IntegrationError, make_planner, parse_plan
 from bruhos.brain.adapters.groot_s2 import GR00TS2Planner
-from bruhos.brain.adapters.lfm3_omni import LFM3OmniPlanner, plan_schema
+from bruhos.brain.adapters.lfm3_omni import MAX_PLAN_CALLS, LFM3OmniPlanner, plan_schema
 from bruhos.brain.adapters.lerobot_policy import LeRobotPolicyPlanner
 from bruhos.brain.adapters.openai import OpenAICompatPlanner
 from bruhos.brain.adapters.qwen_vl import QwenVLPlanner
@@ -117,3 +117,10 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+def test_lfm3_omni_schema_bounds_plan_length():
+    from bruhos.skills import CATALOG
+
+    plan = plan_schema(CATALOG)["properties"]["plan"]
+    assert plan["maxItems"] == MAX_PLAN_CALLS

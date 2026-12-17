@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import Handler, WEB, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,11 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_webkit_scrollbar_thumb_and_track_are_themed():
+    css = (WEB / 'styles.css').read_text()
+    assert '::-webkit-scrollbar {' in css
+    assert '::-webkit-scrollbar-track {' in css
+    assert '::-webkit-scrollbar-thumb {' in css
+    assert '::-webkit-scrollbar-thumb:hover {' in css

@@ -282,7 +282,8 @@ summary:focus-visible {
   border: 1px solid #2443d81a;
   border-radius: 999px;
 }
-.filters button {
+.filters button,
+.print-button {
   border: 0;
   background: transparent;
   color: var(--cobalt-d);
@@ -290,6 +291,11 @@ summary:focus-visible {
   border-radius: 999px;
   padding: 7px 12px;
   white-space: nowrap;
+}
+.print-button {
+  border: 1px solid #2443d81a;
+  background: #2443d80a;
+  cursor: pointer;
 }
 .filters button[aria-pressed="true"] {
   background: #fff;

@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_row_affordances_align_with_first_title_line():
+    css = (Path(__file__).parent.parent / 'bruhos/dashboard/web/styles.css').read_text()
+    # Long instructions wrap over many lines; the icon, result block and
+    # disclosure glyph must stay with the first line, not float mid-row
+    # under the summary grid's align-items: center.
+    for selector in ('.episode summary:after', '.episode-icon', '.result'):
+        block = css.split(selector + ' {', 1)[1].split('}', 1)[0]
+        assert 'align-self: start;' in block, selector

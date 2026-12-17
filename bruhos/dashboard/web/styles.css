@@ -592,6 +592,10 @@ footer p {
     justify-content: space-between;
   }
   .filters button {
+    /* Equal shares of the full-width bar: with the default content-sized
+       flex-basis, space-between turned the leftover width into large
+       uneven gaps instead of the intended 3px separation. */
+    flex: 1 1 0;
     padding: 7px 10px;
   }
   .runtime-strip strong {

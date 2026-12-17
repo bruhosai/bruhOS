@@ -16,6 +16,17 @@ PUBLIC = {'/': WEB / 'index.html'} | {
     '/' + p.relative_to(WEB).as_posix(): p
     for p in WEB.rglob('*') if p.is_file()
 }
+# The shipped assets have known types. Do not ask the OS: mimetypes reads the
+# Windows registry there, where .js is commonly registered as text/plain, and
+# the nosniff header below then makes the browser refuse to run app.js at all.
+CONTENT_TYPES = {
+    '.html': 'text/html',
+    '.css': 'text/css',
+    '.js': 'text/javascript',
+    '.png': 'image/png',
+    '.webp': 'image/webp',
+    '.md': 'text/markdown',
+}
 SUMMARY_FIELDS = (
     'episode_id', 'instruction', 'body', 'brain', 'started_at', 'success',
     'end_reason', 'recoveries', 'trace_root', 'n_steps',
@@ -73,7 +84,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_error(404)
                 return
             data = PUBLIC[path].read_bytes()
-            kind = mimetypes.guess_type(str(PUBLIC[path]))[0] or 'application/octet-stream'
+            kind = (CONTENT_TYPES.get(PUBLIC[path].suffix.lower())
+                    or mimetypes.guess_type(str(PUBLIC[path]))[0]
+                    or 'application/octet-stream')
         self.send_response(200)
         self.send_header('Content-Type', kind)
         self.send_header('Cache-Control', 'no-store')

@@ -81,3 +81,14 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_result_phrases_do_not_wrap():
+    from pathlib import Path
+
+    css = (
+        Path(__file__).resolve().parent.parent
+        / 'bruhos' / 'dashboard' / 'web' / 'styles.css'
+    ).read_text()
+    rule = css.split('.result-status,\n.verified,\n.unverified {', 1)[1]
+    assert 'white-space: nowrap' in rule.split('}', 1)[0]

@@ -318,13 +318,13 @@ summary:focus-visible {
   color: var(--cobalt);
 }
 .episode summary:after {
-  content: "+";
+  content: "+" / "";
   font-size: 22px;
   text-align: center;
   font-weight: 400;
 }
 .episode[open] summary:after {
-  content: "−";
+  content: "−" / "";
 }
 .episode-icon {
   width: 36px;

@@ -77,6 +77,8 @@ class TonyPiBody(Body):
                 objects = self.detector.detect(frame)
                 line = self.line.read(frame)
         imu = self.imu.read() if self.imu else Imu()
+        if imu.fallen:
+            self.holding = None  # a fall drops the load; do not keep reporting it held
         return Observation(t=round(time.monotonic(), 3), frame=self.frame, objects=objects,
                            imu=imu, line=line, holding=self.holding)
 

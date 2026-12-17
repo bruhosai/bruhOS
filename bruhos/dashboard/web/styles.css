@@ -36,6 +36,10 @@ button {
   font: inherit;
   cursor: pointer;
 }
+button::-moz-focus-inner {
+  border: 0;
+  padding: 0;
+}
 a:focus-visible,
 button:focus-visible,
 summary:focus-visible {

@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,17 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_share_link_deep_links_and_copies_without_secure_context():
+    app = (Path(__file__).parents[1]/'bruhos/dashboard/web/app.js').read_text()
+    # Deep link encodes the id and is honoured on load / hash change,
+    # including resetting a filter that would hide the linked episode.
+    assert '#episode=${encodeURIComponent(episodeId)}' in app
+    assert 'decodeURIComponent(match[1])' in app
+    assert 'detail.open = true' in app
+    assert 'addEventListener("hashchange"' in app
+    # Copy must work over plain-http LAN addresses, where
+    # navigator.clipboard is undefined, not just on localhost/https.
+    assert 'navigator.clipboard?.writeText' in app
+    assert 'document.execCommand("copy")' in app

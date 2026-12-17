@@ -291,6 +291,13 @@ summary:focus-visible {
   padding: 7px 12px;
   white-space: nowrap;
 }
+.filter-count {
+  opacity: 0.65;
+  margin-left: 2px;
+}
+.filter-count:empty {
+  display: none;
+}
 .filters button[aria-pressed="true"] {
   background: #fff;
   box-shadow: 0 2px 8px #13246e0c;
@@ -593,6 +600,9 @@ footer p {
   }
   .filters button {
     padding: 7px 10px;
+  }
+  .filter-count {
+    display: none;
   }
   .runtime-strip strong {
     font-size: 13px;

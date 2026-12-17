@@ -76,14 +76,43 @@ function renderEpisodes() {
     list.append(detail);
   }
 }
-for (const button of document.querySelectorAll("[data-filter]")) {
+const filterButtons = [...document.querySelectorAll("[data-filter]")];
+function applyFilter(value, writeHash) {
+  selected = filterButtons.some((b) => b.dataset.filter === value)
+    ? value
+    : "all";
+  for (const button of filterButtons)
+    button.setAttribute(
+      "aria-pressed",
+      String(button.dataset.filter === selected),
+    );
+  if (writeHash)
+    history.replaceState(
+      null,
+      "",
+      selected === "all"
+        ? location.pathname + location.search
+        : `#filter=${selected}`,
+    );
+}
+function filterFromHash() {
+  // Null for anchor hashes like #activity, so the skip link keeps the filter.
+  return new URLSearchParams(location.hash.slice(1)).get("filter");
+}
+for (const button of filterButtons) {
   button.addEventListener("click", () => {
-    selected = button.dataset.filter;
-    for (const other of document.querySelectorAll("[data-filter]"))
-      other.setAttribute("aria-pressed", String(other === button));
+    applyFilter(button.dataset.filter, true);
     renderEpisodes();
   });
 }
+const initialFilter = filterFromHash();
+if (initialFilter !== null) applyFilter(initialFilter, false);
+addEventListener("hashchange", () => {
+  const value = filterFromHash();
+  if (value === null) return;
+  applyFilter(value, false);
+  renderEpisodes();
+});
 async function update() {
   try {
     const response = await fetch("/status", {

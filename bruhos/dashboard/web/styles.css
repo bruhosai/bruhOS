@@ -609,3 +609,6 @@ footer p {
     scroll-behavior: auto;
   }
 }
+@page {
+  margin: 12mm;
+}

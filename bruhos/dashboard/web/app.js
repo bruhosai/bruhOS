@@ -76,10 +76,27 @@ function renderEpisodes() {
     list.append(detail);
   }
 }
-for (const button of document.querySelectorAll("[data-filter]")) {
+const filterButtons = [...document.querySelectorAll("[data-filter]")];
+try {
+  const saved = localStorage.getItem("bruhos-episode-filter");
+  if (filterButtons.some((button) => button.dataset.filter === saved))
+    selected = saved;
+} catch {
+  // Storage can be unavailable (privacy mode); fall back to "all".
+}
+for (const button of filterButtons) {
+  button.setAttribute(
+    "aria-pressed",
+    String(button.dataset.filter === selected),
+  );
   button.addEventListener("click", () => {
     selected = button.dataset.filter;
-    for (const other of document.querySelectorAll("[data-filter]"))
+    try {
+      localStorage.setItem("bruhos-episode-filter", selected);
+    } catch {
+      // Ignore: filtering still works for this page view.
+    }
+    for (const other of filterButtons)
       other.setAttribute("aria-pressed", String(other === button));
     renderEpisodes();
   });

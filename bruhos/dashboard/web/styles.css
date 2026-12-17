@@ -356,6 +356,11 @@ summary:focus-visible {
 .result-status {
   font-weight: 500;
 }
+.result-status,
+.verified,
+.unverified {
+  white-space: nowrap;
+}
 .verified {
   font-size: 10px;
   color: #355f69;

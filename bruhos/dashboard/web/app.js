@@ -13,7 +13,11 @@ function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
       selected === "all" ||
-      (selected === "completed" ? ep.success : !ep.success),
+      (selected === "completed"
+        ? ep.success
+        : selected === "verified"
+          ? ep.verified
+          : !ep.success),
   );
   const list = $("episodes");
   list.replaceChildren();

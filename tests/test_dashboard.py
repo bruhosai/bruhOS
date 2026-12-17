@@ -1,6 +1,8 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
+import re
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +83,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+def test_nav_height_can_grow_with_text_zoom():
+    css = (Path(__file__).parent.parent / 'bruhos/dashboard/web/styles.css').read_text()
+    nav_rules = re.findall(r'\.nav \{([^}]*)\}', css)
+    assert nav_rules
+    for rule in nav_rules:
+        assert not re.search(r'(?<!min-)height:', rule)
+    assert any('min-height: 96px' in rule for rule in nav_rules)
+    assert any('min-height: 78px' in rule for rule in nav_rules)

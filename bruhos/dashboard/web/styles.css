@@ -253,6 +253,13 @@ summary:focus-visible {
   color: var(--cobalt-d);
   border-radius: 20px;
   overflow: hidden;
+  /* clip (unlike hidden) is not a scroll container, so focus/find
+     scrolling cannot shift the panel content; the 8px clip margin
+     lets the 3px focus outline at 5px offset paint past the edge
+     instead of being cut off. No child background reaches the
+     panel edge, so the margin causes no visual bleed. */
+  overflow: clip;
+  overflow-clip-margin: 8px;
   box-shadow: 0 18px 65px #13246e0a;
 }
 .panel-head {

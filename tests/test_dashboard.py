@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_filter_escape_clears_to_all():
+    app = (Path(__file__).parents[1] / 'bruhos/dashboard/web/app.js').read_text()
+    assert 'event.key !== "Escape"' in app
+    assert 'selected === "all"' in app
+    assert """document.querySelector('[data-filter="all"]')""" in app
+    assert 'selectFilter(all)' in app
+    assert 'all.focus()' in app

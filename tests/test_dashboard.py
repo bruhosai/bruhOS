@@ -2,6 +2,7 @@ from functools import partial
 from http.server import ThreadingHTTPServer
 import json
 import threading
+from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import urlopen
@@ -81,3 +82,23 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_episode_and_section_permalinks():
+    web = Path(__file__).parent.parent/'bruhos'/'dashboard'/'web'
+    app = (web/'app.js').read_text()
+    index = (web/'index.html').read_text()
+    styles = (web/'styles.css').read_text()
+    # Each episode gets a stable anchor and a copyable permalink.
+    assert 'detail.id = episodeAnchor(ep)' in app
+    assert 'episode-permalink' in app
+    assert 'encodeURIComponent(episodeAnchor(ep))' in app
+    # A permalink opened cold (episodes render after fetch) or via
+    # hashchange opens and scrolls to the target episode.
+    assert 'revealPermalink()' in app
+    assert 'hashchange' in app
+    assert 'target.open = true' in app
+    # The activity section itself has a visible permalink.
+    assert 'class="section-permalink" href="#activity"' in index
+    assert '.episode:target' in styles
+    assert 'scroll-margin-top' in styles

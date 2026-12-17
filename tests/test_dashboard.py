@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import WEB, Handler, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,9 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_brand_link_has_hover_feedback():
+    css = (WEB/'styles.css').read_text()
+    assert '@media (hover: hover)' in css
+    assert '.brand:hover' in css

@@ -117,3 +117,9 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+def test_double_encoded_json_parses():
+    # JSON-mode models sometimes return the plan JSON as a JSON string value;
+    # that is the same plan, not a malformed one.
+    assert parse_plan(json.dumps(json.dumps(PLAN_JSON))) == parse_plan(json.dumps(PLAN_JSON))

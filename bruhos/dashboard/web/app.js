@@ -58,6 +58,7 @@ function renderEpisodes() {
     );
     summary.append(icon, title, result);
     const body = node("div", "", "detail");
+    body.tabIndex = 0;
     const dl = node("dl", "");
     for (const [label, value] of [
       ["Episode", ep.episode_id],

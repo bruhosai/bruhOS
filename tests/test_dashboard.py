@@ -81,3 +81,24 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_connecting_status_dot_is_distinct_until_first_poll_resolves():
+    from pathlib import Path
+    web = Path(__file__).parents[1] / 'bruhos/dashboard/web'
+    html = (web / 'index.html').read_text()
+    css = (web / 'styles.css').read_text()
+    js = (web / 'app.js').read_text()
+    # Before the first poll resolves the pill said "Connecting..." but used
+    # the connected styling (solid white dot), indistinguishable from the
+    # connected state except for the text. It now starts in a connecting
+    # state with a pulsing dot that both poll outcomes clear.
+    assert 'class="status-pill connecting" id="connection"' in html
+    assert '.status-pill.connecting i' in css
+    assert '@keyframes status-pulse' in css
+    assert 'classList.remove("offline", "connecting")' in js
+    catch = js.split('} catch {', 1)[1]
+    assert 'classList.remove("connecting")' in catch
+    reduced = css.split('@media (prefers-reduced-motion: reduce)')[1]
+    assert '.status-pill.connecting i' in reduced
+    assert 'animation: none' in reduced

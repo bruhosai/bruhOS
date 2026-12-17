@@ -81,3 +81,19 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_last_episode_focus_outline_not_clipped_by_panel():
+    import re
+    from pathlib import Path
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    # .activity-panel clips with overflow: hidden and the last closed
+    # episode's summary is flush with its bottom edge, so #episodes needs
+    # bottom padding at least the focus outline width plus its offset.
+    assert 'overflow: hidden' in css.split('.activity-panel {', 1)[1].split('}', 1)[0]
+    focus = css.split('summary:focus-visible {', 1)[1].split('}', 1)[0]
+    width = int(re.search(r'outline: (\d+)px', focus).group(1))
+    offset = int(re.search(r'outline-offset: (\d+)px', focus).group(1))
+    episodes = css.split('#episodes {', 1)[1].split('}', 1)[0]
+    room = int(re.search(r'padding-bottom: (\d+)px', episodes).group(1))
+    assert room >= width + offset

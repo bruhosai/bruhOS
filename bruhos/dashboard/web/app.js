@@ -78,6 +78,7 @@ function renderEpisodes() {
 }
 for (const button of document.querySelectorAll("[data-filter]")) {
   button.addEventListener("click", () => {
+    if (selected === button.dataset.filter) return;
     selected = button.dataset.filter;
     for (const other of document.querySelectorAll("[data-filter]"))
       other.setAttribute("aria-pressed", String(other === button));

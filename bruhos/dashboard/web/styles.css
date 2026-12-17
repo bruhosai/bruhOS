@@ -589,9 +589,9 @@ footer p {
   }
   .filters {
     width: 100%;
-    justify-content: space-between;
   }
   .filters button {
+    flex: 1;
     padding: 7px 10px;
   }
   .runtime-strip strong {

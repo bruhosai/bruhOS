@@ -298,6 +298,27 @@ summary:focus-visible {
 .episode {
   margin: 0 26px;
   border-bottom: 1px solid #2443d81a;
+  scroll-margin-top: 24px;
+}
+.episode:target {
+  background: #2443d80d;
+  box-shadow: inset 3px 0 0 var(--cobalt);
+}
+.section-permalink,
+.episode-permalink {
+  color: var(--cobalt);
+  opacity: 0.55;
+}
+.section-permalink:hover,
+.section-permalink:focus-visible,
+.episode-permalink:hover,
+.episode-permalink:focus-visible {
+  opacity: 1;
+  text-decoration: underline;
+}
+.episode-permalink {
+  display: inline-block;
+  margin-bottom: 12px;
 }
 .episode:last-child {
   border: 0;

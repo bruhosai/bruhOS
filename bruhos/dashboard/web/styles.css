@@ -609,3 +609,93 @@ footer p {
     scroll-behavior: auto;
   }
 }
+
+.contrast-toggle {
+  border: 1px solid #ffffffb3;
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  padding: 9px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.contrast-toggle:hover {
+  background: #ffffff29;
+}
+.contrast-toggle[aria-pressed="true"] {
+  background: #000;
+  border-color: #fff;
+  color: #fff;
+}
+html[data-contrast="high"] body {
+  background: #000;
+  color: #fff;
+}
+html[data-contrast="high"] .sky,
+html[data-contrast="high"] .halo {
+  display: none;
+}
+html[data-contrast="high"] .hero h1 span,
+html[data-contrast="high"] #mode,
+html[data-contrast="high"] .label,
+html[data-contrast="high"] .refresh,
+html[data-contrast="high"] .portrait-note,
+html[data-contrast="high"] .trace-note,
+html[data-contrast="high"] footer {
+  color: #fff;
+  opacity: 1;
+}
+html[data-contrast="high"] .ghost {
+  -webkit-text-stroke-color: #fff;
+}
+html[data-contrast="high"] .status-pill {
+  background: #000;
+  border-color: #fff;
+}
+html[data-contrast="high"] .pill {
+  outline: 2px solid #000;
+  outline-offset: -2px;
+}
+html[data-contrast="high"] .runtime-strip,
+html[data-contrast="high"] footer {
+  border-color: #fff;
+}
+html[data-contrast="high"] .activity-panel {
+  background: #fff;
+  color: #000;
+  border: 2px solid #000;
+  box-shadow: none;
+}
+html[data-contrast="high"] .panel-head,
+html[data-contrast="high"] .episode {
+  border-color: #000;
+}
+html[data-contrast="high"] .episode-meta,
+html[data-contrast="high"] .detail dt,
+html[data-contrast="high"] .empty {
+  color: #222;
+}
+html[data-contrast="high"] .verified {
+  color: #005a00;
+}
+html[data-contrast="high"] .unverified {
+  color: #8b0000;
+}
+html[data-contrast="high"] .filters {
+  background: #fff;
+  border-color: #000;
+}
+html[data-contrast="high"] .filters button {
+  color: #000;
+}
+html[data-contrast="high"] .filters button[aria-pressed="true"] {
+  background: #000;
+  color: #fff;
+  box-shadow: none;
+}
+html[data-contrast="high"] a:focus-visible,
+html[data-contrast="high"] button:focus-visible,
+html[data-contrast="high"] summary:focus-visible {
+  outline-color: #ff0;
+}

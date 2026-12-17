@@ -81,3 +81,10 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_declares_apple_touch_icon():
+    from bruhos.dashboard import WEB
+    html = (WEB/'index.html').read_text()
+    assert '<link rel="apple-touch-icon" sizes="64x64" href="/assets/favicon.png" />' in html
+    assert (WEB/'assets'/'favicon.png').is_file()

@@ -52,6 +52,10 @@ def test_empty_root_and_http_asset_boundary(tmp_path):
             with pytest.raises(HTTPError) as err:
                 urlopen(url+path)
             assert err.value.code == 404
+            # Error responses carry the same security headers as successes.
+            assert err.value.headers['X-Content-Type-Options'] == 'nosniff'
+            assert err.value.headers['Cache-Control'] == 'no-store'
+            assert "frame-ancestors 'none'" in err.value.headers['Content-Security-Policy']
     finally:
         server.shutdown();server.server_close();worker.join(2)
 

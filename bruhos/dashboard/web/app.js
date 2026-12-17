@@ -9,6 +9,18 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+function formatDuration(ep) {
+  if (typeof ep.started_at !== "number" || typeof ep.ended_at !== "number")
+    return "Unknown";
+  const seconds = ep.ended_at - ep.started_at;
+  if (!Number.isFinite(seconds) || seconds < 0) return "Unknown";
+  if (seconds < 1) return `${Math.round(seconds * 1000)} ms`;
+  if (seconds < 60) return `${seconds.toFixed(1).replace(/\.0$/, "")} s`;
+  const total = Math.round(seconds);
+  const minutes = Math.floor(total / 60);
+  if (minutes < 60) return `${minutes}m ${total % 60}s`;
+  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+}
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -64,6 +76,7 @@ function renderEpisodes() {
       ["Brain", ep.brain],
       ["Result", ep.end_reason],
       ["Recoveries", String(ep.recoveries)],
+      ["Duration", formatDuration(ep)],
       ["Trace root", ep.trace_root],
     ]) {
       dl.append(

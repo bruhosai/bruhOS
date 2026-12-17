@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "bruhOS · Trace console",
+  "short_name": "bruhOS",
+  "description": "Local, read-only console for saved bruhOS episodes.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#3a8fec",
+  "theme_color": "#3a8fec",
+  "icons": [
+    {
+      "src": "/assets/favicon.png",
+      "sizes": "64x64",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/bruh.webp",
+      "sizes": "1024x1024",
+      "type": "image/webp",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_detail_shows_dash_for_empty_fields():
+    # Episode.end_reason and trace_root default to "" (schemas/trace.py), so a
+    # saved episode can legitimately carry empty detail values; the dashboard
+    # must render a placeholder instead of a blank row.
+    app_js = (Path(__file__).parent.parent
+              / 'bruhos/dashboard/web/app.js').read_text()
+    assert 'node("dd", value || "—"' in app_js

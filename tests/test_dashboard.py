@@ -81,3 +81,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_coarse_pointer_link_targets():
+    from pathlib import Path
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    block = css.split('@media (pointer: coarse)', 1)[1]
+    for selector in ('.brand', '.pill', '.footer-brand'):
+        assert selector in block
+    assert 'min-height: 44px' in block
+    assert 'display: inline-flex' in block

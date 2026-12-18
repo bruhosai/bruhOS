@@ -97,7 +97,12 @@ class LFM3OmniPlanner(QwenVLPlanner):
     def messages(self, instruction: str, obs: Observation, catalog: list[dict[str, Any]],
                  history: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
         msgs = super().messages(instruction, obs, catalog, history)
+        # The schema and system prompt are built from this episode's catalog, so the
+        # few-shot examples must be too: an example that demonstrates a skill the
+        # catalog does not offer teaches the model to emit a call validate() rejects.
+        allowed = {spec["skill"] for spec in catalog}
         shots = [m for ask, plan in EXAMPLES
+                 if {call["skill"] for call in json.loads(plan)["plan"]} <= allowed
                  for m in ({"role": "user", "content": ask}, {"role": "assistant", "content": plan})]
         return msgs[:1] + shots + msgs[1:]
 

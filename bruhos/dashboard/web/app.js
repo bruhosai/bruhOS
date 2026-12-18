@@ -133,3 +133,19 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+function initWebTransport() {
+  const el = $("webtransport");
+  // Detection only: never open a WebTransport session (the console has no
+  // WebTransport endpoint and stays read-only). WebTransport requires a
+  // secure context, so plain-http LAN access reports that reason instead of
+  // a bare "not supported".
+  if ("WebTransport" in window) {
+    el.textContent = "Supported";
+  } else if (!window.isSecureContext) {
+    el.textContent = "Not supported (needs secure context)";
+  } else {
+    el.textContent = "Not supported";
+  }
+}
+initWebTransport();

@@ -133,3 +133,16 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+function initScrollDrivenAnimations() {
+  const el = $("scroll-driven-animations");
+  // Detection only: report whether this browser supports scroll-driven
+  // animations; no animation-timeline is applied anywhere, so the console's
+  // rendering and read-only behaviour are unchanged either way.
+  const supported =
+    typeof CSS !== "undefined" &&
+    typeof CSS.supports === "function" &&
+    CSS.supports("animation-timeline: scroll()");
+  el.textContent = supported ? "Supported" : "Not supported";
+}
+initScrollDrivenAnimations();

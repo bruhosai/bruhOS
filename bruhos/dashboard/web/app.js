@@ -132,4 +132,11 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+const grammarErrorSupported =
+  typeof CSS !== "undefined" &&
+  typeof CSS.supports === "function" &&
+  CSS.supports("selector(::grammar-error)");
+$("grammar-error").textContent = grammarErrorSupported
+  ? "CSS ::grammar-error supported"
+  : "CSS ::grammar-error unsupported";
 poll();

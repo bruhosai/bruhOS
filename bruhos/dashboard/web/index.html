@@ -86,6 +86,9 @@
                 ><span
                   ><b id="verified">—</b>
                   <span id="verified-label">traces verified</span></span
+                ><span id="unseen-wrap" hidden
+                  ><b id="unseen">0</b>
+                  <span id="unseen-label">new since last visit</span></span
                 >
               </div>
               <div class="filters" role="group" aria-label="Filter episodes">
@@ -101,6 +104,9 @@
                   Stopped / failed
                 </button>
               </div>
+              <button type="button" class="mark-seen" id="mark-seen" hidden>
+                Mark all seen
+              </button>
             </div>
             <div id="episodes">
               <div class="empty">Connecting to the trace console…</div>

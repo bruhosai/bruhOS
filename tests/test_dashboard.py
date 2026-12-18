@@ -81,3 +81,27 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_flags_unseen_episodes_since_last_visit(tmp_path):
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    url = f'http://127.0.0.1:{server.server_port}'
+    try:
+        with urlopen(url+'/') as response:
+            html = response.read().decode()
+        with urlopen(url+'/app.js') as response:
+            js = response.read().decode()
+        with urlopen(url+'/styles.css') as response:
+            css = response.read().decode()
+    finally:
+        server.shutdown();server.server_close();worker.join(2)
+    assert 'id="unseen-wrap"' in html and 'id="mark-seen"' in html
+    assert 'new since last visit' in html and 'Mark all seen' in html
+    assert 'bruhos-seen-episodes' in js and 'localStorage' in js
+    assert 'markSeen' in js and 'updateUnseen' in js and 'new-badge' in js
+    # First visit seeds current episodes; expanding one marks it seen.
+    assert 'seen = new Set(episodes.map' in js
+    assert 'if (detail.open) markSeen(ep.episode_id, detail)' in js
+    assert '.new-badge' in css and '.mark-seen' in css

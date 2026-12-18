@@ -9,6 +9,35 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+const SEEN_KEY = "bruhos-seen-episodes";
+let seen = null;
+try {
+  const stored = JSON.parse(localStorage.getItem(SEEN_KEY));
+  if (Array.isArray(stored)) seen = new Set(stored);
+} catch {}
+function saveSeen() {
+  if (!seen) return;
+  const current = new Set(episodes.map((ep) => ep.episode_id));
+  seen = new Set([...seen].filter((id) => current.has(id)));
+  try {
+    localStorage.setItem(SEEN_KEY, JSON.stringify([...seen]));
+  } catch {}
+}
+function updateUnseen() {
+  const count = seen
+    ? episodes.filter((ep) => !seen.has(ep.episode_id)).length
+    : 0;
+  $("unseen").textContent = count;
+  $("unseen-wrap").hidden = !count;
+  $("mark-seen").hidden = !count;
+}
+function markSeen(id, detail) {
+  if (!seen || seen.has(id)) return;
+  seen.add(id);
+  saveSeen();
+  detail?.querySelector(".new-badge")?.remove();
+  updateUnseen();
+}
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -27,6 +56,7 @@ function renderEpisodes() {
         "empty",
       ),
     );
+    updateUnseen();
     return;
   }
   for (const ep of filtered) {
@@ -56,6 +86,8 @@ function renderEpisodes() {
         ep.verified ? "verified mono" : "unverified mono",
       ),
     );
+    if (seen && !seen.has(ep.episode_id))
+      result.append(node("span", "New", "new-badge mono"));
     summary.append(icon, title, result);
     const body = node("div", "", "detail");
     const dl = node("dl", "");
@@ -73,9 +105,20 @@ function renderEpisodes() {
     }
     body.append(dl);
     detail.append(summary, body);
+    detail.addEventListener("toggle", () => {
+      if (detail.open) markSeen(ep.episode_id, detail);
+    });
     list.append(detail);
   }
+  updateUnseen();
 }
+$("mark-seen").addEventListener("click", () => {
+  if (!seen) return;
+  for (const ep of episodes) seen.add(ep.episode_id);
+  saveSeen();
+  document.querySelectorAll(".new-badge").forEach((badge) => badge.remove());
+  updateUnseen();
+});
 for (const button of document.querySelectorAll("[data-filter]")) {
   button.addEventListener("click", () => {
     selected = button.dataset.filter;
@@ -110,6 +153,12 @@ async function update() {
     if (serialized !== lastEpisodes) {
       lastEpisodes = serialized;
       episodes = data.episodes;
+      if (!seen) {
+        // First visit: seed current episodes as seen so only episodes
+        // arriving afterwards are flagged new.
+        seen = new Set(episodes.map((ep) => ep.episode_id));
+        saveSeen();
+      }
       renderEpisodes();
     }
   } catch {

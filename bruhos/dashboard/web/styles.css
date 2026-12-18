@@ -439,6 +439,15 @@ footer p {
 .skip:focus {
   transform: none;
 }
+/* The skip link is the console's only same-document link (href="#activity");
+   underline it where :local-link is supported so the focused skip link
+   reads as an in-page jump, unlike the external brand/GitHub links.
+   Progressive enhancement: unsupported browsers ignore the rule and keep
+   the .skip styling above. */
+.skip:local-link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 @media (min-width: 1600px) {
   .hero {
     min-height: 500px;

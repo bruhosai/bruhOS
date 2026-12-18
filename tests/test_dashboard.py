@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,19 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_skip_link_is_underlined_as_local_link():
+    web = Path(__file__).parent.parent / 'bruhos' / 'dashboard' / 'web'
+    css = (web / 'styles.css').read_text()
+    html = (web / 'index.html').read_text()
+    # The skip link is the only same-document (fragment) link; the brand
+    # and GitHub links are external, so :local-link targets only it.
+    assert 'class="skip" href="#activity"' in html
+    assert html.count('href="#') == 1
+    assert '.skip:local-link' in css
+    block = css.split('.skip:local-link', 1)[1].split('}', 1)[0]
+    assert 'text-decoration: underline' in block
+    # External links must not get the local-link treatment.
+    assert '.brand:local-link' not in css
+    assert '.pill:local-link' not in css

@@ -133,3 +133,19 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+function initWebGPU() {
+  const el = $("webgpu");
+  // Detection only: never request an adapter/device (the console renders no
+  // GPU workload and stays read-only). WebGPU requires a secure context, so
+  // plain-http LAN access reports that reason instead of a bare
+  // "not supported".
+  if ("gpu" in navigator) {
+    el.textContent = "Supported";
+  } else if (!window.isSecureContext) {
+    el.textContent = "Not supported (needs secure context)";
+  } else {
+    el.textContent = "Not supported";
+  }
+}
+initWebGPU();

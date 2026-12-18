@@ -81,3 +81,15 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_summary_shows_total_steps_and_recoveries():
+    from bruhos.dashboard import WEB
+    html = (WEB/'index.html').read_text()
+    script = (WEB/'app.js').read_text()
+    for element_id in ('total-steps', 'steps-label',
+                       'total-recoveries', 'recoveries-label'):
+        assert f'id="{element_id}"' in html
+    assert 'count(ep.n_steps)' in script
+    assert 'count(ep.recoveries)' in script
+    assert 'Number.isFinite(value) && value > 0' in script

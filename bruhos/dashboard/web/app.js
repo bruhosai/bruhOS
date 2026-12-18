@@ -9,6 +9,43 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+function transcriptFilename(episodeId) {
+  const safe = String(episodeId ?? "")
+    .replace(/[^A-Za-z0-9._-]+/g, "-")
+    .replace(/^\.+|\.+$/g, "");
+  return `bruhos-${safe || "episode"}-transcript.txt`;
+}
+function transcriptText(ep) {
+  const started = new Date(ep.started_at * 1000);
+  return (
+    [
+      "bruhOS episode transcript",
+      `Instruction: ${ep.instruction}`,
+      `Episode: ${ep.episode_id}`,
+      `Body: ${ep.body}`,
+      `Brain: ${ep.brain}`,
+      `Started: ${Number.isNaN(started.getTime()) ? ep.started_at : started.toISOString()}`,
+      `Result: ${ep.success ? "Completed" : "Stopped / failed"}`,
+      `End reason: ${ep.end_reason}`,
+      `Skill steps: ${ep.n_steps}`,
+      `Recoveries: ${ep.recoveries}`,
+      `Trace verified: ${ep.verified ? "yes" : "no"}`,
+      `Trace root: ${ep.trace_root}`,
+    ].join("\n") + "\n"
+  );
+}
+function downloadTranscript(ep) {
+  const url = URL.createObjectURL(
+    new Blob([transcriptText(ep)], { type: "text/plain;charset=utf-8" }),
+  );
+  const link = node("a", "");
+  link.href = url;
+  link.download = transcriptFilename(ep.episode_id);
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -71,7 +108,18 @@ function renderEpisodes() {
         node("dd", value, label === "Trace root" ? "hash" : ""),
       );
     }
-    body.append(dl);
+    const download = node(
+      "button",
+      "Download transcript (.txt)",
+      "transcript-download",
+    );
+    download.type = "button";
+    download.setAttribute(
+      "aria-label",
+      `Download transcript for episode ${ep.episode_id}`,
+    );
+    download.addEventListener("click", () => downloadTranscript(ep));
+    body.append(dl, download);
     detail.append(summary, body);
     list.append(detail);
   }

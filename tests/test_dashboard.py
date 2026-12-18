@@ -81,3 +81,16 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_p3_accent_colors_keep_srgb_fallback():
+    from pathlib import Path
+    css = (Path(__file__).parents[1] / 'bruhos' / 'dashboard' / 'web'
+           / 'styles.css').read_text()
+    assert '@media (color-gamut: p3)' in css
+    block = css.split('@media (color-gamut: p3)', 1)[1].split('}', 1)[0]
+    for name in ('--sky-l', '--cobalt', '--cobalt-d', '--gold'):
+        assert f'{name}: color(display-p3' in block
+    # sRGB declarations stay as the fallback and come first
+    assert css.index('--cobalt: #2443d8') < css.index('@media (color-gamut: p3)')
+    assert css.index('--gold: #f2c46d') < css.index('@media (color-gamut: p3)')

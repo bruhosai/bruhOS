@@ -7,6 +7,14 @@
   --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
 }
+@media (color-gamut: p3) {
+  :root {
+    --sky-l: color(display-p3 0.78 0.92 1);
+    --cobalt: color(display-p3 0.1 0.23 0.9);
+    --cobalt-d: color(display-p3 0.05 0.12 0.48);
+    --gold: color(display-p3 0.98 0.76 0.34);
+  }
+}
 * {
   box-sizing: border-box;
 }

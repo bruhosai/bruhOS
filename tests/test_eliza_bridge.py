@@ -143,3 +143,16 @@ def test_runtime_runs_on_bridge(bridge):
     assert ep.success
     assert ("action.play", {"name": "wave"}) in bridge.commands
     body.close()
+
+
+def test_action_durations_tolerates_malformed_profile():
+    body = object.__new__(ElizaBridgeBody)
+    for data in ([], {"profile": None}, {"profile": {"actions": {"groups": []}}}):
+        body._send = lambda *a, _d=data, **k: {"data": _d}
+        assert body._action_durations() == {}
+    body._send = lambda *a, **k: {"data": {"profile": {"actions": {"groups": {
+        "wave": {"duration_s": 0.3}, "stand": {"duration_s": "soon"},
+        "grab": {"duration_s": None}, "kick": {"duration_s": -1.0},
+        "turn": {"duration_s": float("nan")}, "bow": {"duration_s": float("inf")},
+    }}}}}
+    assert body._action_durations() == {"wave": 0.3}

@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,16 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_first_line_pseudo_element_support():
+    web = Path(__file__).parents[1] / 'bruhos' / 'dashboard' / 'web'
+    app = (web / 'app.js').read_text()
+    html = (web / 'index.html').read_text()
+    css = (web / 'styles.css').read_text()
+    assert 'data-first-line="unknown"' in html
+    assert 'CSS.supports("selector(.intro::first-line)")' in app
+    assert '"first-line-supported"' in app
+    assert 'dataset.firstLine' in app
+    assert '.first-line-supported .intro::first-line' in css
+    assert '.first-line-supported .trace-note::first-line' in css

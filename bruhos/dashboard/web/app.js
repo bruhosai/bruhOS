@@ -132,4 +132,10 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+const responsiveImageProbe = document.createElement("img");
+const srcsetSizesSupported =
+  "srcset" in responsiveImageProbe && "sizes" in responsiveImageProbe;
+$("srcset-sizes").textContent = srcsetSizesSupported
+  ? "srcset/sizes supported"
+  : "srcset/sizes unsupported";
 poll();

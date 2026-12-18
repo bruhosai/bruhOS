@@ -8,12 +8,40 @@ const node = (tag, text, className) => {
 };
 let episodes = [];
 let selected = "all";
+let query = "";
 let lastEpisodes = "";
+
+// Wrap case-insensitive matches of the search query in <mark>, building only
+// text nodes so episode text can never inject markup.
+function highlighted(text) {
+  const fragment = document.createDocumentFragment();
+  const needle = query.trim().toLowerCase();
+  if (!needle) {
+    fragment.append(document.createTextNode(text));
+    return fragment;
+  }
+  const haystack = text.toLowerCase();
+  let start = 0;
+  for (let at = haystack.indexOf(needle); at !== -1; at = haystack.indexOf(needle, start)) {
+    if (at > start) fragment.append(document.createTextNode(text.slice(start, at)));
+    fragment.append(node("mark", text.slice(at, at + needle.length)));
+    start = at + needle.length;
+  }
+  if (start < text.length) fragment.append(document.createTextNode(text.slice(start)));
+  return fragment;
+}
+function matchesQuery(ep) {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return true;
+  return [ep.instruction, ep.body, ep.brain, ep.episode_id, ep.end_reason]
+    .some((value) => String(value).toLowerCase().includes(needle));
+}
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
-      selected === "all" ||
-      (selected === "completed" ? ep.success : !ep.success),
+      (selected === "all" ||
+        (selected === "completed" ? ep.success : !ep.success)) &&
+      matchesQuery(ep),
   );
   const list = $("episodes");
   list.replaceChildren();
@@ -22,7 +50,9 @@ function renderEpisodes() {
       node(
         "div",
         episodes.length
-          ? "No episodes match this filter."
+          ? query.trim()
+            ? "No episodes match this search."
+            : "No episodes match this filter."
           : "No robot activity yet. Completed skills will appear here.",
         "empty",
       ),
@@ -35,8 +65,10 @@ function renderEpisodes() {
     const icon = node("span", ep.success ? "✳" : "↻", "episode-icon");
     icon.setAttribute("aria-hidden", "true");
     const title = node("div", "");
+    const heading = node("div", "", "episode-title");
+    heading.append(highlighted(ep.instruction));
     title.append(
-      node("div", ep.instruction, "episode-title"),
+      heading,
       node(
         "div",
         `${ep.body} · ${ep.n_steps} skill ${ep.n_steps === 1 ? "step" : "steps"}`,
@@ -66,16 +98,19 @@ function renderEpisodes() {
       ["Recoveries", String(ep.recoveries)],
       ["Trace root", ep.trace_root],
     ]) {
-      dl.append(
-        node("dt", label),
-        node("dd", value, label === "Trace root" ? "hash" : ""),
-      );
+      const dd = node("dd", "", label === "Trace root" ? "hash" : "");
+      dd.append(highlighted(value));
+      dl.append(node("dt", label), dd);
     }
     body.append(dl);
     detail.append(summary, body);
     list.append(detail);
   }
 }
+$("episode-search").addEventListener("input", (event) => {
+  query = event.target.value;
+  renderEpisodes();
+});
 for (const button of document.querySelectorAll("[data-filter]")) {
   button.addEventListener("click", () => {
     selected = button.dataset.filter;

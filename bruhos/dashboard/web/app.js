@@ -9,6 +9,25 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+// The console lists at most the 12 most recent episodes, so milestones
+// stay within that window and are labelled as recent-episode counts.
+const MILESTONES = [
+  { count: 1, label: "First episode" },
+  { count: 5, label: "5 recent episodes" },
+  { count: 10, label: "10 recent episodes" },
+];
+function renderMilestones(count) {
+  const earned = MILESTONES.filter((m) => count >= m.count);
+  const box = $("milestones");
+  box.hidden = !earned.length;
+  box.replaceChildren(
+    ...earned.map((m) => {
+      const badge = node("span", `★ ${m.label}`, "milestone-badge");
+      badge.title = `Milestone reached: ${m.label.toLowerCase()}`;
+      return badge;
+    }),
+  );
+}
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -103,6 +122,7 @@ async function update() {
     $("verified").textContent = verifiedCount;
     $("verified-label").textContent = verifiedCount === 1
       ? "trace verified" : "traces verified";
+    renderMilestones(data.episodes.length);
     $("refresh").textContent = data.skipped
       ? `UPDATED JUST NOW · ${data.skipped} UNREADABLE EPISODES SKIPPED`
       : "LOCAL DATA · UPDATED JUST NOW";

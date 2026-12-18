@@ -81,3 +81,19 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_milestone_badges_are_wired():
+    from bruhos.dashboard import WEB
+    html = (WEB/'index.html').read_text()
+    js = (WEB/'app.js').read_text()
+    css = (WEB/'styles.css').read_text()
+    # Badges start hidden (no episodes yet) and are labelled for a11y.
+    assert 'id="milestones"' in html and 'hidden' in html
+    assert 'aria-label="Episode milestones reached"' in html
+    # Thresholds stay inside the 12-episode recent window.
+    for count in (1, 5, 10):
+        assert f'count: {count}' in js
+    assert 'renderMilestones(data.episodes.length)' in js
+    assert 'milestone-badge' in js and '.milestone-badge' in css
+    assert '.milestones[hidden]' in css

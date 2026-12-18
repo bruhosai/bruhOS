@@ -81,3 +81,17 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_detail_rows_stagger_with_sibling_index():
+    from pathlib import Path
+
+    css = (
+        Path(__file__).parent.parent
+        / 'bruhos' / 'dashboard' / 'web' / 'styles.css'
+    ).read_text()
+    assert '@supports (animation-delay: calc(sibling-index() * 1ms))' in css
+    assert '.episode[open] .detail dl > *' in css
+    assert 'animation-delay: calc((sibling-index() - 1) * 30ms)' in css
+    reduced = css.split('@media (prefers-reduced-motion: reduce)', 1)[1]
+    assert 'animation: none' in reduced

@@ -9,12 +9,55 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+const compareIds = new Set();
+
+function renderCompare() {
+  const panel = $("compare");
+  const chosen = episodes.filter((ep) => compareIds.has(ep.episode_id));
+  panel.replaceChildren();
+  panel.hidden = !chosen.length;
+  if (!chosen.length) return;
+  if (chosen.length === 1) {
+    panel.append(node("p", "Select one more episode to compare.", "compare-hint mono"));
+    return;
+  }
+  const table = node("table", "", "compare-table");
+  const head = node("tr", "");
+  head.append(node("th", "Field"));
+  for (const ep of chosen) head.append(node("th", ep.episode_id));
+  table.append(head);
+  for (const [label, value] of [
+    ["Instruction", (ep) => ep.instruction],
+    ["Body", (ep) => ep.body],
+    ["Brain", (ep) => ep.brain],
+    ["Result", (ep) => ep.end_reason],
+    ["Steps", (ep) => String(ep.n_steps)],
+    ["Recoveries", (ep) => String(ep.recoveries)],
+    ["Verified", (ep) => (ep.verified ? "Yes" : "No")],
+  ]) {
+    const row = node("tr", "");
+    row.append(node("th", label));
+    for (const ep of chosen) row.append(node("td", value(ep)));
+    table.append(row);
+  }
+  const clear = node("button", "Clear comparison", "compare-clear");
+  clear.type = "button";
+  clear.addEventListener("click", () => {
+    compareIds.clear();
+    for (const box of document.querySelectorAll(".compare-toggle input"))
+      box.checked = false, box.disabled = false;
+    renderCompare();
+  });
+  panel.append(node("h3", "Episode comparison"), table, clear);
+}
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
       selected === "all" ||
       (selected === "completed" ? ep.success : !ep.success),
   );
+  for (const id of compareIds)
+    if (!episodes.some((ep) => ep.episode_id === id)) compareIds.delete(id);
   const list = $("episodes");
   list.replaceChildren();
   if (!filtered.length) {
@@ -72,6 +115,20 @@ function renderEpisodes() {
       );
     }
     body.append(dl);
+    const toggle = node("label", "", "compare-toggle mono");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = compareIds.has(ep.episode_id);
+    box.disabled = !box.checked && compareIds.size >= 2;
+    box.addEventListener("change", () => {
+      if (box.checked) compareIds.add(ep.episode_id);
+      else compareIds.delete(ep.episode_id);
+      for (const other of document.querySelectorAll(".compare-toggle input"))
+        other.disabled = !other.checked && compareIds.size >= 2;
+      renderCompare();
+    });
+    toggle.append(box, document.createTextNode(" Compare (pick up to 2)"));
+    body.append(toggle);
     detail.append(summary, body);
     list.append(detail);
   }
@@ -111,6 +168,7 @@ async function update() {
       lastEpisodes = serialized;
       episodes = data.episodes;
       renderEpisodes();
+      renderCompare();
     }
   } catch {
     $("connection").classList.add("offline");

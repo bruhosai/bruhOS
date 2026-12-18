@@ -132,4 +132,14 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+function renderScreenCapture() {
+  // Feature-detect only: never call getDisplayMedia, so no capture starts
+  // and no permission prompt appears; the console stays read-only.
+  const supported =
+    typeof navigator.mediaDevices?.getDisplayMedia === "function";
+  $("screen-capture").textContent = supported
+    ? "Supported"
+    : "Not supported";
+}
+renderScreenCapture();
 poll();

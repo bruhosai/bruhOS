@@ -161,6 +161,13 @@ def grab(ctx: SkillContext, args: dict) -> Outcome:
         obs = ctx.body.observe()
         return _fallen(obs) or Outcome(Status.FAILED, "nothing in reach" if not obs.holding else "hand full")
     obs = ctx.body.observe()
+    if obs.imu.fallen and obs.holding:
+        # The primitive completed and the object is still held; only the fall
+        # remains. Mark it so the runtime recovers and moves on instead of
+        # resuming grab against a full hand, which can only fail.
+        return Outcome(Status.FALLEN, "fall detected",
+                       {"fell_forward": obs.imu.fell_forward, "holding": obs.holding,
+                        "completed": True})
     return _fallen(obs) or Outcome(Status.OK, f"holding {obs.holding}", {"holding": obs.holding})
 
 

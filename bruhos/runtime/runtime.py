@@ -114,7 +114,9 @@ class Runtime:
                 ep.falls += 1
                 if self._recover(ep, after) is None:
                     return
-                continue                     # resume the interrupted skill
+                if outcome.data.get("completed"):
+                    i += 1                   # skill finished before the fall; do not repeat it
+                continue                     # otherwise resume the interrupted skill
             if outcome.status is Status.STOPPED:
                 ep.end_reason = "stopped"
                 ep.success = call.skill == "stop" and plan[-1].skill == "stop"

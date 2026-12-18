@@ -439,6 +439,41 @@ footer p {
 .skip:focus {
   transform: none;
 }
+.screensaver {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: var(--cobalt-d);
+  color: #fff;
+  text-align: center;
+  cursor: pointer;
+}
+.screensaver[hidden] {
+  display: none;
+}
+.screensaver-brand {
+  font-size: 44px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+.screensaver-brand b {
+  font-weight: 600;
+}
+.screensaver-clock {
+  font-size: 15px;
+  opacity: 0.75;
+}
+.screensaver-hint {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  opacity: 0.6;
+}
 @media (min-width: 1600px) {
   .hero {
     min-height: 500px;

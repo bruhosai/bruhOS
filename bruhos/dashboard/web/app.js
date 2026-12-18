@@ -9,6 +9,7 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+let dismissedMini = "";
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -76,6 +77,25 @@ function renderEpisodes() {
     list.append(detail);
   }
 }
+function renderMiniPlayer() {
+  const bar = $("mini-player");
+  const ep = episodes[0];
+  if (!ep || ep.episode_id === dismissedMini) {
+    bar.hidden = true;
+    return;
+  }
+  $("mini-icon").textContent = ep.success ? "✳" : "↻";
+  $("mini-title").textContent = ep.instruction;
+  $("mini-meta").textContent =
+    `Latest · ${ep.body} · ${ep.n_steps} skill ${ep.n_steps === 1 ? "step" : "steps"} · ` +
+    (ep.verified ? "✓ Trace verified" : "Trace unverified");
+  $("mini-status").textContent = ep.success ? "Completed" : "Stopped / failed";
+  bar.hidden = false;
+}
+$("mini-dismiss").addEventListener("click", () => {
+  dismissedMini = episodes[0] ? episodes[0].episode_id : "";
+  $("mini-player").hidden = true;
+});
 for (const button of document.querySelectorAll("[data-filter]")) {
   button.addEventListener("click", () => {
     selected = button.dataset.filter;
@@ -111,6 +131,7 @@ async function update() {
       lastEpisodes = serialized;
       episodes = data.episodes;
       renderEpisodes();
+      renderMiniPlayer();
     }
   } catch {
     $("connection").classList.add("offline");

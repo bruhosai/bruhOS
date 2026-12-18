@@ -133,3 +133,17 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+// Detection only: the console has no interest invokers yet, so no
+// ::interest-hint rule is applied. Report whether this browser supports
+// the proposed ::interest-hint pseudo-element (the tappable hint button
+// for interestfor invokers), so a future hint affordance can rely on it
+// where available and fall back elsewhere. CSS.supports is not gated on
+// a secure context, so a plain-http LAN origin reports the same result.
+const interestHintSupported =
+  typeof CSS !== "undefined" &&
+  typeof CSS.supports === "function" &&
+  CSS.supports("selector(::interest-hint)");
+$("interest-hint").textContent = interestHintSupported
+  ? "::interest-hint supported"
+  : "::interest-hint unsupported";

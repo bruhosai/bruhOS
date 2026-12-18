@@ -132,4 +132,11 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+const firstLetterPseudoSupported =
+  typeof CSS !== "undefined" &&
+  typeof CSS.supports === "function" &&
+  CSS.supports("selector(p::first-letter)");
+$("first-letter-pseudo").textContent = firstLetterPseudoSupported
+  ? "CSS ::first-letter supported"
+  : "CSS ::first-letter unsupported";
 poll();

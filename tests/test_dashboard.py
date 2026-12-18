@@ -81,3 +81,21 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_web_serial_indicator_is_feature_detected():
+    from pathlib import Path
+    web = Path(__file__).parent.parent/'bruhos'/'dashboard'/'web'
+    html = (web/'index.html').read_text()
+    js = (web/'app.js').read_text()
+    css = (web/'styles.css').read_text()
+    # Ships hidden: Web Serial requires a secure context, so plain-http
+    # LAN access must not show a dead control.
+    assert 'id="serial"' in html and 'hidden' in html.split('id="serial"')[1][:80]
+    assert '"serial" in navigator' in js
+    assert 'navigator.serial.getPorts()' in js
+    assert 'navigator.serial.requestPort()' in js
+    assert '"connect"' in js and '"disconnect"' in js
+    assert 'NotFoundError' in js  # dismissed picker is a no-op
+    # .status-pill sets display:flex, which would override [hidden].
+    assert '.serial[hidden]' in css

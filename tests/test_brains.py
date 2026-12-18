@@ -65,6 +65,24 @@ def test_qwen_vl_attaches_frame():
     assert content[0]["type"] == "image_url" and content[0]["image_url"]["url"].startswith("data:image/jpeg;base64,")
 
 
+@pytest.mark.parametrize("planner", [QwenVLPlanner, LFM3OmniPlanner])
+def test_vision_frame_never_sent_over_plain_http_to_remote(planner):
+    cap = []
+    brain = planner(base_url="http://192.168.1.50:8000/v1", transport=fake_chat(cap),
+                    frame_provider=lambda: b"\xff\xd8jpeg")
+    with pytest.raises(ValueError, match="camera frame"):
+        brain.plan("Wave.", SimBody().observe(), [])
+    assert cap == []          # refused before the transport ever saw the frame
+
+    # The documented LAN setup without a frame, and the explicit opt-in, still work.
+    planner(base_url="http://192.168.1.50:8000/v1", transport=fake_chat(cap)).plan(
+        "Wave.", SimBody().observe(), [])
+    planner(base_url="http://192.168.1.50:8000/v1", transport=fake_chat(cap),
+            frame_provider=lambda: b"\xff\xd8jpeg", allow_insecure=True).plan(
+        "Wave.", SimBody().observe(), [])
+    assert len(cap) == 2
+
+
 def test_lfm3_omni_request_shape():
     from bruhos.skills import CATALOG
 

@@ -115,5 +115,12 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
     assert body.world.events == []
 
 
+def test_rules_toss_into_box_plans_like_throw():
+    plan = make_planner("rules").plan(
+        "Toss the red block into the box.", SimBody().observe(), [])
+    assert [c.skill for c in plan] == ["detect", "walk_toward", "grab", "walk_toward", "release"]
+    assert plan[0].args == {"target": "red_block"}
+
+
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5

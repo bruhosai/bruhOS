@@ -133,3 +133,39 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+// Web NFC is opt-in only: support is reported on load, but scanning starts
+// solely from the button click (it also needs a secure context and a user
+// gesture). Tag contents stay in this page and are never sent or stored;
+// only the record types are shown.
+const nfcSupported = window.isSecureContext && "NDEFReader" in window;
+$("web-nfc-status").textContent = nfcSupported
+  ? "Web NFC supported · not scanning"
+  : "Web NFC unsupported in this browser or context";
+$("web-nfc").disabled = !nfcSupported;
+let nfcScanning = false;
+$("web-nfc").addEventListener("click", async () => {
+  const status = $("web-nfc-status");
+  if (!nfcSupported || nfcScanning) return;
+  try {
+    const reader = new NDEFReader();
+    reader.addEventListener("reading", ({ message }) => {
+      const types = message.records.map((record) => record.recordType);
+      status.textContent = types.length
+        ? `NFC tag read · records: ${types.join(", ")}`
+        : "NFC tag read · no records";
+    });
+    reader.addEventListener("readingerror", () => {
+      status.textContent = "NFC tag could not be read";
+    });
+    await reader.scan();
+    nfcScanning = true;
+    $("web-nfc").textContent = "NFC scanning…";
+    status.textContent = "Web NFC scanning · hold a tag near this device";
+  } catch (error) {
+    status.textContent =
+      error.name === "NotAllowedError"
+        ? "Web NFC permission denied"
+        : "Web NFC scan could not start";
+  }
+});

@@ -81,3 +81,19 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_voice_filter_speech_recognition():
+    from pathlib import Path
+    web = Path(__file__).resolve().parent.parent / 'bruhos' / 'dashboard' / 'web'
+    app = (web / 'app.js').read_text()
+    index = (web / 'index.html').read_text()
+    # Button present and wired to the feature-detected Web Speech API.
+    assert 'id="voice-filter"' in index
+    assert 'window.SpeechRecognition || window.webkitSpeechRecognition' in app
+    assert 'voiceButton.disabled = true' in app
+    # Spoken commands map onto the existing three filters only.
+    for spoken, target in (('completed', 'completed'), ('failed', 'other'),
+                           ('all', 'all')):
+        assert spoken in app
+        assert f'setFilter("{target}")' in app

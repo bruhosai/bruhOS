@@ -76,12 +76,47 @@ function renderEpisodes() {
     list.append(detail);
   }
 }
-for (const button of document.querySelectorAll("[data-filter]")) {
-  button.addEventListener("click", () => {
-    selected = button.dataset.filter;
-    for (const other of document.querySelectorAll("[data-filter]"))
-      other.setAttribute("aria-pressed", String(other === button));
-    renderEpisodes();
+function setFilter(filter) {
+  selected = filter;
+  for (const other of document.querySelectorAll("[data-filter]"))
+    other.setAttribute("aria-pressed", String(other.dataset.filter === filter));
+  renderEpisodes();
+}
+for (const button of document.querySelectorAll("[data-filter]"))
+  button.addEventListener("click", () => setFilter(button.dataset.filter));
+// Voice filter via the Web Speech API (SpeechRecognition): say "all",
+// "completed", or "failed" instead of clicking. Feature-detected; the
+// button stays disabled where the API (or a secure context) is unavailable,
+// and nothing is sent anywhere by this page beyond the browser's own
+// speech service.
+const voiceButton = $("voice-filter");
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!Recognition) {
+  voiceButton.disabled = true;
+  voiceButton.title = "Voice filter is not supported in this browser";
+} else {
+  voiceButton.addEventListener("click", () => {
+    const recognition = new Recognition();
+    recognition.lang = "en-US";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    voiceButton.setAttribute("aria-pressed", "true");
+    const done = () => voiceButton.setAttribute("aria-pressed", "false");
+    recognition.onresult = (event) => {
+      const said = event.results[0][0].transcript.toLowerCase();
+      if (/\b(completed|complete|success|succeeded)\b/.test(said))
+        setFilter("completed");
+      else if (/\b(failed|failure|stopped|other)\b/.test(said))
+        setFilter("other");
+      else if (/\b(all|everything)\b/.test(said)) setFilter("all");
+    };
+    recognition.onerror = done;
+    recognition.onend = done;
+    try {
+      recognition.start();
+    } catch {
+      done();
+    }
   });
 }
 async function update() {

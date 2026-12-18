@@ -133,3 +133,23 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+// Support check only: no camera access or scanning is requested.
+(() => {
+  const status = $("barcode-detector");
+  if (!("BarcodeDetector" in window)) {
+    status.textContent = window.isSecureContext
+      ? "Barcode detector: unavailable in this browser"
+      : "Barcode detector: unavailable (needs a secure context)";
+    return;
+  }
+  status.textContent = "Barcode detector: available";
+  if (typeof window.BarcodeDetector.getSupportedFormats === "function") {
+    window.BarcodeDetector.getSupportedFormats()
+      .then((formats) => {
+        if (Array.isArray(formats) && formats.length)
+          status.textContent = `Barcode detector: ${formats.join(", ")}`;
+      })
+      .catch(() => {});
+  }
+})();

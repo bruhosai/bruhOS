@@ -133,3 +133,16 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+function updateWebNN() {
+  // Detection only: never create an ML context, so the console
+  // stays read-only and allocates no ML context. WebNN is secure-context
+  // only, so insecure origins correctly report unsupported.
+  const el = $("webnn");
+  const supported =
+    "ml" in navigator &&
+    navigator.ml &&
+    typeof navigator.ml.createContext === "function";
+  el.textContent = supported ? "Supported" : "Not supported";
+}
+updateWebNN();

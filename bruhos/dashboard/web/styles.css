@@ -282,7 +282,8 @@ summary:focus-visible {
   border: 1px solid #2443d81a;
   border-radius: 999px;
 }
-.filters button {
+.filters button,
+.export-btn {
   border: 0;
   background: transparent;
   color: var(--cobalt-d);
@@ -290,6 +291,14 @@ summary:focus-visible {
   border-radius: 999px;
   padding: 7px 12px;
   white-space: nowrap;
+}
+.export-btn {
+  border: 1px solid #2443d81a;
+  cursor: pointer;
+}
+.export-btn:disabled {
+  cursor: default;
+  opacity: 0.45;
 }
 .filters button[aria-pressed="true"] {
   background: #fff;
@@ -591,7 +600,8 @@ footer p {
     width: 100%;
     justify-content: space-between;
   }
-  .filters button {
+  .filters button,
+  .export-btn {
     padding: 7px 10px;
   }
   .runtime-strip strong {

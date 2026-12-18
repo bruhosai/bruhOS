@@ -81,3 +81,22 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_formats_counts_with_intl_number_format(tmp_path):
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    url = f'http://127.0.0.1:{server.server_port}'
+    try:
+        with urlopen(url+'/app.js') as response:
+            js = response.read().decode()
+    finally:
+        server.shutdown();server.server_close();worker.join(2)
+    assert 'typeof Intl.NumberFormat === "function"' in js
+    assert 'new Intl.NumberFormat()' in js
+    assert 'Number.isFinite(value)' in js
+    assert ': String(value);' in js
+    assert 'formatCount(ep.n_steps)' in js
+    assert 'formatCount(ep.recoveries)' in js
+    assert 'formatCount(data.skipped)' in js

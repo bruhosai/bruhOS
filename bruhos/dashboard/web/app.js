@@ -132,4 +132,16 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+function updatePointerLock() {
+  // Detection only: never call requestPointerLock/exitPointerLock, so the
+  // read-only console never captures the cursor or triggers the browser's
+  // pointer-lock prompt/gesture requirements just by being opened.
+  const el = $("pointer-lock");
+  el.textContent =
+    "pointerLockElement" in document &&
+    typeof Element.prototype.requestPointerLock === "function"
+      ? "Supported"
+      : "Not supported";
+}
+updatePointerLock();
 poll();

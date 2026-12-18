@@ -128,6 +128,13 @@ async function update() {
       );
   }
 }
+// Detection only: episodes rely on native <details>/<summary> toggling, so
+// report support without creating or toggling any visible episode element.
+$("details-support").textContent =
+  typeof HTMLDetailsElement !== "undefined" &&
+  "open" in document.createElement("details")
+    ? "Supported"
+    : "Not supported";
 async function poll() {
   await update();
   setTimeout(poll, 2000);

@@ -380,6 +380,18 @@ summary:focus-visible {
   margin: 0;
   overflow-wrap: anywhere;
 }
+@keyframes detail-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@supports (animation-delay: calc(sibling-index() * 1ms)) {
+  .episode[open] .detail dl > * {
+    animation: detail-row-in 0.25s ease-out both;
+    animation-delay: calc((sibling-index() - 1) * 30ms);
+  }
+}
 .hash {
   font-family: var(--mono);
   font-size: 11px;
@@ -607,5 +619,8 @@ footer p {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .episode[open] .detail dl > * {
+    animation: none;
   }
 }

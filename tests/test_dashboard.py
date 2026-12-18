@@ -1,4 +1,5 @@
 from functools import partial
+from pathlib import Path
 from http.server import ThreadingHTTPServer
 import json
 import threading
@@ -81,3 +82,17 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_shuffle_review_queue_controls():
+    web = Path(__file__).parent.parent / 'bruhos' / 'dashboard' / 'web'
+    html = (web / 'index.html').read_text()
+    js = (web / 'app.js').read_text()
+    css = (web / 'styles.css').read_text()
+    assert 'id="shuffle-queue"' in html and 'aria-pressed="false"' in html
+    assert 'id="queue-next"' in html and 'id="queue-status"' in html
+    # Fisher-Yates shuffle, stable queue across polls, wrap-around advance.
+    assert 'function shuffledIds' in js and 'Math.random()' in js
+    assert 'function syncQueue' in js and 'queue.filter' in js
+    assert '% visible.length' in js and 'queued-current' in js
+    assert '.queue-controls' in css and '.episode.queued-current' in css

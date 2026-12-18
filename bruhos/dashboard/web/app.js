@@ -9,6 +9,21 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+function episodeDateLabel(startedAt) {
+  const date = new Date(startedAt * 1000);
+  if (!Number.isFinite(startedAt) || Number.isNaN(date.getTime()))
+    return "Unknown date";
+  const day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const diffDays = Math.round((day(new Date()) - day(date)) / 86400000);
+  if (diffDays === 0) return "Today";
+  if (diffDays === 1) return "Yesterday";
+  return date.toLocaleDateString(undefined, {
+    weekday: "short",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -29,7 +44,13 @@ function renderEpisodes() {
     );
     return;
   }
+  let currentDate = null;
   for (const ep of filtered) {
+    const label = episodeDateLabel(ep.started_at);
+    if (label !== currentDate) {
+      currentDate = label;
+      list.append(node("h3", label, "episode-date mono"));
+    }
     const detail = node("details", "", "episode");
     const summary = node("summary", "");
     const icon = node("span", ep.success ? "✳" : "↻", "episode-icon");

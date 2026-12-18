@@ -18,7 +18,6 @@ sliding-window layers drop the cache and every plan re-reads the whole prompt.
 
 from __future__ import annotations
 
-import base64
 import json
 from typing import Any
 
@@ -88,11 +87,10 @@ class LFM3OmniPlanner(QwenVLPlanner):
 
     def user_content(self, instruction: str, obs: Observation) -> Any:
         text = _ask([(o.name, o.distance_m) for o in obs.objects], instruction, obs.holding)
-        jpeg = self.frame_provider() if self.frame_provider else None
-        if not jpeg:
+        image = self._image_part()
+        if image is None:
             return text
-        url = "data:image/jpeg;base64," + base64.b64encode(jpeg).decode()
-        return [{"type": "image_url", "image_url": {"url": url}}, {"type": "text", "text": text}]
+        return [image, {"type": "text", "text": text}]
 
     def messages(self, instruction: str, obs: Observation, catalog: list[dict[str, Any]],
                  history: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:

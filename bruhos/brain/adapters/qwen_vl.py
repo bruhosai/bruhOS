@@ -10,6 +10,7 @@ import base64
 import json
 from typing import Any, Callable
 
+from bruhos._net import require_secure
 from bruhos.schemas import Observation
 
 from .openai import OpenAICompatPlanner
@@ -23,10 +24,20 @@ class QwenVLPlanner(OpenAICompatPlanner):
         super().__init__(base_url=base_url, model=model, api_key=api_key, **kw)
         self.frame_provider = frame_provider
 
-    def user_content(self, instruction: str, obs: Observation) -> Any:
-        text = json.dumps({"instruction": instruction, "observation": obs.to_dict()})
+    def _image_part(self) -> dict[str, Any] | None:
         jpeg = self.frame_provider() if self.frame_provider else None
         if not jpeg:
-            return text
+            return None
+        # A camera frame is raw video, not the compressed observation: like a
+        # credential, it must not cross plain http to a non-loopback host
+        # unless the operator explicitly opted in with allow_insecure=True.
+        require_secure(self.base_url, "the camera frame", self.allow_insecure)
         url = "data:image/jpeg;base64," + base64.b64encode(jpeg).decode()
-        return [{"type": "image_url", "image_url": {"url": url}}, {"type": "text", "text": text}]
+        return {"type": "image_url", "image_url": {"url": url}}
+
+    def user_content(self, instruction: str, obs: Observation) -> Any:
+        text = json.dumps({"instruction": instruction, "observation": obs.to_dict()})
+        image = self._image_part()
+        if image is None:
+            return text
+        return [image, {"type": "text", "text": text}]

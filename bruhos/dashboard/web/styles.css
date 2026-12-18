@@ -97,6 +97,14 @@ summary:focus-visible {
 .pill:hover {
   background: var(--ice);
 }
+button.pill {
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.pill[hidden] {
+  display: none;
+}
 .hero {
   display: grid;
   grid-template-columns: 1.1fr 1fr;

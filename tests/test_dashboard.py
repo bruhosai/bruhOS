@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,19 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_episodes_can_be_read_aloud():
+    web = Path(__file__).resolve().parent.parent/'bruhos'/'dashboard'/'web'
+    app = (web/'app.js').read_text()
+    styles = (web/'styles.css').read_text()
+    # Local browser TTS only: no server endpoint or external service.
+    assert '"speechSynthesis" in window' in app
+    assert 'new SpeechSynthesisUtterance(' in app
+    assert 'window.speechSynthesis.speak(utterance)' in app
+    # Toggle/stop and unsupported-browser states.
+    assert '"Stop reading"' in app
+    assert 'window.speechSynthesis.cancel()' in app
+    assert '"Read aloud unavailable"' in app
+    assert 'readButton.disabled = true' in app
+    assert '.read-aloud' in styles

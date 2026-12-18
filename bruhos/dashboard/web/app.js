@@ -133,3 +133,22 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+function initCookieStore() {
+  const el = $("cookie-store");
+  // Detection only: never read, write, or delete cookies, preserving the
+  // console's read-only guarantee. Cookie Store requires a secure context
+  // (https or localhost), so a plain-http LAN origin reports why it is off.
+  const supported =
+    "cookieStore" in window &&
+    window.cookieStore &&
+    typeof window.cookieStore.get === "function";
+  if (supported) {
+    el.textContent = "Supported";
+  } else if (!window.isSecureContext) {
+    el.textContent = "Not supported · insecure context";
+  } else {
+    el.textContent = "Not supported";
+  }
+}
+initCookieStore();

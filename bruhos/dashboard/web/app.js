@@ -8,6 +8,27 @@ const node = (tag, text, className) => {
 };
 let episodes = [];
 let selected = "all";
+let deferredInstallPrompt = null;
+const installButton = $("install-app");
+if (installButton) {
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    installButton.hidden = false;
+  });
+  installButton.addEventListener("click", async () => {
+    if (!deferredInstallPrompt) return;
+    const promptEvent = deferredInstallPrompt;
+    deferredInstallPrompt = null;
+    installButton.hidden = true;
+    await promptEvent.prompt();
+    await promptEvent.userChoice;
+  });
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    installButton.hidden = true;
+  });
+}
 let lastEpisodes = "";
 function renderEpisodes() {
   const filtered = episodes.filter(

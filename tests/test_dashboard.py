@@ -1,4 +1,5 @@
 from functools import partial
+from pathlib import Path
 from http.server import ThreadingHTTPServer
 import json
 import threading
@@ -81,3 +82,17 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_vibration_toggle_is_opt_in():
+    web = Path(__file__).parents[1]/'bruhos/dashboard/web'
+    html = (web/'index.html').read_text()
+    js = (web/'app.js').read_text()
+    assert 'id="vibration-toggle"' in html
+    assert 'aria-pressed="false"' in html
+    assert 'Vibrate on completion: Off' in html
+    assert 'let vibrationEnabled = false' in js
+    assert 'navigator.vibrate([80, 40, 80])' in js
+    # First load only baselines seen episodes; it must not vibrate.
+    assert 'seenEpisodeIds === null' in js
+    assert 'ep.success && !seenEpisodeIds.has(ep.episode_id)' in js

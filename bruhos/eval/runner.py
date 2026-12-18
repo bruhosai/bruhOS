@@ -6,6 +6,7 @@ finishes counts as completed *and* as a recovery.
 
 from __future__ import annotations
 
+import math
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -57,6 +58,23 @@ class PromptResult:
     recovered: int
     failed_checks: list[str] = field(default_factory=list)
 
+    def __post_init__(self) -> None:
+        # These counts feed EvalReport.recovery_rate directly; an impossible
+        # pair (negative falls, or more recoveries than falls) would publish
+        # a rate outside [0, 1] instead of failing where the bad record is made.
+        for name in ("falls", "recovered"):
+            value = getattr(self, name)
+            if type(value) is not int or value < 0:
+                raise ValueError(f"PromptResult.{name} must be a non-negative int")
+        if self.recovered > self.falls:
+            raise ValueError("PromptResult.recovered cannot exceed falls")
+        if type(self.passed) is not bool:
+            raise ValueError("PromptResult.passed must be a bool")
+        for name in ("plan", "failed_checks"):
+            value = getattr(self, name)
+            if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+                raise ValueError(f"PromptResult.{name} must be a list of strings")
+
 
 @dataclass
 class EvalReport:
@@ -64,6 +82,20 @@ class EvalReport:
     fall_prob: float
     seed: int
     results: list[PromptResult]
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.brain, str) or not self.brain.strip():
+            raise ValueError("EvalReport.brain must be a non-empty string")
+        if (isinstance(self.fall_prob, bool)
+                or not isinstance(self.fall_prob, (int, float))
+                or not math.isfinite(self.fall_prob)
+                or not 0.0 <= self.fall_prob <= 1.0):
+            raise ValueError("EvalReport.fall_prob must be a finite probability in [0, 1]")
+        if type(self.seed) is not int:
+            raise ValueError("EvalReport.seed must be an int")
+        if (not isinstance(self.results, list)
+                or not all(isinstance(r, PromptResult) for r in self.results)):
+            raise ValueError("EvalReport.results must be a list of PromptResult")
 
     @property
     def completion_rate(self) -> float:

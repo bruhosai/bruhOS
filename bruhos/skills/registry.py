@@ -103,7 +103,13 @@ def run_skill(ctx: SkillContext, call: SkillCall) -> Outcome:
     call = validate(call)
     if ctx.should_stop() and call.skill != "stop":
         return Outcome(Status.STOPPED, "stop requested")
-    return _IMPL[call.skill](ctx, call.args)
+    outcome = _IMPL[call.skill](ctx, call.args)
+    if not isinstance(outcome, Outcome):
+        # A skill that acted and then returned None/a dict must fail the step
+        # in the trace, not crash the runtime while recording it.
+        return Outcome(Status.FAILED,
+                       f"{call.skill} returned invalid outcome {type(outcome).__name__}")
+    return outcome
 
 
 def catalog() -> list[dict[str, Any]]:

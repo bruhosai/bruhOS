@@ -132,4 +132,11 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+const hostContextPseudoSupported =
+  typeof CSS !== "undefined" &&
+  typeof CSS.supports === "function" &&
+  CSS.supports("selector(:host-context(*))");
+$("host-context-pseudo").textContent = hostContextPseudoSupported
+  ? "CSS :host-context() supported"
+  : "CSS :host-context() unsupported";
 poll();

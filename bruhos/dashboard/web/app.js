@@ -133,3 +133,21 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+function updateMediaSession() {
+  const el = $("media-session");
+  if (!("mediaSession" in navigator)) {
+    el.textContent = "Not supported";
+    return;
+  }
+  const session = navigator.mediaSession;
+  const state = ["none", "paused", "playing"].includes(session.playbackState)
+    ? session.playbackState
+    : "unknown";
+  const title = session.metadata && session.metadata.title;
+  el.textContent = title
+    ? `Supported · ${state} · ${title}`
+    : `Supported · ${state}`;
+}
+document.addEventListener("visibilitychange", updateMediaSession);
+updateMediaSession();

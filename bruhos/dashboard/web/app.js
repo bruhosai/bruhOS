@@ -9,12 +9,39 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
-function renderEpisodes() {
-  const filtered = episodes.filter(
+function filteredEpisodes() {
+  return episodes.filter(
     (ep) =>
       selected === "all" ||
       (selected === "completed" ? ep.success : !ep.success),
   );
+}
+const mdText = (value) =>
+  String(value ?? "")
+    .replace(/\s*\n\s*/g, " ")
+    .replace(/([\\`*_[\]<>])/g, "\\$1");
+function episodesMarkdown(list) {
+  const lines = ["# bruhOS episodes", ""];
+  for (const ep of list) {
+    lines.push(
+      `## ${mdText(ep.instruction)}`,
+      "",
+      `- Episode: ${mdText(ep.episode_id)}`,
+      `- Body: ${mdText(ep.body)}`,
+      `- Brain: ${mdText(ep.brain)}`,
+      `- Steps: ${ep.n_steps}`,
+      `- Result: ${ep.success ? "Completed" : "Stopped / failed"} (${mdText(ep.end_reason)})`,
+      `- Recoveries: ${ep.recoveries}`,
+      `- Trace verified: ${ep.verified ? "yes" : "no"}`,
+      `- Trace root: ${mdText(ep.trace_root)}`,
+      "",
+    );
+  }
+  return lines.join("\n");
+}
+function renderEpisodes() {
+  const filtered = filteredEpisodes();
+  $("export-markdown").disabled = !filtered.length;
   const list = $("episodes");
   list.replaceChildren();
   if (!filtered.length) {
@@ -84,6 +111,17 @@ for (const button of document.querySelectorAll("[data-filter]")) {
     renderEpisodes();
   });
 }
+$("export-markdown").addEventListener("click", () => {
+  const blob = new Blob([episodesMarkdown(filteredEpisodes())], {
+    type: "text/markdown",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "bruhos-episodes.md";
+  link.click();
+  URL.revokeObjectURL(url);
+});
 async function update() {
   try {
     const response = await fetch("/status", {

@@ -84,6 +84,52 @@ for (const button of document.querySelectorAll("[data-filter]")) {
     renderEpisodes();
   });
 }
+let wakeLock = null;
+let wakeWanted = false;
+const wakeButton = $("wake-lock");
+function renderWakeLock() {
+  wakeButton.setAttribute("aria-pressed", String(Boolean(wakeLock)));
+  wakeButton.textContent = wakeLock
+    ? "Screen awake: on"
+    : "Keep screen awake";
+}
+async function acquireWakeLock() {
+  try {
+    wakeLock = await navigator.wakeLock.request("screen");
+    wakeLock.addEventListener("release", () => {
+      wakeLock = null;
+      renderWakeLock();
+    });
+  } catch {
+    wakeWanted = false;
+    wakeLock = null;
+  }
+  renderWakeLock();
+}
+if ("wakeLock" in navigator) {
+  wakeButton.addEventListener("click", async () => {
+    if (wakeWanted) {
+      wakeWanted = false;
+      const lock = wakeLock;
+      wakeLock = null;
+      renderWakeLock();
+      if (lock) await lock.release().catch(() => {});
+    } else {
+      wakeWanted = true;
+      await acquireWakeLock();
+    }
+  });
+  // The browser releases the lock when the page is hidden; re-acquire
+  // on return if the operator still wants the screen kept awake.
+  document.addEventListener("visibilitychange", () => {
+    if (wakeWanted && !wakeLock && document.visibilityState === "visible")
+      acquireWakeLock();
+  });
+} else {
+  wakeButton.disabled = true;
+  wakeButton.title = "Screen Wake Lock is not supported in this browser";
+  wakeButton.textContent = "Keep screen awake (unsupported)";
+}
 async function update() {
   try {
     const response = await fetch("/status", {

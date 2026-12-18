@@ -2,6 +2,7 @@ from functools import partial
 from http.server import ThreadingHTTPServer
 import json
 import threading
+from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import urlopen
@@ -81,3 +82,17 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_episode_letter_index():
+    web = Path(__file__).parents[1] / 'bruhos' / 'dashboard' / 'web'
+    html = (web / 'index.html').read_text()
+    js = (web / 'app.js').read_text()
+    css = (web / 'styles.css').read_text()
+    assert 'id="letter-index"' in html
+    assert 'aria-label="Jump to episode by first letter"' in html
+    assert 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' in js
+    assert 'detail.dataset.letter = episodeLetter(ep)' in js
+    assert 'button.disabled = !present.has(letter)' in js
+    assert 'scrollIntoView' in js
+    assert '.letter-index button:disabled' in css

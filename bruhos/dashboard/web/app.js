@@ -9,6 +9,42 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+function episodeLetter(ep) {
+  const first = String(ep.instruction || "")
+    .trim()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .charAt(0)
+    .toUpperCase();
+  return /[A-Z]/.test(first) ? first : "#";
+}
+function renderLetterIndex(filtered) {
+  const nav = $("letter-index");
+  nav.replaceChildren();
+  nav.hidden = !filtered.length;
+  if (!filtered.length) return;
+  const present = new Set(filtered.map(episodeLetter));
+  for (const letter of [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "#"]) {
+    const button = node("button", letter);
+    button.type = "button";
+    button.disabled = !present.has(letter);
+    button.setAttribute(
+      "aria-label",
+      letter === "#"
+        ? "Jump to first episode not starting with a letter"
+        : `Jump to first episode starting with ${letter}`,
+    );
+    button.addEventListener("click", () => {
+      const target = document.querySelector(
+        `#episodes .episode[data-letter="${letter}"]`,
+      );
+      if (!target) return;
+      target.scrollIntoView({ block: "start" });
+      target.querySelector("summary")?.focus({ preventScroll: true });
+    });
+    nav.append(button);
+  }
+}
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -16,6 +52,7 @@ function renderEpisodes() {
       (selected === "completed" ? ep.success : !ep.success),
   );
   const list = $("episodes");
+  renderLetterIndex(filtered);
   list.replaceChildren();
   if (!filtered.length) {
     list.append(
@@ -31,6 +68,7 @@ function renderEpisodes() {
   }
   for (const ep of filtered) {
     const detail = node("details", "", "episode");
+    detail.dataset.letter = episodeLetter(ep);
     const summary = node("summary", "");
     const icon = node("span", ep.success ? "✳" : "↻", "episode-icon");
     icon.setAttribute("aria-hidden", "true");

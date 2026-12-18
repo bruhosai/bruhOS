@@ -44,3 +44,24 @@ def test_shipped_configs_are_english(cfg):
         speech = tomllib.load(f)["speech"]
     SpeechConfig(**speech)
     assert speech["language"] == "en"
+
+
+def test_prompt_result_rejects_impossible_fall_counts():
+    from bruhos.eval import PromptResult
+
+    with pytest.raises(ValueError, match="recovered cannot exceed falls"):
+        PromptResult("Stand up.", True, "completed", ["stand_up"], falls=1, recovered=2)
+    with pytest.raises(ValueError, match="non-negative int"):
+        PromptResult("Wave.", True, "completed", ["wave"], falls=-1, recovered=0)
+
+
+def test_eval_report_rejects_impossible_metadata():
+    from bruhos.eval import EvalReport, PromptResult
+
+    result = PromptResult("Wave.", True, "completed", ["wave"], falls=1, recovered=1)
+    report = EvalReport(brain="rules", fall_prob=0.0, seed=0, results=[result])
+    assert report.recovery_rate == 1.0
+    with pytest.raises(ValueError, match="fall_prob"):
+        EvalReport(brain="rules", fall_prob=1.5, seed=0, results=[result])
+    with pytest.raises(ValueError, match="seed"):
+        EvalReport(brain="rules", fall_prob=0.0, seed=True, results=[result])

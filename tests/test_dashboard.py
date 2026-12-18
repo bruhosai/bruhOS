@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,20 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_visited_external_links_are_muted_by_colour_only():
+    web = Path(__file__).parent.parent / 'bruhos' / 'dashboard' / 'web'
+    css = (web / 'styles.css').read_text()
+    html = (web / 'index.html').read_text()
+    # The console is read-only with no form controls, so form-state
+    # pseudo-classes such as :autofill have nothing to match; the
+    # interactive elements that do exist are links and buttons.
+    assert '<input' not in html and '<form' not in html
+    assert '.brand:visited' in css
+    assert '.pill:visited' in css
+    assert '.footer-brand:visited' in css
+    visited = css.split('.brand:visited', 1)[1].split('.hero', 1)[0]
+    assert 'color:' in visited
+    # Browsers ignore non-colour properties on :visited for privacy.
+    assert 'opacity' not in visited

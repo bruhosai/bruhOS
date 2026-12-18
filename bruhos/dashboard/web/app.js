@@ -9,12 +9,46 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+function renderTimeline(filtered) {
+  const timeline = $("episode-timeline");
+  const timed = filtered.filter((ep) => Number.isFinite(ep.started_at));
+  timeline.replaceChildren();
+  timeline.hidden = !timed.length;
+  if (!timed.length) return;
+  const times = timed.map((ep) => ep.started_at);
+  const earliest = Math.min(...times);
+  const latest = Math.max(...times);
+  const span = latest - earliest;
+  for (const ep of timed) {
+    const marker = node(
+      "span",
+      "",
+      ep.success ? "timeline-marker" : "timeline-marker is-failed",
+    );
+    const position = span ? ((ep.started_at - earliest) / span) * 100 : 50;
+    marker.style.left = `${Math.min(100, Math.max(0, position))}%`;
+    marker.title = `${ep.instruction} · ${new Date(
+      ep.started_at * 1000,
+    ).toLocaleString()} · ${ep.success ? "Completed" : "Stopped / failed"}`;
+    timeline.append(marker);
+  }
+  const completed = timed.filter((ep) => ep.success).length;
+  timeline.setAttribute(
+    "aria-label",
+    `Episode timeline: ${timed.length} episode${
+      timed.length === 1 ? "" : "s"
+    } from ${new Date(earliest * 1000).toLocaleString()} to ${new Date(
+      latest * 1000,
+    ).toLocaleString()}, ${completed} completed`,
+  );
+}
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
       selected === "all" ||
       (selected === "completed" ? ep.success : !ep.success),
   );
+  renderTimeline(filtered);
   const list = $("episodes");
   list.replaceChildren();
   if (!filtered.length) {

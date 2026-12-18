@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,18 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_timeline_visualization_assets():
+    web = Path(__file__).parents[1]/'bruhos'/'dashboard'/'web'
+    html = (web/'index.html').read_text()
+    script = (web/'app.js').read_text()
+    styles = (web/'styles.css').read_text()
+    assert 'id="episode-timeline"' in html
+    assert 'role="img"' in html
+    assert 'function renderTimeline(filtered)' in script
+    assert 'renderTimeline(filtered);' in script
+    assert 'Number.isFinite(ep.started_at)' in script
+    assert 'timeline-marker is-failed' in script
+    assert '.episode-timeline' in styles
+    assert '.timeline-marker.is-failed' in styles

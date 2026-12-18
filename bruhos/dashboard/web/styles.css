@@ -156,7 +156,8 @@ summary:focus-visible {
 .status-pill.offline i {
   background: var(--gold);
 }
-#mode {
+#mode,
+#tab-sync {
   color: var(--ice);
 }
 .portrait {

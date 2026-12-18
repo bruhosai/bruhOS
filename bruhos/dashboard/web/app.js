@@ -84,6 +84,45 @@ for (const button of document.querySelectorAll("[data-filter]")) {
     renderEpisodes();
   });
 }
+// EyeDropper accent picker: only offered where the API exists (it needs a
+// secure context, so plain-http LAN access simply never sees the button).
+const accentButton = $("eye-dropper");
+const HEX_COLOUR = /^#[0-9a-f]{6}$/i;
+function applyAccent(hex) {
+  if (!HEX_COLOUR.test(hex || "")) return false;
+  const value = hex.toLowerCase();
+  document.documentElement.style.setProperty("--cobalt", value);
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", value);
+  $("accent-swatch").style.background = value;
+  $("accent-value").textContent = value;
+  return true;
+}
+try {
+  applyAccent(localStorage.getItem("bruhos-accent"));
+} catch {
+  // Storage may be unavailable; the picker still works for this session.
+}
+if ("EyeDropper" in window) {
+  accentButton.hidden = false;
+  accentButton.addEventListener("click", async () => {
+    try {
+      const { sRGBHex } = await new window.EyeDropper().open();
+      if (applyAccent(sRGBHex)) {
+        try {
+          localStorage.setItem("bruhos-accent", sRGBHex.toLowerCase());
+        } catch {
+          // Non-fatal: accent applies until reload.
+        }
+      }
+    } catch (error) {
+      // Pressing Esc rejects with AbortError; that is not a failure.
+      if (error?.name !== "AbortError")
+        $("accent-value").textContent = "unavailable";
+    }
+  });
+}
 async function update() {
   try {
     const response = await fetch("/status", {

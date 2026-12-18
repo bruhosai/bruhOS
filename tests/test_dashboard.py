@@ -1,4 +1,5 @@
 from functools import partial
+from pathlib import Path
 from http.server import ThreadingHTTPServer
 import json
 import threading
@@ -81,3 +82,23 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_eye_dropper_accent_picker_is_feature_detected():
+    web = Path(__file__).parents[1]/'bruhos/dashboard/web'
+    html = (web/'index.html').read_text()
+    js = (web/'app.js').read_text()
+    css = (web/'styles.css').read_text()
+    # Button ships hidden; JS reveals it only where EyeDropper exists
+    # (secure contexts such as localhost), so plain-http LAN use is unaffected.
+    assert 'id="eye-dropper"' in html and 'hidden' in html
+    assert '"EyeDropper" in window' in js
+    assert 'new window.EyeDropper().open()' in js
+    # Picked/stored values are validated before touching CSS or storage,
+    # and cancelling the picker (Esc -> AbortError) is not an error.
+    assert r'/^#[0-9a-f]{6}$/i' in js
+    assert 'localStorage.getItem("bruhos-accent")' in js
+    assert 'localStorage.setItem("bruhos-accent"' in js
+    assert 'AbortError' in js
+    # .pill is display:flex, so the hidden state needs an explicit rule.
+    assert '.eye-dropper[hidden]' in css

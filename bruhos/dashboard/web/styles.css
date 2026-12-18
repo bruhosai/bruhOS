@@ -97,6 +97,20 @@ summary:focus-visible {
 .pill:hover {
   background: var(--ice);
 }
+.eye-dropper {
+  border: 0;
+}
+.eye-dropper[hidden] {
+  display: none;
+}
+.swatch {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid #0003;
+  background: var(--cobalt);
+}
 .hero {
   display: grid;
   grid-template-columns: 1.1fr 1fr;

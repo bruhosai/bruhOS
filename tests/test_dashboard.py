@@ -81,3 +81,24 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_broadcast_channel_cross_tab_sync_indicator(tmp_path):
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    url = f'http://127.0.0.1:{server.server_port}'
+    try:
+        with urlopen(url+'/') as response:
+            html = response.read().decode()
+        with urlopen(url+'/app.js') as response:
+            js = response.read().decode()
+    finally:
+        server.shutdown();server.server_close();worker.join(2)
+    assert 'id="tab-sync"' in html
+    assert '"BroadcastChannel" in window' in js
+    assert 'new BroadcastChannel("bruhos-dashboard")' in js
+    assert 'Cross-tab sync: not supported' in js
+    # Only a tab id and filter name are broadcast; no episode data.
+    assert 'postMessage({ type: "filter", tabId, filter: selected })' in js
+    assert 'data.tabId === tabId' in js

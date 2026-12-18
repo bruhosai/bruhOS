@@ -156,6 +156,12 @@ summary:focus-visible {
 .status-pill.offline i {
   background: var(--gold);
 }
+.midi {
+  color: inherit;
+}
+.midi[hidden] {
+  display: none;
+}
 #mode {
   color: var(--ice);
 }

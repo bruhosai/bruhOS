@@ -81,3 +81,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_shows_listening_streak():
+    from pathlib import Path
+    web = Path(__file__).parent.parent / 'bruhos' / 'dashboard' / 'web'
+    html = (web / 'index.html').read_text()
+    js = (web / 'app.js').read_text()
+    assert 'id="streak"' in html and 'id="streak-label"' in html
+    assert 'listeningStreak(data.episodes)' in js
+    assert 'ep.started_at' in js and 'day listening streak' in js

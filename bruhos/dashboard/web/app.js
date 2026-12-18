@@ -9,6 +9,23 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+function listeningStreak(list, now = new Date()) {
+  const days = new Set();
+  for (const ep of list) {
+    if (!Number.isFinite(ep.started_at)) continue;
+    const d = new Date(ep.started_at * 1000);
+    if (!Number.isNaN(d)) days.add(`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`);
+  }
+  const cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const key = () => `${cursor.getFullYear()}-${cursor.getMonth()}-${cursor.getDate()}`;
+  if (!days.has(key())) cursor.setDate(cursor.getDate() - 1); // streak stays alive until end of today
+  let streak = 0;
+  while (days.has(key())) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+}
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -103,6 +120,10 @@ async function update() {
     $("verified").textContent = verifiedCount;
     $("verified-label").textContent = verifiedCount === 1
       ? "trace verified" : "traces verified";
+    const streak = listeningStreak(data.episodes);
+    $("streak").textContent = streak;
+    $("streak-label").textContent = streak === 1
+      ? "day listening streak" : "days listening streak";
     $("refresh").textContent = data.skipped
       ? `UPDATED JUST NOW · ${data.skipped} UNREADABLE EPISODES SKIPPED`
       : "LOCAL DATA · UPDATED JUST NOW";

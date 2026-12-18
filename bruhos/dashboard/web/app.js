@@ -132,4 +132,15 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+function updateWindowManagement() {
+  // Detection only: never invoke getScreenDetails, which would
+  // request the window-management permission and enumerate the operator's
+  // screens. The API is secure-context only, so insecure origins correctly
+  // report unsupported; localhost is a secure context.
+  $("window-management").textContent =
+    typeof window.getScreenDetails === "function"
+      ? "Supported"
+      : "Not supported";
+}
+updateWindowManagement();
 poll();

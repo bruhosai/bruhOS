@@ -295,6 +295,27 @@ summary:focus-visible {
   background: #fff;
   box-shadow: 0 2px 8px #13246e0c;
 }
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.search input {
+  border: 1px solid #2443d81a;
+  border-radius: 999px;
+  padding: 7px 12px;
+  font: inherit;
+  min-width: 180px;
+}
+.search button {
+  border: 0;
+  background: transparent;
+  color: var(--cobalt-d);
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
 .episode {
   margin: 0 26px;
   border-bottom: 1px solid #2443d81a;

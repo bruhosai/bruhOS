@@ -6,6 +6,58 @@ const node = (tag, text, className) => {
   if (className) element.className = className;
   return element;
 };
+// Support status only: feature-detect WebAuthn without ever creating
+// or requesting a credential, so no passkey prompt can appear from
+// this read-only console. Loopback is a secure context; a plain-HTTP
+// LAN origin is not, and gets an explicit unavailable message.
+async function renderWebAuthnSupport() {
+  const status = $("web-authn");
+  if (!window.isSecureContext) {
+    status.textContent =
+      "WebAuthn unavailable (requires a secure context)";
+    return;
+  }
+  if (typeof PublicKeyCredential === "undefined") {
+    status.textContent = "WebAuthn unavailable in this browser";
+    return;
+  }
+  const parts = ["WebAuthn available"];
+  if (
+    typeof PublicKeyCredential
+      .isUserVerifyingPlatformAuthenticatorAvailable === "function"
+  ) {
+    try {
+      const platform =
+        await PublicKeyCredential
+          .isUserVerifyingPlatformAuthenticatorAvailable();
+      parts.push(
+        platform
+          ? "platform authenticator available"
+          : "no platform authenticator",
+      );
+    } catch {
+      parts.push("platform authenticator check failed");
+    }
+  }
+  if (
+    typeof PublicKeyCredential.isConditionalMediationAvailable ===
+    "function"
+  ) {
+    try {
+      const conditional =
+        await PublicKeyCredential.isConditionalMediationAvailable();
+      parts.push(
+        conditional
+          ? "conditional mediation available"
+          : "no conditional mediation",
+      );
+    } catch {
+      parts.push("conditional mediation check failed");
+    }
+  }
+  status.textContent = parts.join(" · ");
+}
+renderWebAuthnSupport();
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";

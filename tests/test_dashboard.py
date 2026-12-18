@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import Handler, WEB, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,21 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_web_authn_is_detection_only():
+    html = (WEB / 'index.html').read_text()
+    script = (WEB / 'app.js').read_text()
+    assert 'id="web-authn" role="status"' in html
+    assert 'Checking WebAuthn support' in html
+    # Feature detection only, gated on a secure context.
+    assert 'isSecureContext' in script
+    assert 'typeof PublicKeyCredential === "undefined"' in script
+    assert 'isUserVerifyingPlatformAuthenticatorAvailable' in script
+    assert 'isConditionalMediationAvailable' in script
+    assert 'WebAuthn available' in script
+    assert 'WebAuthn unavailable' in script
+    # Never create or request a credential from the console.
+    for forbidden in ('credentials.get', 'credentials.create',
+                      'credentials.store', 'localStorage'):
+        assert forbidden not in script

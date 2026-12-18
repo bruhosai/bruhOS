@@ -609,3 +609,11 @@ footer p {
     scroll-behavior: auto;
   }
 }
+
+.compare { padding: 16px 20px; border-top: 1px solid #d7e6f5; overflow-x: auto; }
+.compare h3 { margin: 0 0 10px; font-size: 15px; }
+.compare-hint { margin: 0; font-size: 12px; opacity: .75; }
+.compare-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.compare-table th, .compare-table td { text-align: left; padding: 6px 10px; border: 1px solid #d7e6f5; vertical-align: top; word-break: break-word; }
+.compare-clear { margin-top: 10px; }
+.compare-toggle { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 12px; cursor: pointer; }

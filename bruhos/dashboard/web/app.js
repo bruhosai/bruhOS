@@ -133,3 +133,15 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+function updateContentIndex() {
+  // Detection only: never register a service worker or publish index entries,
+  // which would publish episode metadata to the browser's content index.
+  // The API is secure-context only, so insecure origins correctly report
+  // unsupported; localhost is a secure context.
+  $("content-index").textContent =
+    typeof ServiceWorkerRegistration !== "undefined" &&
+    "index" in ServiceWorkerRegistration.prototype
+      ? "Supported"
+      : "Not supported";
+}
+updateContentIndex();

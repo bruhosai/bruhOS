@@ -8,12 +8,14 @@ const node = (tag, text, className) => {
 };
 let episodes = [];
 let selected = "all";
+let selectedBrain = "all";
 let lastEpisodes = "";
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
-      selected === "all" ||
-      (selected === "completed" ? ep.success : !ep.success),
+      (selected === "all" ||
+        (selected === "completed" ? ep.success : !ep.success)) &&
+      (selectedBrain === "all" || ep.brain === selectedBrain),
   );
   const list = $("episodes");
   list.replaceChildren();
@@ -76,6 +78,24 @@ function renderEpisodes() {
     list.append(detail);
   }
 }
+function syncBrainFilter() {
+  const select = $("brain-filter");
+  const brains = [...new Set(episodes.map((ep) => ep.brain).filter(Boolean))].sort();
+  if (selectedBrain !== "all" && !brains.includes(selectedBrain))
+    selectedBrain = "all";
+  select.replaceChildren(node("option", "All brains"));
+  select.firstElementChild.value = "all";
+  for (const brain of brains) {
+    const option = node("option", brain);
+    option.value = brain;
+    select.append(option);
+  }
+  select.value = selectedBrain;
+}
+$("brain-filter").addEventListener("change", (event) => {
+  selectedBrain = event.target.value;
+  renderEpisodes();
+});
 for (const button of document.querySelectorAll("[data-filter]")) {
   button.addEventListener("click", () => {
     selected = button.dataset.filter;
@@ -110,6 +130,7 @@ async function update() {
     if (serialized !== lastEpisodes) {
       lastEpisodes = serialized;
       episodes = data.episodes;
+      syncBrainFilter();
       renderEpisodes();
     }
   } catch {

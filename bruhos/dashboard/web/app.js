@@ -9,6 +9,7 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+let followLive = false;
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -84,6 +85,10 @@ for (const button of document.querySelectorAll("[data-filter]")) {
     renderEpisodes();
   });
 }
+$("follow-live").addEventListener("click", (event) => {
+  followLive = !followLive;
+  event.currentTarget.setAttribute("aria-pressed", String(followLive));
+});
 async function update() {
   try {
     const response = await fetch("/status", {
@@ -108,9 +113,19 @@ async function update() {
       : "LOCAL DATA · UPDATED JUST NOW";
     const serialized = JSON.stringify(data.episodes);
     if (serialized !== lastEpisodes) {
+      const known = new Set(episodes.map((ep) => ep.episode_id));
+      const arrived = data.episodes.filter((ep) => !known.has(ep.episode_id));
+      const firstLoad = !lastEpisodes;
       lastEpisodes = serialized;
       episodes = data.episodes;
       renderEpisodes();
+      const visibleArrival = arrived.some(
+        (ep) =>
+          selected === "all" ||
+          (selected === "completed" ? ep.success : !ep.success),
+      );
+      if (followLive && !firstLoad && visibleArrival)
+        $("episodes").firstElementChild?.scrollIntoView({ block: "start" });
     }
   } catch {
     $("connection").classList.add("offline");

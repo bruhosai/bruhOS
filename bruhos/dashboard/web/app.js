@@ -1,4 +1,15 @@
 "use strict";
+const firstLineSupported =
+  typeof CSS !== "undefined" &&
+  typeof CSS.supports === "function" &&
+  CSS.supports("selector(.intro::first-line)");
+document.documentElement.classList.toggle(
+  "first-line-supported",
+  Boolean(firstLineSupported),
+);
+document.documentElement.dataset.firstLine = firstLineSupported
+  ? "supported"
+  : "unsupported";
 const $ = (id) => document.getElementById(id);
 const node = (tag, text, className) => {
   const element = document.createElement(tag);

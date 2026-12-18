@@ -9,6 +9,21 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+const viewedKey = "bruhos-viewed-episodes";
+let viewed = new Set();
+try {
+  const saved = JSON.parse(localStorage.getItem(viewedKey) || "[]");
+  if (Array.isArray(saved))
+    viewed = new Set(saved.filter((id) => typeof id === "string"));
+} catch {}
+function markViewed(episodeId, result) {
+  if (!viewed.has(episodeId)) {
+    viewed = new Set([...viewed, episodeId].slice(-50));
+    try { localStorage.setItem(viewedKey, JSON.stringify([...viewed])); } catch {}
+  }
+  if (!result.querySelector(".viewed"))
+    result.append(node("span", "Viewed", "viewed mono"));
+}
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -56,6 +71,11 @@ function renderEpisodes() {
         ep.verified ? "verified mono" : "unverified mono",
       ),
     );
+    if (viewed.has(ep.episode_id))
+      result.append(node("span", "Viewed", "viewed mono"));
+    detail.addEventListener("toggle", () => {
+      if (detail.open) markViewed(ep.episode_id, result);
+    });
     summary.append(icon, title, result);
     const body = node("div", "", "detail");
     const dl = node("dl", "");

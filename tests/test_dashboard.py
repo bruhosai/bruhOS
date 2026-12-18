@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import Handler, WEB, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,21 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_credential_management_is_support_status_only():
+    html = (WEB / 'index.html').read_text()
+    script = (WEB / 'app.js').read_text()
+    assert 'id="credential-management" role="status"' in html
+    assert 'Checking credential management support' in html
+    # Feature detection only, gated on a secure context.
+    assert 'isSecureContext' in script
+    assert '"credentials" in navigator' in script
+    assert 'typeof PasswordCredential !== "undefined"' in script
+    assert 'Credential management available' in script
+    assert 'Credential management unavailable' in script
+    # Never request, store, or create a credential from the console.
+    for forbidden in ('credentials.get', 'credentials.store',
+                      'credentials.create', 'preventSilentAccess',
+                      'new PasswordCredential', 'localStorage'):
+        assert forbidden not in script

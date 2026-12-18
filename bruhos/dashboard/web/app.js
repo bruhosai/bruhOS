@@ -133,3 +133,51 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+// Screensaver: this console is meant to sit open next to the robot, so dim
+// to a quiet overlay after inactivity instead of holding a bright static
+// page indefinitely. Polling continues underneath; any input wakes it.
+const IDLE_MS = 5 * 60 * 1000;
+let idleTimer = null;
+let clockTimer = null;
+let lastActivity = 0;
+function showScreensaver() {
+  const overlay = $("screensaver");
+  if (!overlay.hidden) return;
+  const tick = () => {
+    $("screensaver-clock").textContent = new Date().toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+  tick();
+  clockTimer = setInterval(tick, 1000);
+  overlay.hidden = false;
+}
+function hideScreensaver() {
+  $("screensaver").hidden = true;
+  clearInterval(clockTimer);
+  clockTimer = null;
+}
+function noteActivity(event) {
+  const now = Date.now();
+  if (!$("screensaver").hidden) {
+    // Swallow the waking input so it cannot also click a filter or link
+    // (or activate a focused button) underneath the overlay.
+    event.preventDefault();
+    event.stopPropagation();
+    hideScreensaver();
+  } else if (now - lastActivity < 1000) {
+    return; // throttle pointermove/wheel resets
+  }
+  lastActivity = now;
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(showScreensaver, IDLE_MS);
+}
+// Activation inputs are non-passive so the waking one can be swallowed;
+// movement inputs stay passive so scrolling is never delayed.
+for (const type of ["pointerdown", "keydown"])
+  window.addEventListener(type, noteActivity, { capture: true });
+for (const type of ["pointermove", "touchstart", "wheel"])
+  window.addEventListener(type, noteActivity, { capture: true, passive: true });
+idleTimer = setTimeout(showScreensaver, IDLE_MS);

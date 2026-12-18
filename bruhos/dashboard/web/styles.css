@@ -380,6 +380,15 @@ summary:focus-visible {
   margin: 0;
   overflow-wrap: anywhere;
 }
+.share-episode {
+  margin-top: 14px;
+  border: 1px solid #2443d81a;
+  background: #2443d80a;
+  color: var(--cobalt-d);
+  font-size: 12px;
+  border-radius: 999px;
+  padding: 7px 12px;
+}
 .hash {
   font-family: var(--mono);
   font-size: 11px;

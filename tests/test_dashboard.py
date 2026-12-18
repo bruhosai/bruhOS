@@ -81,3 +81,24 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_overflow_inline_none_wraps_instead_of_clipping():
+    from pathlib import Path
+
+    css = (
+        Path(__file__).parents[1] / 'bruhos' / 'dashboard' / 'web' / 'styles.css'
+    ).read_text()
+    marker = '@media (overflow-inline: none)'
+    assert marker in css
+    block = css[css.index(marker):]
+    next_media = block.find('\n@media', 1)
+    if next_media != -1:
+        block = block[:next_media]
+    # Rows that cannot be scrolled to when inline overflow is clipped
+    # must wrap, and filter labels must be allowed to break.
+    assert '.nav' in block and 'flex-wrap: wrap' in block
+    assert '.summary' in block
+    assert '.filters' in block
+    assert 'white-space: normal' in block
+    assert 'overflow-wrap: anywhere' in block

@@ -9,12 +9,23 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+let shuffleOn = false;
+let queue = [];
+let queueCurrent = "";
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
       selected === "all" ||
       (selected === "completed" ? ep.success : !ep.success),
   );
+  if (shuffleOn) {
+    const rank = new Map(queue.map((id, index) => [id, index]));
+    filtered.sort(
+      (a, b) =>
+        (rank.get(a.episode_id) ?? queue.length) -
+        (rank.get(b.episode_id) ?? queue.length),
+    );
+  }
   const list = $("episodes");
   list.replaceChildren();
   if (!filtered.length) {
@@ -30,7 +41,13 @@ function renderEpisodes() {
     return;
   }
   for (const ep of filtered) {
-    const detail = node("details", "", "episode");
+    const detail = node(
+      "details",
+      "",
+      ep.episode_id === queueCurrent ? "episode queued-current" : "episode",
+    );
+    detail.dataset.episodeId = ep.episode_id;
+    if (ep.episode_id === queueCurrent) detail.open = true;
     const summary = node("summary", "");
     const icon = node("span", ep.success ? "✳" : "↻", "episode-icon");
     icon.setAttribute("aria-hidden", "true");
@@ -76,12 +93,73 @@ function renderEpisodes() {
     list.append(detail);
   }
 }
+function shuffledIds(ids) {
+  const order = [...ids];
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order;
+}
+function syncQueue() {
+  if (!shuffleOn) return;
+  const ids = episodes.map((ep) => ep.episode_id);
+  const known = new Set(ids);
+  // Keep the established queue order across polls; append only newcomers
+  // (shuffled among themselves) so a review pass never repeats or reshuffles.
+  queue = queue.filter((id) => known.has(id));
+  queue.push(...shuffledIds(ids.filter((id) => !queue.includes(id))));
+  if (queueCurrent && !known.has(queueCurrent)) queueCurrent = "";
+}
+function queueStatus() {
+  const visible = queue.filter((id) =>
+    episodes.some(
+      (ep) =>
+        ep.episode_id === id &&
+        (selected === "all" ||
+          (selected === "completed" ? ep.success : !ep.success)),
+    ),
+  );
+  $("queue-status").textContent = !shuffleOn
+    ? ""
+    : queueCurrent && visible.includes(queueCurrent)
+      ? `QUEUE ${visible.indexOf(queueCurrent) + 1} OF ${visible.length}`
+      : `SHUFFLE QUEUE · ${visible.length} EPISODES`;
+}
+$("shuffle-queue").addEventListener("click", () => {
+  shuffleOn = !shuffleOn;
+  $("shuffle-queue").setAttribute("aria-pressed", String(shuffleOn));
+  queue = shuffleOn ? shuffledIds(episodes.map((ep) => ep.episode_id)) : [];
+  queueCurrent = "";
+  renderEpisodes();
+  queueStatus();
+});
+$("queue-next").addEventListener("click", () => {
+  if (!shuffleOn) $("shuffle-queue").click();
+  const visible = queue.filter((id) =>
+    episodes.some(
+      (ep) =>
+        ep.episode_id === id &&
+        (selected === "all" ||
+          (selected === "completed" ? ep.success : !ep.success)),
+    ),
+  );
+  if (!visible.length) return;
+  const next = (visible.indexOf(queueCurrent) + 1) % visible.length;
+  queueCurrent = visible[next];
+  renderEpisodes();
+  queueStatus();
+  document
+    .querySelector(`[data-episode-id="${CSS.escape(queueCurrent)}"]`)
+    ?.scrollIntoView({ block: "nearest" });
+});
 for (const button of document.querySelectorAll("[data-filter]")) {
   button.addEventListener("click", () => {
     selected = button.dataset.filter;
     for (const other of document.querySelectorAll("[data-filter]"))
       other.setAttribute("aria-pressed", String(other === button));
     renderEpisodes();
+    queueStatus();
   });
 }
 async function update() {
@@ -110,7 +188,9 @@ async function update() {
     if (serialized !== lastEpisodes) {
       lastEpisodes = serialized;
       episodes = data.episodes;
+      syncQueue();
       renderEpisodes();
+      queueStatus();
     }
   } catch {
     $("connection").classList.add("offline");

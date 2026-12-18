@@ -9,6 +9,26 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+let vibrationEnabled = false;
+let seenEpisodeIds = null;
+function maybeVibrateOnCompletion(nextEpisodes) {
+  const ids = nextEpisodes.map((ep) => ep.episode_id);
+  if (seenEpisodeIds === null) {
+    seenEpisodeIds = new Set(ids);
+    return;
+  }
+  const newlyCompleted = nextEpisodes.some(
+    (ep) => ep.success && !seenEpisodeIds.has(ep.episode_id),
+  );
+  for (const id of ids) seenEpisodeIds.add(id);
+  if (vibrationEnabled && newlyCompleted && "vibrate" in navigator) {
+    try {
+      navigator.vibrate([80, 40, 80]);
+    } catch {
+      // Vibration is best-effort feedback; never break polling.
+    }
+  }
+}
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -84,6 +104,26 @@ for (const button of document.querySelectorAll("[data-filter]")) {
     renderEpisodes();
   });
 }
+const vibrationToggle = $("vibration-toggle");
+if (!("vibrate" in navigator)) {
+  vibrationToggle.disabled = true;
+  vibrationToggle.textContent = "Vibration unsupported";
+} else {
+  vibrationToggle.addEventListener("click", () => {
+    vibrationEnabled = !vibrationEnabled;
+    vibrationToggle.setAttribute("aria-pressed", String(vibrationEnabled));
+    vibrationToggle.textContent = vibrationEnabled
+      ? "Vibrate on completion: On"
+      : "Vibrate on completion: Off";
+    if (vibrationEnabled) {
+      try {
+        navigator.vibrate(30);
+      } catch {
+        // Best-effort confirmation pulse only.
+      }
+    }
+  });
+}
 async function update() {
   try {
     const response = await fetch("/status", {
@@ -110,6 +150,7 @@ async function update() {
     if (serialized !== lastEpisodes) {
       lastEpisodes = serialized;
       episodes = data.episodes;
+      maybeVibrateOnCompletion(episodes);
       renderEpisodes();
     }
   } catch {

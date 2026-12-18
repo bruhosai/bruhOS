@@ -8,27 +8,38 @@ from pathlib import Path
 from bruhos.schemas import Episode, Step
 
 
+def _reject_constant(token: str) -> None:
+    raise ValueError(f"non-finite JSON constant in trace file: {token}")
+
+
 class TraceWriter:
     def __init__(self, root: str | Path = "traces"):
         self.root = Path(root)
 
     def write(self, ep: Episode) -> Path:
+        # Serialize both payloads before touching disk: json.dumps would
+        # otherwise emit the non-standard NaN/Infinity tokens that strict
+        # JSON parsers reject, and a failure midway would leave a partial
+        # trace directory behind.
+        steps_text = "".join(
+            json.dumps(s.to_dict(), sort_keys=True, allow_nan=False) + "\n"
+            for s in ep.steps
+        )
+        header_text = json.dumps(ep.header(), indent=2, sort_keys=True, allow_nan=False) + "\n"
         d = self.root / ep.episode_id
         d.mkdir(parents=True, exist_ok=True)
-        with (d / "steps.jsonl").open("w") as f:
-            for s in ep.steps:
-                f.write(json.dumps(s.to_dict(), sort_keys=True) + "\n")
-        (d / "episode.json").write_text(json.dumps(ep.header(), indent=2, sort_keys=True) + "\n")
+        (d / "steps.jsonl").write_text(steps_text)
+        (d / "episode.json").write_text(header_text)
         return d
 
 
 def load_episode(path: str | Path) -> Episode:
     d = Path(path)
-    h = json.loads((d / "episode.json").read_text())
+    h = json.loads((d / "episode.json").read_text(), parse_constant=_reject_constant)
     steps = []
     with (d / "steps.jsonl").open() as f:
         for line in f:
-            s = json.loads(line)
+            s = json.loads(line, parse_constant=_reject_constant)
             steps.append(Step(index=s["index"], t=s["t"], call=s["call"], outcome=s["outcome"],
                               obs_before=s["obs_before"], obs_after=s["obs_after"],
                               kind=s["kind"], hash=s["hash"]))

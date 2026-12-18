@@ -1,6 +1,8 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
+import re
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +83,18 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_link_styles_scope_to_any_link():
+    web = Path(__file__).parent.parent / 'bruhos' / 'dashboard' / 'web'
+    css = (web / 'styles.css').read_text()
+    html = (web / 'index.html').read_text()
+    # Every dashboard anchor is a real link (skip, brand, pill, footer).
+    anchors = re.findall(r'<a\b[^>]*>', html)
+    assert anchors and all('href=' in a for a in anchors)
+    # Base/focus link styles use :any-link (= :link or :visited), so an
+    # href-less <a> would not be styled or outlined as a link.
+    assert ':any-link {' in css
+    assert ':any-link:focus-visible,' in css
+    assert '\na {' not in css
+    assert '\na:focus-visible,' not in css

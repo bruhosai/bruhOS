@@ -81,3 +81,27 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_grammar_error_indicator_is_detection_only(tmp_path):
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    url = f'http://127.0.0.1:{server.server_port}'
+    try:
+        with urlopen(url+'/') as response:
+            html = response.read().decode()
+        with urlopen(url+'/app.js') as response:
+            js = response.read().decode()
+        with urlopen(url+'/styles.css') as response:
+            css = response.read().decode()
+    finally:
+        server.shutdown();server.server_close();worker.join(2)
+    assert 'id="grammar-error"' in html
+    assert 'GRAMMAR ERROR' in html
+    assert 'CSS.supports("selector(::grammar-error)")' in js
+    # Detection only: ::grammar-error styles grammar-flagged editable text,
+    # which this read-only console does not have, so it is not applied in
+    # CSS; unsupported browsers are unaffected.
+    assert '::grammar-error' not in css
+    assert 'grid-template-columns: repeat(5, 1fr)' in css

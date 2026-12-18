@@ -76,6 +76,24 @@ function renderEpisodes() {
     list.append(detail);
   }
 }
+const VIEW_KEY = "bruhos-episode-view";
+function applyView(view) {
+  const next = view === "grid" ? "grid" : "list";
+  document.body.dataset.episodeView = next;
+  for (const button of document.querySelectorAll("[data-view]"))
+    button.setAttribute("aria-pressed", String(button.dataset.view === next));
+  try {
+    localStorage.setItem(VIEW_KEY, next);
+  } catch {}
+}
+let savedView = "list";
+try {
+  savedView = localStorage.getItem(VIEW_KEY) || "list";
+} catch {}
+applyView(savedView);
+for (const button of document.querySelectorAll("[data-view]")) {
+  button.addEventListener("click", () => applyView(button.dataset.view));
+}
 for (const button of document.querySelectorAll("[data-filter]")) {
   button.addEventListener("click", () => {
     selected = button.dataset.filter;

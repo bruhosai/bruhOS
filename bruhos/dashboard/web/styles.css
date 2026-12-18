@@ -380,6 +380,18 @@ summary:focus-visible {
   margin: 0;
   overflow-wrap: anywhere;
 }
+.copy-instruction {
+  margin-top: 16px;
+  border: 1px solid #2443d833;
+  background: #fff;
+  color: var(--cobalt-d);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 12px;
+}
+.copy-instruction:hover {
+  background: var(--ice);
+}
 .hash {
   font-family: var(--mono);
   font-size: 11px;

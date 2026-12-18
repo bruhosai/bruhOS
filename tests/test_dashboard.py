@@ -81,3 +81,18 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_can_copy_episode_instruction():
+    from pathlib import Path
+    web = Path(__file__).parent.parent/'bruhos'/'dashboard'/'web'
+    app = (web/'app.js').read_text()
+    styles = (web/'styles.css').read_text()
+    assert 'copyText(ep.instruction)' in app
+    assert '"Copy instruction"' in app
+    # Plain-http LAN serving has no async clipboard; keep the fallback.
+    assert 'navigator.clipboard?.writeText' in app
+    assert 'document.execCommand("copy")' in app
+    # Copied text must come from the episode data, never parsed as HTML.
+    assert 'innerHTML' not in app
+    assert '.copy-instruction {' in styles

@@ -255,6 +255,36 @@ summary:focus-visible {
   overflow: hidden;
   box-shadow: 0 18px 65px #13246e0a;
 }
+.activity-panel.drop-active {
+  outline: 3px dashed var(--cobalt);
+  outline-offset: -10px;
+}
+.drop-hint {
+  margin: 0;
+  padding: 12px 26px 0;
+  font-size: 10px;
+  color: #43588e;
+}
+.import-label {
+  position: relative;
+  padding: 7px 12px;
+  border: 1px solid #2443d81a;
+  border-radius: 999px;
+  background: #2443d80a;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.import-label:focus-within {
+  outline: 2px solid var(--cobalt);
+  outline-offset: 2px;
+}
+.import-label input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
 .panel-head {
   display: flex;
   justify-content: space-between;

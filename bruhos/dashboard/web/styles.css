@@ -609,3 +609,23 @@ footer p {
     scroll-behavior: auto;
   }
 }
+
+.pinned-badge {
+  color: var(--cobalt);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.pin-button {
+  margin-top: 16px;
+  border: 1px solid #2443d833;
+  background: #fff;
+  color: var(--cobalt-d);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 12px;
+}
+.pin-button[aria-pressed="true"] {
+  background: var(--cobalt);
+  color: #fff;
+}

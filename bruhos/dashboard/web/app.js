@@ -104,7 +104,7 @@ async function update() {
     $("verified-label").textContent = verifiedCount === 1
       ? "trace verified" : "traces verified";
     $("refresh").textContent = data.skipped
-      ? `UPDATED JUST NOW · ${data.skipped} UNREADABLE EPISODES SKIPPED`
+      ? `UPDATED JUST NOW · ${data.skipped} UNREADABLE ${data.skipped === 1 ? "EPISODE" : "EPISODES"} SKIPPED`
       : "LOCAL DATA · UPDATED JUST NOW";
     const serialized = JSON.stringify(data.episodes);
     if (serialized !== lastEpisodes) {

@@ -97,6 +97,24 @@ summary:focus-visible {
 .pill:hover {
   background: var(--ice);
 }
+.ambient-toggle {
+  border: 0;
+}
+.ambient-toggle[aria-pressed="false"] {
+  opacity: 0.6;
+}
+.shell,
+.sky {
+  transition:
+    filter 0.8s ease,
+    opacity 0.8s ease;
+}
+body.ambient-dim .shell {
+  filter: brightness(0.5) saturate(0.65);
+}
+body.ambient-dim .sky {
+  opacity: 0.45;
+}
 .hero {
   display: grid;
   grid-template-columns: 1.1fr 1fr;
@@ -607,5 +625,9 @@ footer p {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .shell,
+  .sky {
+    transition: none;
   }
 }

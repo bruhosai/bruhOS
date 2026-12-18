@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,26 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_ambient_mode_dims_when_idle_and_wakes_on_interaction():
+    web = Path(__file__).parent.parent/'bruhos'/'dashboard'/'web'
+    html = (web/'index.html').read_text()
+    app = (web/'app.js').read_text()
+    css = (web/'styles.css').read_text()
+    # Toggle is present, labelled, and exposes its pressed state.
+    assert 'id="ambient-toggle"' in html
+    assert 'aria-pressed="true"' in html
+    # Idle timer dims; interaction listeners wake; preference persists.
+    assert 'AMBIENT_IDLE_MS = 90000' in app
+    assert 'classList.add("ambient-dim")' in app
+    assert 'classList.remove("ambient-dim")' in app
+    for event in ('pointerdown', 'pointermove', 'touchstart', 'wheel', 'keydown'):
+        assert f'"{event}"' in app
+    assert 'localStorage.getItem("bruhos-ambient")' in app
+    assert 'localStorage.setItem("bruhos-ambient"' in app
+    # Dimming is a visual filter only (content stays in the accessibility
+    # tree) and the fade is disabled for reduced-motion users.
+    assert 'body.ambient-dim .shell' in css
+    assert 'filter: brightness(0.5)' in css
+    assert 'prefers-reduced-motion' in css

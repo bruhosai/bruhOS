@@ -44,7 +44,18 @@
             <div class="connection">
               <span class="status-pill" id="connection" role="status"
                 ><i></i><span>Connecting to trace console</span></span
-              ><span class="mono" id="mode">Checking environment</span>
+              ><span class="mono" id="mode">Checking environment</span
+              ><span class="mono" id="orientation" role="status"
+                >Orientation: checking…</span
+              ><button
+                type="button"
+                class="pill orientation-toggle"
+                id="orientation-lock"
+                aria-pressed="false"
+                hidden
+              >
+                Lock orientation
+              </button>
             </div>
           </div>
           <div class="portrait">

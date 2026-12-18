@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import WEB, Handler, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,26 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_screen_orientation_status_and_lock():
+    html = (WEB / 'index.html').read_text()
+    js = (WEB / 'app.js').read_text()
+    css = (WEB / 'styles.css').read_text()
+    assert 'id="orientation"' in html
+    assert 'id="orientation-lock"' in html
+    assert 'aria-pressed="false"' in html
+    # Status is live (type/angle + change events) and unsupported browsers degrade.
+    assert 'window.screen?.orientation' in js
+    assert 'screenOrientation.type' in js
+    assert 'screenOrientation.angle' in js
+    assert 'addEventListener?.("change"' in js
+    assert 'Orientation: unsupported' in js
+    # Lock/unlock the current orientation; failure (e.g. not fullscreen on a
+    # local http console) is reported instead of failing silently.
+    assert 'screenOrientation.lock(screenOrientation.type)' in js
+    assert 'screenOrientation.unlock()' in js
+    assert 'lock unavailable (needs fullscreen)' in js
+    assert 'fullscreenchange' in js
+    # The toggle is a flex .pill, so [hidden] needs an explicit rule.
+    assert '.orientation-toggle[hidden]' in css

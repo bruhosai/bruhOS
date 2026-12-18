@@ -97,6 +97,17 @@ summary:focus-visible {
 .pill:hover {
   background: var(--ice);
 }
+.orientation-toggle {
+  border: 0;
+  padding: 7px 14px;
+  font-size: 13px;
+}
+.orientation-toggle[hidden] {
+  display: none;
+}
+#orientation {
+  color: var(--ice);
+}
 .hero {
   display: grid;
   grid-template-columns: 1.1fr 1fr;

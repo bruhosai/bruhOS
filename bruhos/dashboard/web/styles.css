@@ -609,3 +609,11 @@ footer p {
     scroll-behavior: auto;
   }
 }
+
+/* Dyslexia-friendly reading: wider letter/word spacing, taller lines, left-aligned prose. */
+html.dyslexia-friendly body { letter-spacing: 0.06em; word-spacing: 0.16em; line-height: 1.9; }
+html.dyslexia-friendly .intro,
+html.dyslexia-friendly .episode-title,
+html.dyslexia-friendly .detail dd { text-align: left; }
+html.dyslexia-friendly .mono { letter-spacing: 0.08em; }
+#dyslexia-toggle[aria-pressed="true"] { background: var(--cobalt-d); color: #fff; }

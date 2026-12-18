@@ -1,8 +1,12 @@
+import json
+
+import pytest
+
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.runtime import Runtime
 from bruhos.sim.kinematic import SimBody
-from bruhos.trace import (ChainSink, LEROBOT_FEATURES, LocalSink, load_episode, merkle_root,
-                          to_lerobot_frames, verify_episode)
+from bruhos.trace import (ChainSink, LEROBOT_FEATURES, LocalSink, TraceWriter, load_episode,
+                          merkle_root, to_lerobot_frames, verify_episode)
 
 
 def _episode():
@@ -77,3 +81,24 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_writer_refuses_non_finite_values_instead_of_emitting_invalid_json(tmp_path):
+    ep = _episode()
+    ep.steps[0].t = float("nan")
+    with pytest.raises(ValueError):
+        TraceWriter(tmp_path).write(ep)
+    # Nothing partial is left behind for the dashboard to trip over.
+    assert not (tmp_path / ep.episode_id).exists()
+
+
+def test_load_episode_rejects_non_finite_json_constants(tmp_path):
+    ep = _episode()
+    d = LocalSink(tmp_path).emit(ep)["path"]
+    header = json.loads((tmp_path / ep.episode_id / "episode.json").read_text())
+    header["started_at"] = float("inf")
+    # Python's default encoder writes the non-standard Infinity token;
+    # a strict trace loader must refuse it rather than load inf.
+    (tmp_path / ep.episode_id / "episode.json").write_text(json.dumps(header))
+    with pytest.raises(ValueError, match="non-finite JSON constant"):
+        load_episode(d)

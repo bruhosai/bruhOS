@@ -132,4 +132,11 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+const fileSelectorButtonSupported =
+  typeof CSS !== "undefined" &&
+  typeof CSS.supports === "function" &&
+  CSS.supports("selector(::file-selector-button)");
+$("file-selector-button").textContent = fileSelectorButtonSupported
+  ? "::file-selector-button supported"
+  : "::file-selector-button unsupported";
 poll();

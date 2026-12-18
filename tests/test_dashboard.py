@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import Handler, WEB, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,20 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_protocol_handler_is_detection_only():
+    html = (WEB / 'index.html').read_text()
+    script = (WEB / 'app.js').read_text()
+    assert 'id="protocol-handler" role="status"' in html
+    assert 'Checking protocol handler support' in html
+    # Feature detection only, gated on a secure context.
+    assert 'isSecureContext' in script
+    assert 'typeof navigator.registerProtocolHandler !== "function"' in script
+    assert 'Protocol handler registration available' in script
+    assert 'Protocol handler registration unavailable' in script
+    # Never actually register/unregister a handler from the console:
+    # the only mention is the typeof feature check above.
+    assert script.count('registerProtocolHandler') == 1
+    assert 'unregisterProtocolHandler' not in script
+    assert 'localStorage' not in script

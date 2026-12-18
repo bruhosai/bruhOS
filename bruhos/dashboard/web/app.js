@@ -132,4 +132,6 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+$("css-scope").textContent =
+  typeof CSSScopeRule !== "undefined" ? "Supported" : "Not supported";
 poll();

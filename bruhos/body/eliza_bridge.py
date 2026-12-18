@@ -142,8 +142,22 @@ class ElizaBridgeBody(Body):
             resp = self._send("profile.describe", {})
         except BridgeError:
             return {}
-        groups = resp.get("data", {}).get("profile", {}).get("actions", {}).get("groups", {})
-        return {k: float(v.get("duration_s", 1.0)) for k, v in groups.items() if isinstance(v, dict)}
+        node: Any = resp.get("data", {})
+        for key in ("profile", "actions", "groups"):
+            node = node.get(key, {}) if isinstance(node, dict) else {}
+        durations: dict[str, float] = {}
+        for name, spec in node.items() if isinstance(node, dict) else []:
+            if not isinstance(spec, dict):
+                continue
+            try:
+                seconds = float(spec.get("duration_s", 1.0))
+            except (TypeError, ValueError):
+                continue
+            # A negative or non-finite duration would make _play report the
+            # action finished before it has run; fall back to its default.
+            if math.isfinite(seconds) and seconds >= 0:
+                durations[name] = seconds
+        return durations
 
     def observe(self) -> Observation:
         self.frame += 1

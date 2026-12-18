@@ -133,3 +133,34 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+// Opt-in only: coordinates stay in this page and are never sent or stored.
+$("geolocation").addEventListener("click", () => {
+  const button = $("geolocation");
+  const status = $("geolocation-status");
+  if (!window.isSecureContext || !navigator.geolocation) {
+    status.textContent = "Geolocation unavailable in this browser or context";
+    return;
+  }
+  button.disabled = true;
+  status.textContent = "Locating…";
+  navigator.geolocation.getCurrentPosition(
+    ({ coords }) => {
+      button.disabled = false;
+      button.textContent = "Update browser location";
+      status.textContent =
+        `${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)} ` +
+        `(±${Math.round(coords.accuracy)} m)`;
+    },
+    (error) => {
+      button.disabled = false;
+      status.textContent =
+        error.code === error.PERMISSION_DENIED
+          ? "Location permission denied"
+          : error.code === error.TIMEOUT
+            ? "Location request timed out"
+            : "Location unavailable";
+    },
+    { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
+  );
+});

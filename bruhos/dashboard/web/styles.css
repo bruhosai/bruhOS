@@ -156,6 +156,14 @@ summary:focus-visible {
 .status-pill.offline i {
   background: var(--gold);
 }
+.geo-button {
+  color: inherit;
+  font: inherit;
+}
+.geo-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
 #mode {
   color: var(--ice);
 }

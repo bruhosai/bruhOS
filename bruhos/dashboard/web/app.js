@@ -9,6 +9,8 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+let pipWindow = null;
+let pipFields = null;
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -84,6 +86,67 @@ for (const button of document.querySelectorAll("[data-filter]")) {
     renderEpisodes();
   });
 }
+
+function updatePip() {
+  if (!pipWindow || !pipFields) return;
+  pipFields.status.textContent =
+    $("connection").lastElementChild.textContent;
+  pipFields.counts.textContent =
+    `${$("total").textContent} recent episodes · ` +
+    `${$("verified").textContent} traces verified`;
+  const latest = episodes[0];
+  pipFields.latest.textContent = latest
+    ? `${latest.instruction} — ${latest.success ? "Completed" : "Stopped / failed"}`
+    : "No robot activity yet.";
+}
+const pipButton = $("pip");
+if ("documentPictureInPicture" in window) {
+  pipButton.hidden = false;
+  pipButton.addEventListener("click", async () => {
+    if (pipWindow) {
+      pipWindow.close();
+      return;
+    }
+    try {
+      pipWindow = await window.documentPictureInPicture.requestWindow({
+        width: 360,
+        height: 220,
+      });
+    } catch {
+      pipWindow = null;
+      return;
+    }
+    const doc = pipWindow.document;
+    doc.title = "bruhOS · Robot activity";
+    const style = doc.createElement("style");
+    style.textContent =
+      "body{font-family:system-ui,sans-serif;margin:16px;color:#12245e}" +
+      "h1{font-size:16px;margin:0 0 8px}p{margin:6px 0;font-size:13px}";
+    doc.head.append(style);
+    const heading = doc.createElement("h1");
+    heading.textContent = "Robot activity";
+    pipFields = {
+      status: doc.createElement("p"),
+      counts: doc.createElement("p"),
+      latest: doc.createElement("p"),
+    };
+    doc.body.append(heading, pipFields.status, pipFields.counts, pipFields.latest);
+    pipButton.setAttribute("aria-pressed", "true");
+    pipButton.textContent = "Close pop-out";
+    pipWindow.addEventListener(
+      "pagehide",
+      () => {
+        pipWindow = null;
+        pipFields = null;
+        pipButton.setAttribute("aria-pressed", "false");
+        pipButton.textContent = "Pop out";
+      },
+      { once: true },
+    );
+    updatePip();
+  });
+}
+
 async function update() {
   try {
     const response = await fetch("/status", {
@@ -127,6 +190,7 @@ async function update() {
         ),
       );
   }
+  updatePip();
 }
 async function poll() {
   await update();

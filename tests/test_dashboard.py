@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import Handler, WEB, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,17 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_relative_color_support_indicator_is_detection_only():
+    index = (WEB / 'index.html').read_text()
+    app = (WEB / 'app.js').read_text()
+    styles = (WEB / 'styles.css').read_text()
+    assert 'id="relative-color-support"' in index
+    assert 'CSS RELATIVE COLOR · CHECKING' in index
+    assert 'CSS.supports("color", "rgb(from red r g b)")' in app
+    assert 'CSS RELATIVE COLOR · SUPPORTED' in app
+    assert 'CSS RELATIVE COLOR · NOT SUPPORTED' in app
+    # Detection only: the stylesheet itself must not depend on the syntax,
+    # so unsupported browsers keep the existing rendering unchanged.
+    assert 'rgb(from' not in styles

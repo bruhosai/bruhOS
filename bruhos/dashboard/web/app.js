@@ -132,4 +132,17 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+function updateSpeculationRules() {
+  // Detection only: never insert a speculationrules script, so the console
+  // triggers no prefetch/prerender and stays read-only. Guard both the
+  // constructor and its static supports() (older browsers lack the latter).
+  const el = $("speculation-rules");
+  el.textContent =
+    typeof HTMLScriptElement !== "undefined" &&
+    typeof HTMLScriptElement.supports === "function" &&
+    HTMLScriptElement.supports("speculationrules")
+      ? "Supported"
+      : "Not supported";
+}
+updateSpeculationRules();
 poll();

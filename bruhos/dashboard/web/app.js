@@ -9,8 +9,21 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+const PIN_KEY = "bruhos-pinned-episodes";
+let pinned = new Set();
+try {
+  const saved = JSON.parse(localStorage.getItem(PIN_KEY) || "[]");
+  if (Array.isArray(saved)) pinned = new Set(saved.filter((id) => typeof id === "string"));
+} catch {}
+function togglePin(episodeId) {
+  pinned.has(episodeId) ? pinned.delete(episodeId) : pinned.add(episodeId);
+  try { localStorage.setItem(PIN_KEY, JSON.stringify([...pinned])); } catch {}
+  renderEpisodes();
+}
 function renderEpisodes() {
-  const filtered = episodes.filter(
+  const filtered = [...episodes]
+    .sort((a, b) => Number(pinned.has(b.episode_id)) - Number(pinned.has(a.episode_id)))
+    .filter(
     (ep) =>
       selected === "all" ||
       (selected === "completed" ? ep.success : !ep.success),
@@ -56,6 +69,8 @@ function renderEpisodes() {
         ep.verified ? "verified mono" : "unverified mono",
       ),
     );
+    if (pinned.has(ep.episode_id))
+      result.append(node("span", "Pinned", "pinned-badge mono"));
     summary.append(icon, title, result);
     const body = node("div", "", "detail");
     const dl = node("dl", "");
@@ -71,7 +86,15 @@ function renderEpisodes() {
         node("dd", value, label === "Trace root" ? "hash" : ""),
       );
     }
-    body.append(dl);
+    const pinButton = node(
+      "button",
+      pinned.has(ep.episode_id) ? "Unpin episode" : "Pin episode",
+      "pin-button",
+    );
+    pinButton.type = "button";
+    pinButton.setAttribute("aria-pressed", String(pinned.has(ep.episode_id)));
+    pinButton.addEventListener("click", () => togglePin(ep.episode_id));
+    body.append(dl, pinButton);
     detail.append(summary, body);
     list.append(detail);
   }

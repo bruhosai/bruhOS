@@ -132,4 +132,11 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+const slottedPseudoSupported =
+  typeof CSS !== "undefined" &&
+  typeof CSS.supports === "function" &&
+  CSS.supports("selector(::slotted(*))");
+$("slotted-pseudo").textContent = slottedPseudoSupported
+  ? "CSS ::slotted() supported"
+  : "CSS ::slotted() unsupported";
 poll();

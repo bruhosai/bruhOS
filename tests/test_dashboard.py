@@ -1,4 +1,5 @@
 from functools import partial
+from pathlib import Path
 from http.server import ThreadingHTTPServer
 import json
 import threading
@@ -81,3 +82,20 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_favicon_badge_counts_new_episodes_while_hidden():
+    web = Path(__file__).parents[1] / 'bruhos' / 'dashboard' / 'web'
+    html = (web / 'index.html').read_text()
+    app = (web / 'app.js').read_text()
+    assert '<link id="favicon" rel="icon" href="/assets/favicon.png" />' in html
+    # First load is the baseline; only later, unseen ids count, and only
+    # while the tab is hidden. Returning to the tab clears the badge.
+    assert 'seenEpisodeIds === null' in app
+    assert 'fresh.length && document.hidden' in app
+    assert 'unseenCount += fresh.length' in app
+    assert 'trackNewEpisodes(data.episodes)' in app
+    assert '"visibilitychange"' in app
+    assert 'unseenCount = 0' in app
+    assert 'unseenCount > 9 ? "9+"' in app
+    assert 'canvas.toDataURL("image/png")' in app

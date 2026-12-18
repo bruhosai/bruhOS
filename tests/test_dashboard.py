@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,20 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_can_filter_episodes_by_brain():
+    web = Path(__file__).parent.parent/'bruhos'/'dashboard'/'web'
+    html = (web/'index.html').read_text()
+    app = (web/'app.js').read_text()
+    css = (web/'styles.css').read_text()
+    assert 'id="brain-filter"' in html
+    assert 'aria-label="Filter episodes by brain"' in html
+    assert '<option value="all">All brains</option>' in html
+    # Brain filter composes with the existing outcome filter.
+    assert 'selectedBrain === "all" || ep.brain === selectedBrain' in app
+    # Options come from the loaded episodes, de-duplicated and sorted,
+    # and a vanished brain falls back to "all" instead of hiding everything.
+    assert 'new Set(episodes.map((ep) => ep.brain)' in app
+    assert 'syncBrainFilter();' in app
+    assert '.brain-filter select' in css

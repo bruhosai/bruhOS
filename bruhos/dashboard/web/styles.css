@@ -135,6 +135,7 @@ summary:focus-visible {
   flex-wrap: wrap;
 }
 .status-pill {
+  --connection: online;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -151,10 +152,24 @@ summary:focus-visible {
   background: #fff;
 }
 .status-pill.offline {
+  --connection: offline;
   background: #13246e22;
 }
 .status-pill.offline i {
   background: var(--gold);
+}
+/* CSS if() is Chromium-only so far: detect it with @supports and keep the
+   plain declarations above as the fallback for other browsers. */
+@supports (background: if(style(--connection: offline): red; else: blue)) {
+  .status-pill {
+    background: if(
+      style(--connection: offline): #13246e22;
+      else: #ffffff29
+    );
+  }
+  .status-pill i {
+    background: if(style(--connection: offline): var(--gold); else: #fff);
+  }
 }
 #mode {
   color: var(--ice);

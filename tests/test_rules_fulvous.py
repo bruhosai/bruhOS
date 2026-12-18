@@ -1,0 +1,13 @@
+from bruhos.brain.adapters.rules import RulesPlanner
+from bruhos.schemas import Observation
+
+
+def _plan(instruction):
+    return [(c.skill, c.args) for c in RulesPlanner().plan(instruction, Observation(t=0.0, frame=1), [])]
+
+
+def test_fulvous_target_keeps_its_color_like_red():
+    assert _plan("Grab the fulvous block.") == [
+        ("walk_toward", {"target": "fulvous_block"}),
+        ("grab", {}),
+    ]

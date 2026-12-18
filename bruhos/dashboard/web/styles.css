@@ -609,3 +609,16 @@ footer p {
     scroll-behavior: auto;
   }
 }
+@media print {
+  /* Episode receipts live in collapsed <details>; reveal them on paper
+     instead of printing only the summary rows. */
+  .episode::details-content {
+    content-visibility: visible;
+  }
+  .episode:not([open]) .detail {
+    display: block;
+  }
+  .episode summary:after {
+    content: none;
+  }
+}

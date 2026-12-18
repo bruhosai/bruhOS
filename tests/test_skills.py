@@ -2,7 +2,7 @@ import pytest
 
 from bruhos.schemas import SkillCall, parse_call
 from bruhos.skills import SKILLS, SkillError, catalog_hash, validate
-from bruhos.skills.registry import positional_args
+from bruhos.skills.registry import catalog, positional_args
 
 V01 = {"look_at", "detect", "walk_toward", "follow_line", "grab", "release", "kick", "wave", "stand_up", "stop"}
 
@@ -62,3 +62,12 @@ def test_shorthand_rejects_duplicate_arg():
 def test_catalog_hash_stable():
     assert catalog_hash() == catalog_hash()
     assert catalog_hash().startswith("sha256:")
+
+
+def test_catalog_describes_minimum_bounds():
+    """validate() enforces Arg.minimum, so the catalog the brain plans against (and
+    catalog_hash commits to) must carry it — including a minimum of exactly 0."""
+    args = {entry["skill"]: entry["args"] for entry in catalog()}
+    assert args["walk_toward"]["stop_distance_m"]["minimum"] == 0.0
+    assert args["follow_line"]["steps"]["minimum"] == 0
+    assert "minimum" not in args["kick"]["foot"]

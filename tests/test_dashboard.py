@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_print_view_reveals_collapsed_episode_details():
+    css = (Path(__file__).parent.parent
+           / 'bruhos/dashboard/web/styles.css').read_text()
+    print_block = css.split('@media print', 1)[1]
+    assert '.episode::details-content' in print_block
+    assert 'content-visibility: visible' in print_block
+    assert '.episode:not([open]) .detail' in print_block

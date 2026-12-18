@@ -128,6 +128,35 @@ async function update() {
       );
   }
 }
+// Web MIDI needs a secure context (localhost qualifies, plain-http LAN
+// does not) and user permission, so the button ships hidden and only
+// appears when supported. It reports/grants device access only; it does
+// not open ports or send/receive messages, and never requests SysEx.
+if (typeof navigator.requestMIDIAccess === "function") {
+  const midiButton = $("midi");
+  const midiLabel = midiButton.lastElementChild;
+  const refreshMidi = (access) => {
+    const inputs = access.inputs.size;
+    const outputs = access.outputs.size;
+    midiLabel.textContent =
+      inputs || outputs
+        ? `MIDI: ${inputs} input${inputs === 1 ? "" : "s"}, ${outputs} output${outputs === 1 ? "" : "s"}`
+        : "MIDI: no devices";
+    midiButton.classList.toggle("offline", !inputs && !outputs);
+  };
+  midiButton.hidden = false;
+  midiButton.addEventListener("click", async () => {
+    try {
+      const access = await navigator.requestMIDIAccess({ sysex: false });
+      refreshMidi(access);
+      access.onstatechange = () => refreshMidi(access);
+    } catch {
+      // Permission denied or MIDI unavailable in this context.
+      midiLabel.textContent = "MIDI: unavailable";
+      midiButton.classList.add("offline");
+    }
+  });
+}
 async function poll() {
   await update();
   setTimeout(poll, 2000);

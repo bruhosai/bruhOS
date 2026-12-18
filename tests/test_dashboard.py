@@ -81,3 +81,20 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_web_midi_indicator_is_feature_detected():
+    from pathlib import Path
+    web = Path(__file__).parent.parent/'bruhos'/'dashboard'/'web'
+    html = (web/'index.html').read_text()
+    js = (web/'app.js').read_text()
+    css = (web/'styles.css').read_text()
+    # Ships hidden: Web MIDI requires a secure context, so plain-http
+    # LAN access must not show a dead control.
+    assert 'id="midi"' in html and 'hidden' in html.split('id="midi"')[1][:80]
+    assert 'typeof navigator.requestMIDIAccess === "function"' in js
+    assert 'navigator.requestMIDIAccess({ sysex: false })' in js
+    assert 'access.inputs.size' in js and 'access.outputs.size' in js
+    assert 'onstatechange' in js  # hot-plug refresh
+    # .status-pill sets display:flex, which would override [hidden].
+    assert '.midi[hidden]' in css

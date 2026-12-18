@@ -326,6 +326,18 @@ summary:focus-visible {
 .episode[open] summary:after {
   content: "−";
 }
+/* :open matches an expanded <details> (and dialog/popover); browsers
+   without it ignore these rules and keep the [open] marker above. */
+.episode:open {
+  background: #2443d80a;
+  box-shadow: inset 3px 0 0 var(--cobalt);
+}
+.episode:open .episode-title {
+  color: var(--cobalt);
+}
+.episode:open .episode-icon {
+  background: #f2c46d59;
+}
 .episode-icon {
   width: 36px;
   height: 36px;

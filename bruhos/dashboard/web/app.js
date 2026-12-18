@@ -133,3 +133,17 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+// Detection only: the console has no editable fields yet, so no
+// ::spelling-error rule is applied. Report whether this browser supports
+// styling spellcheck-flagged text via the standard ::spelling-error
+// pseudo-element, so a future note or search input can highlight misspelled
+// words consistently. CSS.supports is not gated on a secure context, so a
+// plain-http LAN origin reports the same result.
+const spellingErrorSupported =
+  typeof CSS !== "undefined" &&
+  typeof CSS.supports === "function" &&
+  CSS.supports("selector(::spelling-error)");
+$("spelling-error").textContent = spellingErrorSupported
+  ? "::spelling-error supported"
+  : "::spelling-error unsupported";

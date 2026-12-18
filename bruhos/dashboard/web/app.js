@@ -6,6 +6,26 @@ const node = (tag, text, className) => {
   if (className) element.className = className;
   return element;
 };
+// Support status only: feature-detect custom protocol handler
+// registration without ever registering one, so no handler prompt can
+// appear and no scheme is claimed by this read-only console. Loopback
+// is a secure context; a plain-HTTP LAN origin is not, and gets an
+// explicit unavailable message.
+function renderProtocolHandlerSupport() {
+  const status = $("protocol-handler");
+  if (!window.isSecureContext) {
+    status.textContent =
+      "Protocol handler registration unavailable (requires a secure context)";
+    return;
+  }
+  if (typeof navigator.registerProtocolHandler !== "function") {
+    status.textContent =
+      "Protocol handler registration unavailable in this browser";
+    return;
+  }
+  status.textContent = "Protocol handler registration available";
+}
+renderProtocolHandlerSupport();
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";

@@ -6,6 +6,14 @@ const node = (tag, text, className) => {
   if (className) element.className = className;
   return element;
 };
+const numberFormat =
+  typeof Intl !== "undefined" && typeof Intl.NumberFormat === "function"
+    ? new Intl.NumberFormat()
+    : null;
+const formatCount = (value) =>
+  numberFormat && typeof value === "number" && Number.isFinite(value)
+    ? numberFormat.format(value)
+    : String(value);
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
@@ -39,7 +47,7 @@ function renderEpisodes() {
       node("div", ep.instruction, "episode-title"),
       node(
         "div",
-        `${ep.body} · ${ep.n_steps} skill ${ep.n_steps === 1 ? "step" : "steps"}`,
+        `${ep.body} · ${formatCount(ep.n_steps)} skill ${ep.n_steps === 1 ? "step" : "steps"}`,
         "episode-meta mono",
       ),
     );
@@ -63,7 +71,7 @@ function renderEpisodes() {
       ["Episode", ep.episode_id],
       ["Brain", ep.brain],
       ["Result", ep.end_reason],
-      ["Recoveries", String(ep.recoveries)],
+      ["Recoveries", formatCount(ep.recoveries)],
       ["Trace root", ep.trace_root],
     ]) {
       dl.append(
@@ -96,15 +104,15 @@ async function update() {
     $("connection").lastElementChild.textContent = "Trace console connected";
     $("mode").textContent = "SAVED EPISODES · READ ONLY";
     $("version").textContent = `bruhOS ${data.version}`;
-    $("total").textContent = data.episodes.length;
+    $("total").textContent = formatCount(data.episodes.length);
     $("episode-label").textContent =
       data.episodes.length === 1 ? "recent episode" : "recent episodes";
     const verifiedCount = data.episodes.filter((ep) => ep.verified).length;
-    $("verified").textContent = verifiedCount;
+    $("verified").textContent = formatCount(verifiedCount);
     $("verified-label").textContent = verifiedCount === 1
       ? "trace verified" : "traces verified";
     $("refresh").textContent = data.skipped
-      ? `UPDATED JUST NOW · ${data.skipped} UNREADABLE EPISODES SKIPPED`
+      ? `UPDATED JUST NOW · ${formatCount(data.skipped)} UNREADABLE EPISODES SKIPPED`
       : "LOCAL DATA · UPDATED JUST NOW";
     const serialized = JSON.stringify(data.episodes);
     if (serialized !== lastEpisodes) {

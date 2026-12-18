@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,25 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_has_random_episode_picker():
+    web = Path(__file__).resolve().parent.parent / 'bruhos' / 'dashboard' / 'web'
+    html = (web / 'index.html').read_text()
+    js = (web / 'app.js').read_text()
+    css = (web / 'styles.css').read_text()
+    assert 'id="random-episode"' in html
+    assert 'Random episode' in html
+    assert 'disabled' in html.split('id="random-episode"')[1].split('>')[0]
+    # Picks from the currently filtered episodes, not the full list.
+    assert 'function filteredEpisodes()' in js
+    assert 'const filtered = filteredEpisodes();' in js
+    assert 'Math.random() * pool.length' in js
+    # Avoids repeating the previous pick and reveals the chosen episode.
+    assert 'ep.episode_id !== lastRandomId' in js
+    assert 'detail.dataset.episodeId = ep.episode_id' in js
+    assert 'detail.open = true' in js
+    assert 'scrollIntoView' in js
+    # Button is only enabled when a filtered episode exists.
+    assert '$("random-episode").disabled = !filtered.length' in js
+    assert '.random-episode:disabled' in css

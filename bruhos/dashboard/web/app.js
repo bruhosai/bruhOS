@@ -103,8 +103,12 @@ async function update() {
     $("verified").textContent = verifiedCount;
     $("verified-label").textContent = verifiedCount === 1
       ? "trace verified" : "traces verified";
-    $("refresh").textContent = data.skipped
-      ? `UPDATED JUST NOW · ${data.skipped} UNREADABLE EPISODES SKIPPED`
+    const notes = [];
+    if (data.skipped)
+      notes.push(`${data.skipped} UNREADABLE EPISODES SKIPPED`);
+    if (data.more) notes.push(`${data.more} OLDER EPISODES NOT SHOWN`);
+    $("refresh").textContent = notes.length
+      ? `UPDATED JUST NOW · ${notes.join(" · ")}`
       : "LOCAL DATA · UPDATED JUST NOW";
     const serialized = JSON.stringify(data.episodes);
     if (serialized !== lastEpisodes) {

@@ -55,7 +55,10 @@ class RulesPlanner(Planner):
             if has("ball"):
                 return [_c("walk_toward", target=_target(s) or "ball", stop_distance_m=0.12), _c("kick", foot=foot)]
             return [_c("kick", foot=foot)]
-        if has("follow"):
+        # "walk/go along the line" is follow_line too: the line is a
+        # LineReading, never a Detection walk_toward could scan for.
+        if has("follow") or (has("walk", "go", "stay", "keep")
+                             and re.search(r"\b(?:along|on) the line\b", s)):
             return [_c("follow_line")]
         if has("wave", "hello", "hi", "greet", "say hi"):
             return [_c("wave")]

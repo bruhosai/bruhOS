@@ -266,6 +266,7 @@ summary:focus-visible {
 }
 .summary {
   display: flex;
+  flex-wrap: wrap;
   gap: 24px;
   font-size: 13px;
 }

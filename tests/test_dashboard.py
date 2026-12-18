@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import Handler, WEB, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,18 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_geolocation_is_opt_in_and_local_only():
+    html = (WEB / 'index.html').read_text()
+    script = (WEB / 'app.js').read_text()
+    assert 'id="geolocation"' in html
+    assert 'id="geolocation-status" role="status"' in html
+    assert 'Location not requested' in html
+    # Requested only from the click handler, never on page load/poll.
+    assert script.count('getCurrentPosition') == 1
+    click = script.index('$("geolocation").addEventListener("click"')
+    assert click < script.index('getCurrentPosition')
+    assert 'isSecureContext' in script
+    assert 'PERMISSION_DENIED' in script
+    assert 'enableHighAccuracy: false' in script

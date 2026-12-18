@@ -128,6 +128,41 @@ async function update() {
       );
   }
 }
+// Web Serial needs a secure context (localhost qualifies, plain-http LAN
+// does not), so the button ships hidden and only appears when supported.
+// It reports/grants device access only; opening a port needs a baud rate
+// and protocol the read-only console does not know.
+if ("serial" in navigator) {
+  const serialButton = $("serial");
+  const serialLabel = serialButton.lastElementChild;
+  const refreshSerial = async () => {
+    try {
+      const ports = await navigator.serial.getPorts();
+      serialLabel.textContent = ports.length
+        ? `Serial: ${ports.length} device${ports.length === 1 ? "" : "s"} authorized`
+        : "Serial: connect device";
+      serialButton.classList.toggle("offline", !ports.length);
+    } catch {
+      serialLabel.textContent = "Serial: unavailable";
+      serialButton.classList.add("offline");
+    }
+  };
+  serialButton.hidden = false;
+  serialButton.addEventListener("click", async () => {
+    try {
+      await navigator.serial.requestPort();
+    } catch (error) {
+      // NotFoundError means the user dismissed the picker: a no-op.
+      if (error?.name !== "NotFoundError")
+        serialLabel.textContent = "Serial: unavailable";
+      return;
+    }
+    refreshSerial();
+  });
+  navigator.serial.addEventListener("connect", refreshSerial);
+  navigator.serial.addEventListener("disconnect", refreshSerial);
+  refreshSerial();
+}
 async function poll() {
   await update();
   setTimeout(poll, 2000);

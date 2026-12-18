@@ -133,3 +133,22 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+async function updateWebLocks() {
+  const el = $("weblocks");
+  if (!("locks" in navigator)) {
+    el.textContent = "Not supported";
+    return;
+  }
+  try {
+    const { held, pending } = await navigator.locks.query();
+    el.textContent =
+      held.length || pending.length
+        ? `Supported · ${held.length} held · ${pending.length} pending`
+        : "Supported · none held";
+  } catch {
+    el.textContent = "Supported";
+  }
+}
+updateWebLocks();
+setInterval(updateWebLocks, 2000);

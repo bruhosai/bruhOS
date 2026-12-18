@@ -81,3 +81,25 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_typed_attr_steps_ring_is_feature_detected(tmp_path):
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    url = f'http://127.0.0.1:{server.server_port}'
+    try:
+        with urlopen(url+'/app.js') as response:
+            app = response.read().decode()
+        with urlopen(url+'/styles.css') as response:
+            styles = response.read().decode()
+    finally:
+        server.shutdown();server.server_close();worker.join(2)
+    # Detection gates the typed attr() use; unsupported browsers never set it.
+    assert 'CSS.supports("z-index: attr(data-steps type(<integer>), 0)")' in app
+    assert 'document.documentElement.dataset.typedAttr = "true"' in app
+    assert 'detail.dataset.steps' in app
+    assert 'html[data-typed-attr="true"] .episode' in styles
+    assert '--steps: attr(data-steps type(<integer>), 0)' in styles
+    # Fallback ring when --steps is unset (no typed attr support).
+    assert 'min(var(--steps, 0), 10)' in styles

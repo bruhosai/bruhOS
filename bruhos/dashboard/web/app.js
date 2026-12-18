@@ -1,4 +1,6 @@
 "use strict";
+if (window.CSS && CSS.supports("z-index: attr(data-steps type(<integer>), 0)"))
+  document.documentElement.dataset.typedAttr = "true";
 const $ = (id) => document.getElementById(id);
 const node = (tag, text, className) => {
   const element = document.createElement(tag);
@@ -31,6 +33,8 @@ function renderEpisodes() {
   }
   for (const ep of filtered) {
     const detail = node("details", "", "episode");
+    detail.dataset.steps =
+      Number.isInteger(ep.n_steps) && ep.n_steps > 0 ? ep.n_steps : 0;
     const summary = node("summary", "");
     const icon = node("span", ep.success ? "✳" : "↻", "episode-icon");
     icon.setAttribute("aria-hidden", "true");

@@ -81,3 +81,22 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+
+def test_network_indicator_is_detection_only(tmp_path):
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    url = f'http://127.0.0.1:{server.server_port}'
+    try:
+        with urlopen(url+'/') as response:
+            html = response.read().decode()
+        with urlopen(url+'/app.js') as response:
+            js = response.read().decode()
+    finally:
+        server.shutdown();server.server_close();worker.join(2)
+    assert 'id="network"' in html
+    assert 'navigator.connection' in js
+    assert 'effectiveType' in js
+    assert '"change"' in js

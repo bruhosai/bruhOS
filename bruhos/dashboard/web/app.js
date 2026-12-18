@@ -133,3 +133,28 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+function initNetworkInfo() {
+  const el = $("network");
+  // Detection only: read the Network Information API if present; the console
+  // polls every 2 seconds, so showing the link type/speed helps an operator
+  // tell a slow LAN link from a stalled runtime. Nothing is requested or
+  // changed, preserving the read-only guarantee.
+  const connection = navigator.connection;
+  if (!connection) {
+    el.textContent = "Not supported";
+    return;
+  }
+  const render = () => {
+    const parts = [];
+    if (connection.effectiveType) parts.push(connection.effectiveType);
+    if (typeof connection.downlink === "number")
+      parts.push(connection.downlink + " Mbps");
+    if (connection.saveData) parts.push("save-data");
+    el.textContent = parts.length ? parts.join(" · ") : "Supported";
+  };
+  render();
+  if (typeof connection.addEventListener === "function")
+    connection.addEventListener("change", render);
+}
+initNetworkInfo();

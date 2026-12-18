@@ -604,6 +604,70 @@ footer p {
     line-height: 1.6;
   }
 }
+.mini-player {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  z-index: 9;
+  width: min(880px, calc(100vw - 28px));
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border: 1px solid #ffffffb3;
+  border-radius: 16px;
+  background: #ffffffeb;
+  color: var(--cobalt-d);
+  box-shadow: 0 14px 44px #13246e33;
+}
+.mini-player[hidden] {
+  display: none;
+}
+body:has(> .mini-player:not([hidden])) {
+  padding-bottom: 104px;
+}
+.mini-copy {
+  flex: 1;
+  min-width: 0;
+}
+.mini-title {
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mini-player .episode-meta {
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mini-view {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--cobalt);
+  white-space: nowrap;
+}
+.mini-dismiss {
+  border: 0;
+  background: transparent;
+  color: var(--cobalt-d);
+  font-size: 20px;
+  line-height: 1;
+  padding: 6px;
+}
+@media (max-width: 560px) {
+  .mini-player .result-status {
+    display: none;
+  }
+}
+@media print {
+  .mini-player {
+    display: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

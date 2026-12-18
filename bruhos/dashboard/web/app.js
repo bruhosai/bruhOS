@@ -133,3 +133,14 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+function updateLocalFonts() {
+  // Detection only: never call the Local Font Access API, so the console
+  // stays read-only and triggers no permission prompt. The API is
+  // secure-context only, so insecure origins correctly report unsupported.
+  const el = $("local-fonts");
+  el.textContent =
+    typeof window.queryLocalFonts === "function"
+      ? "Supported"
+      : "Not supported";
+}
+updateLocalFonts();

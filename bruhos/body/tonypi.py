@@ -8,6 +8,7 @@ firmware images, so the mapping lives in ``configs/tonypi*.toml`` — check them
 from __future__ import annotations
 
 import importlib
+import inspect
 import sys
 import threading
 import time
@@ -80,6 +81,30 @@ class TonyPiBody(Body):
         return Observation(t=round(time.monotonic(), 3), frame=self.frame, objects=objects,
                            imu=imu, line=line, holding=self.holding)
 
+    def _run_group(self, group: str) -> None:
+        """Run one action group exactly once.
+
+        SDK builds differ on the ``path`` kwarg. Decide from the signature
+        *before* calling: retrying on TypeError cannot tell "this build has
+        no path kwarg" from a TypeError raised inside the SDK after the
+        servos already moved, and the retry ran the primitive a second time.
+        """
+        run = self.agc.runActionGroup
+        if not self.action_path:
+            run(group)
+            return
+        try:
+            params = inspect.signature(run).parameters
+        except (TypeError, ValueError):
+            params = {}
+        path = params.get("path")
+        if path is not None and path.kind is inspect.Parameter.POSITIONAL_ONLY:
+            run(group, self.action_path)
+        elif path is not None or any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params.values()):
+            run(group, path=self.action_path)
+        else:
+            run(group)
+
     def act(self, primitive: str) -> bool:
         if self._halted.is_set():
             return False
@@ -87,11 +112,7 @@ class TonyPiBody(Body):
         if not group:
             return False
         with self._lock:
-            kw = {"path": self.action_path} if self.action_path else {}
-            try:
-                self.agc.runActionGroup(group, **kw)
-            except TypeError:
-                self.agc.runActionGroup(group)
+            self._run_group(group)
         if primitive == "grab":
             self.holding = "object"
         elif primitive == "release":

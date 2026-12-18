@@ -133,3 +133,17 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+function initDialogElement() {
+  const el = $("dialog-element");
+  // Detection only: report whether this browser supports the native
+  // <dialog> element; no dialog is created or opened, so the console's
+  // rendering and read-only behaviour are unchanged either way.
+  const supported =
+    typeof HTMLDialogElement !== "undefined" &&
+    typeof HTMLDialogElement.prototype.showModal === "function" &&
+    typeof HTMLDialogElement.prototype.show === "function" &&
+    typeof HTMLDialogElement.prototype.close === "function";
+  el.textContent = supported ? "Supported" : "Not supported";
+}
+initDialogElement();

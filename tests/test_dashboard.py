@@ -81,3 +81,24 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_offline_shell_service_worker(tmp_path):
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    url = f'http://127.0.0.1:{server.server_port}'
+    try:
+        with urlopen(url + '/sw.js') as response:
+            assert response.status == 200
+            sw = response.read().decode()
+        with urlopen(url + '/app.js') as response:
+            app = response.read().decode()
+    finally:
+        server.shutdown();server.server_close();worker.join(2)
+    assert 'navigator.serviceWorker.register("/sw.js")' in app
+    for asset in ('/', '/styles.css', '/app.js', '/assets/favicon.png', '/assets/bruh.webp'):
+        assert f'"{asset}"' in sw
+    # Live trace data must never be cached or intercepted.
+    assert 'url.pathname === "/status"' in sw
+    assert '"/status",' not in sw

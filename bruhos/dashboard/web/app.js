@@ -132,4 +132,23 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+function relativeColorSupported() {
+  try {
+    return (
+      typeof CSS !== "undefined" &&
+      typeof CSS.supports === "function" &&
+      CSS.supports("color", "rgb(from red r g b)")
+    );
+  } catch {
+    return false;
+  }
+}
+function renderRelativeColorSupport() {
+  const element = $("relative-color-support");
+  if (element)
+    element.textContent = relativeColorSupported()
+      ? "CSS RELATIVE COLOR · SUPPORTED"
+      : "CSS RELATIVE COLOR · NOT SUPPORTED";
+}
+renderRelativeColorSupport();
 poll();

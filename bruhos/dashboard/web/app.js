@@ -9,6 +9,32 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+async function shareEpisode(ep, button) {
+  const url = `${location.origin}${location.pathname}#episode=${encodeURIComponent(ep.episode_id)}`;
+  const text = `${ep.instruction} — ${ep.success ? "Completed" : "Stopped / failed"} (${ep.episode_id})`;
+  const label = button.textContent;
+  const done = (message) => {
+    button.textContent = message;
+    setTimeout(() => { button.textContent = label; }, 2000);
+  };
+  // Web Share needs a secure context (https or localhost); fall back to
+  // copying the episode link where it is unavailable (e.g. LAN http).
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: "bruhOS episode", text, url });
+      done("Shared");
+      return;
+    } catch (error) {
+      if (error && error.name === "AbortError") return; // user dismissed
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    done("Link copied");
+  } catch {
+    done("Copy failed");
+  }
+}
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -71,7 +97,10 @@ function renderEpisodes() {
         node("dd", value, label === "Trace root" ? "hash" : ""),
       );
     }
-    body.append(dl);
+    const share = node("button", "Share episode", "share-episode");
+    share.type = "button";
+    share.addEventListener("click", () => shareEpisode(ep, share));
+    body.append(dl, share);
     detail.append(summary, body);
     list.append(detail);
   }

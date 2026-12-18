@@ -44,3 +44,13 @@ def test_shipped_configs_are_english(cfg):
         speech = tomllib.load(f)["speech"]
     SpeechConfig(**speech)
     assert speech["language"] == "en"
+
+
+def test_empty_prompt_list_runs_no_prompts():
+    # An explicitly empty selection is not "use the default set": a caller
+    # filtering the prompt set down to nothing must get an empty report,
+    # not a silent run of all 20 default prompts.
+    r = run_eval(RulesPlanner, prompts=[])
+    assert r.results == []
+    assert r.summary()["prompts"] == 0
+    assert r.completion_rate == 0.0

@@ -132,4 +132,15 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+const dyslexiaToggle = $("dyslexia-toggle");
+function applyDyslexia(on) {
+  document.documentElement.classList.toggle("dyslexia-friendly", on);
+  dyslexiaToggle.setAttribute("aria-pressed", String(on));
+  try { localStorage.setItem("bruhos-dyslexia-friendly", on ? "1" : "0"); } catch {}
+}
+let dyslexiaOn = false;
+try { dyslexiaOn = localStorage.getItem("bruhos-dyslexia-friendly") === "1"; } catch {}
+applyDyslexia(dyslexiaOn);
+dyslexiaToggle.addEventListener("click", () =>
+  applyDyslexia(!document.documentElement.classList.contains("dyslexia-friendly")));
 poll();

@@ -133,3 +133,23 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+function initLaunchQueue() {
+  const el = $("launch-queue");
+  if (!("launchQueue" in window)) {
+    el.textContent = "Not supported";
+    return;
+  }
+  let launched = 0;
+  el.textContent = "Supported · no files launched";
+  // Read-only: count files handed to an installed console via a file
+  // handler launch; never open or read their contents.
+  window.launchQueue.setConsumer((params) => {
+    const count = params && params.files ? params.files.length : 0;
+    if (count) {
+      launched += count;
+      el.textContent = `Supported · ${launched} file${launched === 1 ? "" : "s"} launched`;
+    }
+  });
+}
+initLaunchQueue();

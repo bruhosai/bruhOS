@@ -81,3 +81,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_hero_image_is_preloaded_not_lazy_loaded():
+    from bruhos.dashboard import WEB
+    html = (WEB / 'index.html').read_text()
+    # The portrait is the above-the-fold hero image: preload it for early
+    # discovery instead of lazy-loading it, which would delay first paint.
+    assert html.count('<link rel="preload" as="image" href="/assets/bruh.webp"') == 1
+    assert 'src="/assets/bruh.webp"' in html
+    assert 'loading="lazy"' not in html

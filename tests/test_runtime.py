@@ -1,10 +1,11 @@
 import threading
 import time
 
+from bruhos.body.base import Body
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.brain.base import Planner
 from bruhos.runtime import Runtime
-from bruhos.schemas import SkillCall
+from bruhos.schemas import Imu, Observation, SkillCall
 from bruhos.sim.kinematic import SimBody, World
 from bruhos.trace import Sink, SinkDispatcher
 
@@ -93,3 +94,64 @@ def test_failed_sink_does_not_crash():
 def test_out_of_scope_instruction_has_no_plan():
     ep = Runtime(SimBody(), RulesPlanner()).run("Do a backflip.")
     assert not ep.success and ep.end_reason == "no plan for instruction"
+
+
+class GrabFallBody(Body):
+    """Tips over right after the first grab primitive.
+
+    ``keeps_hold`` decides whether the grabbed object is still in hand when
+    the fall is observed, which is what separates a completed grab from one
+    that must be retried after recovery.
+    """
+
+    name = "grab-fall"
+
+    def __init__(self, keeps_hold):
+        self.keeps_hold = keeps_hold
+        self.fallen = False
+        self.holding = None
+        self.acts = []
+
+    def observe(self):
+        return Observation(t=0.0, frame=0,
+                           imu=Imu(pitch_deg=80.0 if self.fallen else 0.0,
+                                   fallen=self.fallen,
+                                   fell_forward=True if self.fallen else None),
+                           holding=self.holding)
+
+    def act(self, primitive):
+        self.acts.append(primitive)
+        if primitive == "grab":
+            if self.holding:
+                return False
+            if self.acts.count("grab") == 1:
+                self.fallen = True
+                self.holding = "red_block" if self.keeps_hold else None
+            else:
+                self.holding = "red_block"
+            return True
+        if primitive == "stand_up_front":
+            self.fallen = False
+            return True
+        return False
+
+    def halt(self):
+        pass
+
+
+def test_grab_completed_before_fall_is_not_repeated_after_recovery():
+    body = GrabFallBody(keeps_hold=True)
+    ep = Runtime(body, FixedPlanner([SkillCall("grab")])).run("Pick up the red block.")
+    assert ep.success, ep.end_reason
+    assert ep.falls == 1 and ep.recoveries == 1
+    assert body.acts == ["grab", "stand_up_front"]
+    assert body.holding == "red_block"
+
+
+def test_grab_that_lost_the_object_in_the_fall_is_retried_after_recovery():
+    body = GrabFallBody(keeps_hold=False)
+    ep = Runtime(body, FixedPlanner([SkillCall("grab")])).run("Pick up the red block.")
+    assert ep.success, ep.end_reason
+    assert ep.falls == 1 and ep.recoveries == 1
+    assert body.acts == ["grab", "stand_up_front", "grab"]
+    assert body.holding == "red_block"

@@ -81,3 +81,28 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_offers_csv_export_of_filtered_episodes(tmp_path):
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    url = f'http://127.0.0.1:{server.server_port}'
+    try:
+        with urlopen(url+'/') as response:
+            page = response.read().decode()
+        with urlopen(url+'/app.js') as response:
+            script = response.read().decode()
+    finally:
+        server.shutdown();server.server_close();worker.join(2)
+    assert 'id="export-csv"' in page
+    assert 'Export CSV' in page
+    # Exports the current filter view as a downloadable CSV file.
+    assert 'episodesCsv(filteredEpisodes())' in script or 'episodesCsv(rows)' in script
+    assert 'text/csv;charset=utf-8' in script
+    assert 'bruhos-episodes.csv' in script
+    # RFC 4180 quoting and spreadsheet-formula guard for episode text.
+    assert 'replaceAll(\'"\', \'""\')' in script
+    assert r"/^[=+\-@\t\r]/" in script
+    for field in ('episode_id', 'instruction', 'started_at', 'trace_root', 'verified'):
+        assert f'"{field}"' in script

@@ -295,6 +295,23 @@ summary:focus-visible {
   background: #fff;
   box-shadow: 0 2px 8px #13246e0c;
 }
+.wake-lock {
+  border: 1px solid #2443d81a;
+  background: transparent;
+  color: var(--cobalt-d);
+  font-size: 12px;
+  border-radius: 999px;
+  padding: 8px 14px;
+  white-space: nowrap;
+}
+.wake-lock[aria-pressed="true"] {
+  background: #fff;
+  box-shadow: 0 2px 8px #13246e0c;
+}
+.wake-lock:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
 .episode {
   margin: 0 26px;
   border-bottom: 1px solid #2443d81a;

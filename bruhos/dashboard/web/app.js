@@ -6,6 +6,26 @@ const node = (tag, text, className) => {
   if (className) element.className = className;
   return element;
 };
+// Support status only: feature-detect the Credential Management API
+// without ever requesting, storing, or creating a credential. The
+// console is loopback-only (a secure context); other contexts and
+// browsers without the API get an explicit unavailable message.
+function renderCredentialManagementSupport() {
+  const status = $("credential-management");
+  if (!window.isSecureContext) {
+    status.textContent =
+      "Credential management unavailable (requires a secure context)";
+  } else if (
+    "credentials" in navigator &&
+    typeof PasswordCredential !== "undefined"
+  ) {
+    status.textContent = "Credential management available";
+  } else {
+    status.textContent =
+      "Credential management unavailable in this browser";
+  }
+}
+renderCredentialManagementSupport();
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";

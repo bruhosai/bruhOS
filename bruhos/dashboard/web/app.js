@@ -132,4 +132,14 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+function initBackdropPseudo() {
+  const supported =
+    typeof CSS !== "undefined" &&
+    typeof CSS.supports === "function" &&
+    CSS.supports("selector(::backdrop)");
+  $("backdrop-pseudo").textContent = supported
+    ? "Supported"
+    : "Not supported";
+}
+initBackdropPseudo();
 poll();

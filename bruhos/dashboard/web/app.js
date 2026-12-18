@@ -132,4 +132,20 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+function updateNavigationPreload() {
+  // Detection only: never register a service worker or enable navigation
+  // preload, so the read-only console installs nothing. The manager lives
+  // on ServiceWorkerRegistration, so support can be feature-detected from
+  // its prototype without a registration. Service workers are secure-
+  // context only, so insecure origins correctly report unsupported;
+  // localhost is a secure context in supporting browsers.
+  const el = $("navigation-preload");
+  el.textContent =
+    "serviceWorker" in navigator &&
+    typeof ServiceWorkerRegistration !== "undefined" &&
+    "navigationPreload" in ServiceWorkerRegistration.prototype
+      ? "Supported"
+      : "Not supported";
+}
+updateNavigationPreload();
 poll();

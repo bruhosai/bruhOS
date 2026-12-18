@@ -59,11 +59,15 @@ class RulesPlanner(Planner):
             return [_c("follow_line")]
         if has("wave", "hello", "hi", "greet", "say hi"):
             return [_c("wave")]
-        if has("drop", "release", "let go", "open your hand"):
+        # Separable phrasal verbs: "put it down" / "set the block down" release,
+        # like "drop it" does. The into-the-box form above already won if present.
+        if has("drop", "release", "let go", "open your hand") or re.search(r"\b(?:put|set)\b.*\bdown\b", s):
             return [_c("release")]
 
         obj = _target(s)
-        if has("pick up", "grab", "take", "get", "hold") and obj:
+        # "pick the red block up" is "pick up the red block" with the object
+        # between the verb and its particle.
+        if (has("pick up", "grab", "take", "get", "hold") or (has("pick") and has("up"))) and obj:
             return [_c("walk_toward", target=obj), _c("grab")]
         if has("walk", "go", "come", "approach", "move") and obj:
             return [_c("walk_toward", target=obj)]

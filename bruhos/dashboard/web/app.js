@@ -6,6 +6,17 @@ const node = (tag, text, className) => {
   if (className) element.className = className;
   return element;
 };
+// any-hover (not primary hover): a touch-primary hybrid laptop still has a
+// hover-capable mouse/trackpad as a secondary input, which (hover: hover)
+// misses. Report it live so attaching/detaching that input updates the strip.
+const anyHover = window.matchMedia("(any-hover: hover)");
+const renderAnyHover = () => {
+  $("any-hover").textContent = anyHover.matches
+    ? "Hover input present"
+    : "No hover input";
+};
+anyHover.addEventListener("change", renderAnyHover);
+renderAnyHover();
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";

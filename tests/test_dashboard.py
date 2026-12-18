@@ -81,3 +81,16 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_weekly_summary_panel_is_wired():
+    from bruhos.dashboard import WEB
+    html = (WEB/'index.html').read_text()
+    js = (WEB/'app.js').read_text()
+    css = (WEB/'styles.css').read_text()
+    assert 'id="weekly-summary"' in html
+    assert 'id="weekly-days"' in html
+    assert 'id="weekly-summary-text"' in html
+    assert 'renderWeeklySummary(data.episodes)' in js
+    assert 'last 7 days' in js
+    assert '.weekly-days' in css

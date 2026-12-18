@@ -77,7 +77,7 @@
             </div>
             <span class="mono refresh" id="refresh">Waiting for data</span>
           </div>
-          <div class="activity-panel">
+          <div class="activity-panel" id="drop-zone">
             <div class="panel-head">
               <div class="summary">
                 <span
@@ -101,7 +101,17 @@
                   Stopped / failed
                 </button>
               </div>
+              <label class="import-label"
+                >Import JSON<input
+                  id="import-file"
+                  type="file"
+                  accept=".json,application/json"
+              /></label>
             </div>
+            <p class="drop-hint mono" id="import-status" role="status">
+              Drop an exported episodes JSON file here to view it locally —
+              nothing is uploaded.
+            </p>
             <div id="episodes">
               <div class="empty">Connecting to the trace console…</div>
             </div>

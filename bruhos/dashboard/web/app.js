@@ -133,3 +133,7 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+$("interest-invokers").textContent =
+  "interestForElement" in HTMLButtonElement.prototype
+    ? "Supported"
+    : "Not supported";

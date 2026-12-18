@@ -128,8 +128,53 @@ async function update() {
       );
   }
 }
+let idlePauseEnabled = false;
+let userIdle = false;
+let idleAbort = null;
+async function toggleIdlePause() {
+  const button = $("idle-toggle");
+  if (idlePauseEnabled) {
+    idlePauseEnabled = false;
+    userIdle = false;
+    if (idleAbort) idleAbort.abort();
+    idleAbort = null;
+    button.setAttribute("aria-pressed", "false");
+    button.textContent = "Pause when idle: Off";
+    update();
+    return;
+  }
+  try {
+    // IdleDetector needs a user gesture (this click), a secure context
+    // (localhost counts), and permission; threshold minimum is 60000ms.
+    if ((await IdleDetector.requestPermission()) !== "granted") {
+      button.textContent = "Idle permission denied";
+      return;
+    }
+    const detector = new IdleDetector();
+    idleAbort = new AbortController();
+    detector.addEventListener("change", () => {
+      const wasIdle = userIdle;
+      userIdle =
+        detector.userState === "idle" || detector.screenState === "locked";
+      if (userIdle) $("refresh").textContent = "PAUSED · USER IDLE";
+      else if (wasIdle) update();
+    });
+    await detector.start({ threshold: 60000, signal: idleAbort.signal });
+    idlePauseEnabled = true;
+    button.setAttribute("aria-pressed", "true");
+    button.textContent = "Pause when idle: On";
+  } catch {
+    button.textContent = "Idle detection unavailable";
+  }
+}
+if ("IdleDetector" in window) {
+  $("idle-toggle").addEventListener("click", toggleIdlePause);
+} else {
+  $("idle-toggle").disabled = true;
+  $("idle-toggle").textContent = "Idle detection unsupported";
+}
 async function poll() {
-  await update();
+  if (!(idlePauseEnabled && userIdle)) await update();
   setTimeout(poll, 2000);
 }
 poll();

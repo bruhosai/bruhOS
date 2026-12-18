@@ -133,3 +133,17 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+// Detection only: the console has no scroll markers yet, so no
+// :target-current rule is applied. Report whether this browser supports
+// the standard :target-current pseudo-class, so a future scroll-snap
+// episode carousel can highlight the current scroll marker consistently.
+// CSS.supports is not gated on a secure context, so a plain-http LAN
+// origin reports the same result.
+const targetCurrentSupported =
+  typeof CSS !== "undefined" &&
+  typeof CSS.supports === "function" &&
+  CSS.supports("selector(:target-current)");
+$("target-current").textContent = targetCurrentSupported
+  ? ":target-current supported"
+  : ":target-current unsupported";

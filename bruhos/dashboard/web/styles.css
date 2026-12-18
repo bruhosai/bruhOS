@@ -128,6 +128,10 @@ summary:focus-visible {
   color: #fff;
   margin: 24px 0;
 }
+.first-line-supported .intro::first-line {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
 .connection {
   display: flex;
   gap: 14px;
@@ -395,6 +399,9 @@ summary:focus-visible {
   font-size: 10px;
   margin-top: 18px;
   opacity: 0.85;
+}
+.first-line-supported .trace-note::first-line {
+  font-weight: 700;
 }
 footer {
   display: flex;

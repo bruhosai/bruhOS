@@ -132,4 +132,11 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+const pickerIconSupported =
+  typeof CSS !== "undefined" &&
+  typeof CSS.supports === "function" &&
+  CSS.supports("selector(select::picker-icon)");
+$("picker-icon").textContent = pickerIconSupported
+  ? "CSS ::picker-icon supported"
+  : "CSS ::picker-icon unsupported";
 poll();

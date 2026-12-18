@@ -295,6 +295,20 @@ summary:focus-visible {
   background: #fff;
   box-shadow: 0 2px 8px #13246e0c;
 }
+.pip-button {
+  border: 1px solid #2443d81a;
+  background: #2443d80a;
+  color: var(--cobalt-d);
+  font-size: 12px;
+  border-radius: 999px;
+  padding: 7px 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pip-button[aria-pressed="true"] {
+  background: #fff;
+  box-shadow: 0 2px 8px #13246e0c;
+}
 .episode {
   margin: 0 26px;
   border-bottom: 1px solid #2443d81a;

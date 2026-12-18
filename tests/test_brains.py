@@ -117,3 +117,23 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+@pytest.mark.parametrize("instruction", [
+    "Hand me the red block.",
+    "Give me the red block.",
+    "Hand over the red block.",
+])
+def test_rules_hand_or_give_object_picks_it_up(instruction):
+    body = SimBody()
+    ep = Runtime(body, make_planner("rules")).run(instruction)
+    assert ep.success, ep.end_reason
+    assert [c["skill"] for c in ep.plan] == ["walk_toward", "grab"]
+    assert body.world.holding is not None and body.world.holding.name == "red_block"
+
+
+def test_rules_give_object_to_box_delivers_it():
+    body = SimBody()
+    ep = Runtime(body, make_planner("rules")).run("Give the red block to the box.")
+    assert ep.success, ep.end_reason
+    assert "in_box:red_block" in body.world.events

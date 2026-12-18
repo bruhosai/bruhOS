@@ -274,6 +274,22 @@ summary:focus-visible {
   font-size: 18px;
   margin-right: 5px;
 }
+.steps-strip {
+  display: flex;
+  align-items: end;
+  gap: 3px;
+  height: 36px;
+  min-width: 0;
+}
+.steps-bar {
+  width: 6px;
+  min-height: 4px;
+  border-radius: 3px 3px 0 0;
+  background: var(--cobalt);
+}
+.steps-bar.failed {
+  background: var(--gold);
+}
 .filters {
   display: flex;
   gap: 3px;

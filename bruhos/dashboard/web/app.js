@@ -9,7 +9,33 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+function renderStepsStrip() {
+  const strip = $("steps-strip");
+  // Episodes arrive newest first; bars read oldest to newest, left to right.
+  const chronological = [...episodes].reverse();
+  const steps = chronological.map((ep) =>
+    Number.isFinite(ep.n_steps) && ep.n_steps > 0 ? ep.n_steps : 0,
+  );
+  const max = Math.max(0, ...steps);
+  strip.replaceChildren(
+    ...chronological.map((ep, index) => {
+      const bar = node("span", "", ep.success ? "steps-bar" : "steps-bar failed");
+      bar.style.height = `${max ? Math.max(12, (steps[index] / max) * 100) : 12}%`;
+      bar.title = `${ep.instruction}: ${steps[index]} skill ${
+        steps[index] === 1 ? "step" : "steps"
+      }`;
+      return bar;
+    }),
+  );
+  strip.setAttribute(
+    "aria-label",
+    episodes.length
+      ? `Skill steps per recent episode, oldest to newest: ${steps.join(", ")}`
+      : "Skill steps per recent episode: no episodes yet",
+  );
+}
 function renderEpisodes() {
+  renderStepsStrip();
   const filtered = episodes.filter(
     (ep) =>
       selected === "all" ||

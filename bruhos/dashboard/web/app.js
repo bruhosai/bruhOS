@@ -9,6 +9,7 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+let imported = false;
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -84,7 +85,82 @@ for (const button of document.querySelectorAll("[data-filter]")) {
     renderEpisodes();
   });
 }
+
+const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
+function importedEpisodes(data) {
+  const list = Array.isArray(data)
+    ? data
+    : Array.isArray(data?.episodes)
+      ? data.episodes
+      : data && typeof data === "object"
+        ? [data]
+        : [];
+  return list
+    .filter((ep) => ep && typeof ep === "object" && !Array.isArray(ep))
+    .slice(0, 500)
+    .map((ep) => ({
+      instruction: String(ep.instruction ?? "Imported episode"),
+      body: String(ep.body ?? "—"),
+      brain: String(ep.brain ?? "—"),
+      end_reason: String(ep.end_reason ?? "—"),
+      episode_id: String(ep.episode_id ?? "—"),
+      trace_root: String(ep.trace_root ?? "—"),
+      n_steps: Number.isFinite(ep.n_steps) ? ep.n_steps : 0,
+      recoveries: Number.isFinite(ep.recoveries) ? ep.recoveries : 0,
+      success: ep.success === true,
+      // An imported file cannot prove its own trace; never trust its flag.
+      verified: false,
+    }));
+}
+async function importFile(file) {
+  const status = $("import-status");
+  if (!file) return;
+  if (file.size > MAX_IMPORT_BYTES) {
+    status.textContent = "Import failed: file is larger than 5 MB.";
+    return;
+  }
+  try {
+    const parsed = importedEpisodes(JSON.parse(await file.text()));
+    if (!parsed.length) throw new Error("No episodes in file");
+    imported = true;
+    episodes = parsed;
+    lastEpisodes = JSON.stringify(parsed);
+    $("total").textContent = parsed.length;
+    $("episode-label").textContent =
+      parsed.length === 1 ? "imported episode" : "imported episodes";
+    $("verified").textContent = 0;
+    $("verified-label").textContent = "traces verified";
+    $("refresh").textContent = "IMPORTED FILE · LOCAL VIEW";
+    status.textContent =
+      `Imported ${parsed.length} episode${parsed.length === 1 ? "" : "s"} ` +
+      `from ${file.name} locally. Reload to return to live local episodes.`;
+    renderEpisodes();
+  } catch {
+    status.textContent =
+      "Import failed: choose a JSON episode, episode list, or {episodes: [...]} file.";
+  }
+}
+const dropZone = $("drop-zone");
+for (const type of ["dragover", "drop"])
+  window.addEventListener(type, (event) => event.preventDefault());
+dropZone.addEventListener("dragover", (event) => {
+  if (event.dataTransfer?.types.includes("Files"))
+    dropZone.classList.add("drop-active");
+});
+dropZone.addEventListener("dragleave", (event) => {
+  if (!dropZone.contains(event.relatedTarget))
+    dropZone.classList.remove("drop-active");
+});
+dropZone.addEventListener("drop", (event) => {
+  dropZone.classList.remove("drop-active");
+  importFile(event.dataTransfer?.files?.[0]);
+});
+$("import-file").addEventListener("change", (event) => {
+  importFile(event.target.files?.[0]);
+  event.target.value = "";
+});
 async function update() {
+  if (imported) return;
   try {
     const response = await fetch("/status", {
       cache: "no-store",

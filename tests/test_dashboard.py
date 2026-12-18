@@ -81,3 +81,27 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_view_transitions_status_indicator_is_detection_only(tmp_path):
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    url = f'http://127.0.0.1:{server.server_port}'
+    try:
+        with urlopen(url+'/') as response:
+            html = response.read().decode()
+        with urlopen(url+'/app.js') as response:
+            js = response.read().decode()
+        with urlopen(url+'/styles.css') as response:
+            css = response.read().decode()
+    finally:
+        server.shutdown();server.server_close();worker.join(2)
+    assert 'id="view-transitions"' in html
+    assert 'VIEW TRANSITIONS' in html
+    assert 'typeof document.startViewTransition === "function"' in js
+    assert 'Not supported' in js
+    # Detection only: never start a transition, preserving the
+    # read-only console's plain polling updates.
+    assert 'startViewTransition(' not in js
+    assert 'grid-template-columns: repeat(5, 1fr);' in css

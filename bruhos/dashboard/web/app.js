@@ -132,4 +132,6 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+$("css-nesting").textContent =
+  typeof CSSNestedDeclarations !== "undefined" ? "Supported" : "Not supported";
 poll();

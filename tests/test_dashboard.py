@@ -81,3 +81,10 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_skipped_banner_agrees_in_number():
+    from bruhos.dashboard import WEB
+
+    app = (WEB / 'app.js').read_text()
+    assert 'data.skipped === 1 ? "EPISODE" : "EPISODES"' in app

@@ -9,12 +9,17 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
-function renderEpisodes() {
-  const filtered = episodes.filter(
+let lastRandomId = "";
+function filteredEpisodes() {
+  return episodes.filter(
     (ep) =>
       selected === "all" ||
       (selected === "completed" ? ep.success : !ep.success),
   );
+}
+function renderEpisodes() {
+  const filtered = filteredEpisodes();
+  $("random-episode").disabled = !filtered.length;
   const list = $("episodes");
   list.replaceChildren();
   if (!filtered.length) {
@@ -31,6 +36,7 @@ function renderEpisodes() {
   }
   for (const ep of filtered) {
     const detail = node("details", "", "episode");
+    detail.dataset.episodeId = ep.episode_id;
     const summary = node("summary", "");
     const icon = node("span", ep.success ? "✳" : "↻", "episode-icon");
     icon.setAttribute("aria-hidden", "true");
@@ -76,6 +82,22 @@ function renderEpisodes() {
     list.append(detail);
   }
 }
+$("random-episode").addEventListener("click", () => {
+  const filtered = filteredEpisodes();
+  if (!filtered.length) return;
+  // Avoid repeating the previous pick when another episode is available.
+  const candidates = filtered.filter((ep) => ep.episode_id !== lastRandomId);
+  const pool = candidates.length ? candidates : filtered;
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  lastRandomId = pick.episode_id;
+  const detail = [...$("episodes").querySelectorAll(".episode")].find(
+    (el) => el.dataset.episodeId === pick.episode_id,
+  );
+  if (!detail) return;
+  detail.open = true;
+  detail.scrollIntoView({ behavior: "smooth", block: "center" });
+  detail.querySelector("summary")?.focus({ preventScroll: true });
+});
 for (const button of document.querySelectorAll("[data-filter]")) {
   button.addEventListener("click", () => {
     selected = button.dataset.filter;

@@ -384,6 +384,36 @@ summary:focus-visible {
   font-family: var(--mono);
   font-size: 11px;
 }
+body[data-episode-view="grid"] #episodes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  gap: 14px;
+  padding: 20px 26px 26px;
+}
+body[data-episode-view="grid"] .episode {
+  margin: 0;
+  padding: 0 18px;
+  border: 1px solid #2443d81f;
+  border-radius: 14px;
+  background: #ffffff80;
+}
+body[data-episode-view="grid"] .episode:last-child {
+  border: 1px solid #2443d81f;
+}
+body[data-episode-view="grid"] .episode summary {
+  grid-template-columns: 36px minmax(0, 1fr) 18px;
+  padding: 18px 0;
+}
+body[data-episode-view="grid"] .result {
+  grid-column: 2;
+  align-items: start;
+}
+body[data-episode-view="grid"] .detail {
+  padding-left: 0;
+}
+body[data-episode-view="grid"] .empty {
+  grid-column: 1 / -1;
+}
 .empty {
   padding: 40px 26px;
   text-align: center;
@@ -502,6 +532,9 @@ footer p {
   }
   .episode {
     margin: 0 18px;
+  }
+  body[data-episode-view="grid"] #episodes {
+    padding: 16px 18px 20px;
   }
   .episode summary {
     grid-template-columns: 30px minmax(0, 1fr) auto 12px;

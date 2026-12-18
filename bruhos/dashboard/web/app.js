@@ -6,6 +6,8 @@ const node = (tag, text, className) => {
   if (className) element.className = className;
   return element;
 };
+const countWords = (text) =>
+  typeof text === "string" ? text.trim().split(/\s+/).filter(Boolean).length : 0;
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
@@ -103,6 +105,14 @@ async function update() {
     $("verified").textContent = verifiedCount;
     $("verified-label").textContent = verifiedCount === 1
       ? "trace verified" : "traces verified";
+    const wordCount = data.episodes.reduce(
+      (sum, ep) => sum + countWords(ep.instruction),
+      0,
+    );
+    $("words").textContent = wordCount;
+    $("words-label").textContent = data.episodes.length
+      ? `instruction ${wordCount === 1 ? "word" : "words"} · avg ${(wordCount / data.episodes.length).toFixed(1)}/episode`
+      : "instruction words";
     $("refresh").textContent = data.skipped
       ? `UPDATED JUST NOW · ${data.skipped} UNREADABLE EPISODES SKIPPED`
       : "LOCAL DATA · UPDATED JUST NOW";

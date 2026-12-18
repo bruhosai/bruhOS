@@ -81,3 +81,17 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_has_sleep_timer_that_pauses_polling():
+    from pathlib import Path
+    web = Path(__file__).parent.parent / 'bruhos' / 'dashboard' / 'web'
+    app = (web / 'app.js').read_text()
+    html = (web / 'index.html').read_text()
+    assert 'id="sleep-timer"' in html
+    assert 'value="15"' in html and 'value="30"' in html and 'value="60"' in html
+    assert 'bruhos-sleep-timer-minutes' in app
+    assert 'armSleepTimer(savedSleep)' in app
+    assert 'SLEEP TIMER ENDED' in app
+    assert 'if (sleeping) return;' in app
+    assert '.sleep-timer {' in (web / 'styles.css').read_text()

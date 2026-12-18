@@ -295,6 +295,30 @@ summary:focus-visible {
   background: #fff;
   box-shadow: 0 2px 8px #13246e0c;
 }
+.tag-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  padding: 16px 26px;
+  border-bottom: 1px solid #2443d81f;
+}
+.tag-cloud[hidden] {
+  display: none;
+}
+.tag-chip {
+  border: 1px solid #2443d833;
+  background: #2443d80a;
+  color: var(--cobalt-d);
+  border-radius: 999px;
+  padding: 4px 10px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.tag-chip[aria-pressed="true"] {
+  background: var(--cobalt);
+  color: #fff;
+}
 .episode {
   margin: 0 26px;
   border-bottom: 1px solid #2443d81a;

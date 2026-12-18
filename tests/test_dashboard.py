@@ -81,3 +81,27 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_activity_rate_summary_is_served(tmp_path):
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    url = f'http://127.0.0.1:{server.server_port}'
+    try:
+        with urlopen(url+'/') as response:
+            html = response.read().decode()
+        assert 'id="rate"' in html
+        assert 'id="rate-label"' in html
+        with urlopen(url+'/app.js') as response:
+            script = response.read().decode()
+        # Rate needs at least two finite start times spanning >0 hours.
+        assert 'function episodeRate(list)' in script
+        assert 'times.length < 2' in script
+        assert '(times.length - 1) / spanHours' in script
+        assert 'episodes/hour (recent)' in script
+        with urlopen(url+'/styles.css') as response:
+            styles = response.read().decode()
+        assert 'flex-wrap: wrap;' in styles
+    finally:
+        server.shutdown();server.server_close();worker.join(2)

@@ -76,6 +76,22 @@ function renderEpisodes() {
     list.append(detail);
   }
 }
+function episodeRate(list) {
+  const times = list
+    .map((ep) => ep.started_at)
+    .filter((t) => typeof t === "number" && Number.isFinite(t));
+  if (times.length < 2) return null;
+  const spanHours = (Math.max(...times) - Math.min(...times)) / 3600;
+  if (spanHours <= 0) return null;
+  return (times.length - 1) / spanHours;
+}
+function renderRate() {
+  const rate = episodeRate(episodes);
+  $("rate").textContent =
+    rate === null ? "—" : rate < 0.01 ? "<0.01" : rate.toFixed(rate >= 10 ? 0 : rate >= 1 ? 1 : 2);
+  $("rate-label").textContent =
+    rate === null ? "episodes/hour" : "episodes/hour (recent)";
+}
 for (const button of document.querySelectorAll("[data-filter]")) {
   button.addEventListener("click", () => {
     selected = button.dataset.filter;
@@ -111,6 +127,7 @@ async function update() {
       lastEpisodes = serialized;
       episodes = data.episodes;
       renderEpisodes();
+      renderRate();
     }
   } catch {
     $("connection").classList.add("offline");

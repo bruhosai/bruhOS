@@ -132,4 +132,18 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+function updateAppBadge() {
+  // Detection only: never call setAppBadge/clearAppBadge, so the console
+  // stays read-only and sets no badge on an installed app icon. Badging is
+  // secure-context only and only takes effect for installed web apps, so
+  // insecure origins correctly report unsupported; localhost is a secure
+  // context in supporting browsers.
+  const el = $("app-badge");
+  el.textContent =
+    typeof navigator.setAppBadge === "function" &&
+    typeof navigator.clearAppBadge === "function"
+      ? "Supported"
+      : "Not supported";
+}
+updateAppBadge();
 poll();

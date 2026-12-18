@@ -133,3 +133,23 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+// Support check only: no contact selection or contact data is requested.
+(() => {
+  const status = $("contact-picker");
+  const contacts = window.navigator && window.navigator.contacts;
+  if (!contacts || typeof contacts.getProperties !== "function") {
+    status.textContent = window.isSecureContext
+      ? "Contact picker: unavailable in this browser"
+      : "Contact picker: unavailable (needs a secure context)";
+    return;
+  }
+  status.textContent = "Contact picker: available";
+  contacts
+    .getProperties()
+    .then((properties) => {
+      if (Array.isArray(properties) && properties.length)
+        status.textContent = `Contact picker: ${properties.join(", ")}`;
+    })
+    .catch(() => {});
+})();

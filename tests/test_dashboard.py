@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import Handler, WEB, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,16 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_contact_picker_status_is_support_check_only():
+    html = (WEB / 'index.html').read_text()
+    script = (WEB / 'app.js').read_text()
+    assert 'id="contact-picker" role="status"' in html
+    assert 'Contact picker: checking' in html
+    assert 'navigator.contacts' in script
+    assert 'getProperties' in script
+    assert 'isSecureContext' in script
+    # Indicator only: never opens the picker or reads contact data.
+    assert 'contacts.select' not in script
+    assert '.select(' not in script

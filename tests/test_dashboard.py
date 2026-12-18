@@ -1,5 +1,6 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
+from pathlib import Path
 import json
 import threading
 from unittest.mock import patch
@@ -81,3 +82,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_activity_panel_uses_logical_overflow_axes():
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    panel = css.split('.activity-panel {', 1)[1].split('}', 1)[0]
+    # Physical shorthand stays as fallback for engines without logical
+    # overflow; logical axes follow so clipping follows writing mode.
+    assert panel.index('overflow: hidden;') < panel.index('overflow-block: hidden;')
+    assert 'overflow-inline: hidden;' in panel

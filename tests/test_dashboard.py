@@ -81,3 +81,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_shows_episode_reading_time_estimate():
+    from pathlib import Path
+    app = (Path(__file__).parents[1] / 'bruhos/dashboard/web/app.js').read_text()
+    assert 'function readingTime(text)' in app
+    assert 'words / 200' in app
+    assert 'sec read' in app and 'min read' in app
+    assert 'readingTime(ep.instruction)' in app

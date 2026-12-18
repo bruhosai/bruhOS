@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import Handler, WEB, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,22 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_web_nfc_is_opt_in_and_local_only():
+    html = (WEB / 'index.html').read_text()
+    script = (WEB / 'app.js').read_text()
+    assert 'id="web-nfc"' in html
+    assert 'id="web-nfc-status" role="status"' in html
+    assert 'Checking Web NFC support' in html
+    # Support is only reported on load; scanning starts from the click
+    # handler, never on page load/poll.
+    assert script.count('.scan()') == 1
+    click = script.index('$("web-nfc").addEventListener("click"')
+    assert click < script.index('.scan()')
+    assert '"NDEFReader" in window' in script
+    assert 'isSecureContext' in script
+    assert 'NotAllowedError' in script
+    # Only record types are shown; raw tag data/serial is never read out.
+    assert 'recordType' in script
+    assert 'serialNumber' not in script

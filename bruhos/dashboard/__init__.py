@@ -39,7 +39,10 @@ def status_data(root):
             candidates.append((started, path.parent))
         except TRACE_ERRORS:
             skipped += 1
-    for _, directory in sorted(candidates, key=lambda item: item[0], reverse=True):
+    ordered = sorted(candidates, key=lambda item: item[0], reverse=True)
+    attempted = 0
+    for _, directory in ordered:
+        attempted += 1
         try:
             episode = load_episode(directory)
             header = episode.header()
@@ -52,7 +55,10 @@ def status_data(root):
             continue
         if len(episodes) == 12:
             break
-    return {'version': __version__, 'episodes': episodes, 'skipped': skipped}
+    # Older candidates past the visible page were never loaded; say how many
+    # exist so the console does not imply the latest twelve are all of them.
+    return {'version': __version__, 'episodes': episodes, 'skipped': skipped,
+            'more': len(ordered) - attempted}
 
 
 class Handler(BaseHTTPRequestHandler):

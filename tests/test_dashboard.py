@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,17 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_focus_mode_toggle():
+    web = Path(__file__).parents[1] / 'bruhos' / 'dashboard' / 'web'
+    html = (web / 'index.html').read_text()
+    script = (web / 'app.js').read_text()
+    styles = (web / 'styles.css').read_text()
+    assert 'id="focus-toggle"' in html
+    assert 'aria-pressed="false"' in html
+    assert 'classList.toggle("focus-mode", enabled)' in script
+    assert 'localStorage.getItem("bruhos-focus-mode")' in script
+    assert 'body.focus-mode .hero' in styles
+    assert 'body.focus-mode .runtime-strip' in styles
+    assert 'body.focus-mode footer' in styles

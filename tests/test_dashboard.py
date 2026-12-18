@@ -81,3 +81,30 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_next_up_queue_panel_is_served(tmp_path):
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    url = f'http://127.0.0.1:{server.server_port}'
+    try:
+        with urlopen(url+'/') as response:
+            html = response.read().decode()
+        assert 'id="next-up-list"' in html
+        assert 'id="next-up-count"' in html
+        assert '>Next up<' in html
+        with urlopen(url+'/app.js') as response:
+            script = response.read().decode()
+        # Queue = stopped/failed or unverified, oldest first, capped at five.
+        assert 'function renderNextUp()' in script
+        assert '!ep.success || !ep.verified' in script
+        assert '.reverse()' in script
+        assert 'queue.slice(0, 5)' in script
+        assert 'awaiting review' in script
+        with urlopen(url+'/styles.css') as response:
+            styles = response.read().decode()
+        assert '.next-up {' in styles
+        assert '.next-up-item {' in styles
+    finally:
+        server.shutdown();server.server_close();worker.join(2)

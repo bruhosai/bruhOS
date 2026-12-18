@@ -9,6 +9,22 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+const sleepKey = "bruhos-sleep-timer-minutes";
+let sleepDeadline = null;
+let sleepTimeout = null;
+let sleeping = false;
+function armSleepTimer(minutes) {
+  clearTimeout(sleepTimeout);
+  sleepTimeout = null;
+  sleepDeadline = minutes > 0 ? Date.now() + minutes * 60000 : null;
+  if (sleepDeadline)
+    sleepTimeout = setTimeout(() => {
+      sleeping = true;
+      sleepDeadline = null;
+      $("refresh").textContent =
+        "SLEEP TIMER ENDED · POLLING PAUSED — SET TO OFF TO RESUME";
+    }, minutes * 60000);
+}
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -106,6 +122,8 @@ async function update() {
     $("refresh").textContent = data.skipped
       ? `UPDATED JUST NOW · ${data.skipped} UNREADABLE EPISODES SKIPPED`
       : "LOCAL DATA · UPDATED JUST NOW";
+    if (sleepDeadline)
+      $("refresh").textContent += ` · SLEEP IN ${Math.max(1, Math.ceil((sleepDeadline - Date.now()) / 60000))} MIN`;
     const serialized = JSON.stringify(data.episodes);
     if (serialized !== lastEpisodes) {
       lastEpisodes = serialized;
@@ -129,7 +147,26 @@ async function update() {
   }
 }
 async function poll() {
+  if (sleeping) return;
   await update();
-  setTimeout(poll, 2000);
+  if (!sleeping) setTimeout(poll, 2000);
 }
+const sleepSelect = $("sleep-timer");
+let savedSleep = 0;
+try {
+  savedSleep = Number(localStorage.getItem(sleepKey)) || 0;
+} catch {}
+if (![0, 15, 30, 60].includes(savedSleep)) savedSleep = 0;
+sleepSelect.value = String(savedSleep);
+armSleepTimer(savedSleep);
+sleepSelect.addEventListener("change", () => {
+  const minutes = Number(sleepSelect.value) || 0;
+  try {
+    localStorage.setItem(sleepKey, String(minutes));
+  } catch {}
+  const wasSleeping = sleeping;
+  sleeping = false;
+  armSleepTimer(minutes);
+  if (wasSleeping) poll();
+});
 poll();

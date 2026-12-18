@@ -9,6 +9,49 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+let speakingId = null;
+let speakingUtterance = null;
+const canReadAloud =
+  "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+function setReadAloudButtons() {
+  for (const button of document.querySelectorAll(".read-aloud")) {
+    const speaking = button.dataset.episodeId === speakingId;
+    button.textContent = speaking ? "Stop reading" : "Read aloud";
+    button.setAttribute("aria-pressed", String(speaking));
+  }
+}
+function stopReading() {
+  speakingId = null;
+  speakingUtterance = null;
+  if (canReadAloud) window.speechSynthesis.cancel();
+  setReadAloudButtons();
+}
+function readAloud(ep) {
+  if (!canReadAloud) return;
+  if (speakingId === ep.episode_id) {
+    stopReading();
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(
+    `${ep.instruction}. ${ep.success ? "Completed" : "Stopped or failed"}. ` +
+      `${ep.n_steps} skill ${ep.n_steps === 1 ? "step" : "steps"} on ${ep.body}. ` +
+      `Result: ${ep.end_reason}. Recoveries: ${ep.recoveries}. ` +
+      (ep.verified ? "Trace verified." : "Trace unverified."),
+  );
+  speakingId = ep.episode_id;
+  speakingUtterance = utterance;
+  const done = () => {
+    if (speakingUtterance !== utterance) return;
+    speakingId = null;
+    speakingUtterance = null;
+    setReadAloudButtons();
+  };
+  utterance.onend = done;
+  utterance.onerror = done;
+  setReadAloudButtons();
+  window.speechSynthesis.speak(utterance);
+}
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -71,7 +114,28 @@ function renderEpisodes() {
         node("dd", value, label === "Trace root" ? "hash" : ""),
       );
     }
-    body.append(dl);
+    const readButton = node(
+      "button",
+      canReadAloud
+        ? speakingId === ep.episode_id
+          ? "Stop reading"
+          : "Read aloud"
+        : "Read aloud unavailable",
+      "read-aloud",
+    );
+    readButton.type = "button";
+    readButton.dataset.episodeId = ep.episode_id;
+    readButton.setAttribute(
+      "aria-pressed",
+      String(speakingId === ep.episode_id),
+    );
+    readButton.setAttribute(
+      "aria-label",
+      `Read episode aloud: ${ep.instruction}`,
+    );
+    if (!canReadAloud) readButton.disabled = true;
+    else readButton.addEventListener("click", () => readAloud(ep));
+    body.append(dl, readButton);
     detail.append(summary, body);
     list.append(detail);
   }

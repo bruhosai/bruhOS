@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import Handler, WEB, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,19 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_keyboard_navigation_shortcuts():
+    app = (WEB / 'app.js').read_text()
+    assert 'document.addEventListener("keydown"' in app
+    assert 'key === "j"' in app
+    assert 'key === "k"' in app
+    assert 'key === "arrowdown"' in app
+    assert 'key === "arrowup"' in app
+    # Shortcuts must not hijack typing or browser/OS modifier combos.
+    assert "[contenteditable]" in app
+    assert "event.metaKey" in app
+    assert "event.ctrlKey" in app
+    assert "event.altKey" in app
+    assert 'document.querySelectorAll(".episode summary")' in app
+    assert "summaries[next].focus()" in app

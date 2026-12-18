@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import Handler, WEB, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,19 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_web_otp_is_detection_only():
+    html = (WEB / 'index.html').read_text()
+    script = (WEB / 'app.js').read_text()
+    assert 'id="web-otp" role="status"' in html
+    assert 'Checking WebOTP support' in html
+    # Feature detection only, gated on a secure context.
+    assert 'isSecureContext' in script
+    assert 'typeof OTPCredential === "undefined"' in script
+    assert 'WebOTP available' in script
+    assert 'WebOTP unavailable' in script
+    # Never request an SMS one-time code from the console.
+    for forbidden in ('credentials.get', 'credentials.create',
+                      'credentials.store', 'localStorage'):
+        assert forbidden not in script

@@ -6,6 +6,24 @@ const node = (tag, text, className) => {
   if (className) element.className = className;
   return element;
 };
+// Support status only: feature-detect WebOTP without ever requesting
+// an SMS one-time code, so no credential prompt can appear from this
+// read-only console. Loopback is a secure context; a plain-HTTP LAN
+// origin is not, and gets an explicit unavailable message.
+function renderWebOtpSupport() {
+  const status = $("web-otp");
+  if (!window.isSecureContext) {
+    status.textContent =
+      "WebOTP unavailable (requires a secure context)";
+    return;
+  }
+  if (typeof OTPCredential === "undefined") {
+    status.textContent = "WebOTP unavailable in this browser";
+    return;
+  }
+  status.textContent = "WebOTP available";
+}
+renderWebOtpSupport();
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";

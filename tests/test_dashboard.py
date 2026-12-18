@@ -81,3 +81,15 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_has_persisted_dyslexia_friendly_toggle():
+    from pathlib import Path
+    web = Path(__file__).parent.parent / 'bruhos' / 'dashboard' / 'web'
+    html = (web / 'index.html').read_text()
+    js = (web / 'app.js').read_text()
+    css = (web / 'styles.css').read_text()
+    assert 'id="dyslexia-toggle"' in html and 'aria-pressed="false"' in html
+    assert 'bruhos-dyslexia-friendly' in js and 'dyslexia-friendly' in js
+    assert 'html.dyslexia-friendly body' in css
+    assert 'letter-spacing: 0.06em' in css and 'line-height: 1.9' in css

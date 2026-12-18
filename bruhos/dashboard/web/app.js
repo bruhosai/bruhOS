@@ -9,7 +9,34 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+function renderHeatmap() {
+  const heatmap = $("activity-heatmap");
+  if (!heatmap) return;
+  const counts = new Map();
+  for (const ep of episodes) {
+    const when = new Date(ep.started_at * 1000);
+    if (!Number.isFinite(when.getTime())) continue;
+    const key = `${when.getFullYear()}-${when.getMonth()}-${when.getDate()}`;
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  heatmap.replaceChildren();
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  for (let offset = 27; offset >= 0; offset--) {
+    const day = new Date(today);
+    day.setDate(today.getDate() - offset);
+    const count =
+      counts.get(`${day.getFullYear()}-${day.getMonth()}-${day.getDate()}`) || 0;
+    const cell = node("span", "", "heatmap-cell");
+    cell.dataset.level = String(Math.min(count, 3));
+    const label = `${day.toLocaleDateString()}: ${count} episode${count === 1 ? "" : "s"}`;
+    cell.title = label;
+    cell.setAttribute("aria-label", label);
+    heatmap.append(cell);
+  }
+}
 function renderEpisodes() {
+  renderHeatmap();
   const filtered = episodes.filter(
     (ep) =>
       selected === "all" ||

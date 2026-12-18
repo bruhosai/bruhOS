@@ -295,6 +295,38 @@ summary:focus-visible {
   background: #fff;
   box-shadow: 0 2px 8px #13246e0c;
 }
+.heatmap-wrap {
+  padding: 18px 26px 4px;
+}
+.heatmap-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 10px;
+  color: #43588e;
+  margin-bottom: 10px;
+}
+.heatmap-legend i,
+.heatmap-cell {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: #2443d812;
+  vertical-align: -2px;
+}
+.heatmap-legend i { margin: 0 2px; }
+.heatmap {
+  display: grid;
+  grid-template-columns: repeat(28, 14px);
+  gap: 4px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+.heatmap [data-level="1"], .heatmap-legend [data-level="1"] { background: #3a8fec59; }
+.heatmap [data-level="2"], .heatmap-legend [data-level="2"] { background: #3a8fec99; }
+.heatmap [data-level="3"], .heatmap-legend [data-level="3"] { background: #2443d8; }
 .episode {
   margin: 0 26px;
   border-bottom: 1px solid #2443d81a;

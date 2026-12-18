@@ -133,3 +133,20 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+function updateGamepad() {
+  const el = $("gamepad");
+  if (!("getGamepads" in navigator)) {
+    el.textContent = "Not supported";
+    return;
+  }
+  const connected = [...navigator.getGamepads()].filter(
+    (pad) => pad && pad.connected,
+  ).length;
+  el.textContent = connected
+    ? `Supported · ${connected} connected`
+    : "Supported · none connected";
+}
+window.addEventListener("gamepadconnected", updateGamepad);
+window.addEventListener("gamepaddisconnected", updateGamepad);
+updateGamepad();

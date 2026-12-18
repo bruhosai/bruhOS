@@ -1,4 +1,5 @@
 from functools import partial
+from pathlib import Path
 from http.server import ThreadingHTTPServer
 import json
 import threading
@@ -81,3 +82,15 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_grid_list_view_toggle():
+    web = Path(__file__).resolve().parent.parent / 'bruhos' / 'dashboard' / 'web'
+    html = (web / 'index.html').read_text()
+    js = (web / 'app.js').read_text()
+    css = (web / 'styles.css').read_text()
+    assert 'aria-label="Episode layout"' in html
+    assert 'data-view="list"' in html and 'data-view="grid"' in html
+    assert 'bruhos-episode-view' in js
+    assert 'dataset.episodeView' in js
+    assert 'body[data-episode-view="grid"] #episodes' in css

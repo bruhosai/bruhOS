@@ -9,6 +9,66 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+let seenEpisodeIds = null;
+let unseenCount = 0;
+const favicon = $("favicon");
+const faviconHref = favicon ? favicon.getAttribute("href") : null;
+let faviconImage = null;
+function drawFaviconBadge() {
+  if (!favicon || !faviconHref) return;
+  if (!unseenCount) {
+    favicon.href = faviconHref;
+    return;
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  if (faviconImage && faviconImage.complete && faviconImage.naturalWidth) {
+    ctx.drawImage(faviconImage, 0, 0, 64, 64);
+  } else {
+    if (!faviconImage) {
+      faviconImage = new Image();
+      faviconImage.onload = drawFaviconBadge;
+      faviconImage.src = faviconHref;
+    }
+    ctx.fillStyle = "#3a8fec";
+    ctx.beginPath();
+    ctx.arc(32, 32, 30, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = "#d92d20";
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(46, 46, 17, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 22px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(unseenCount > 9 ? "9+" : String(unseenCount), 46, 47);
+  favicon.href = canvas.toDataURL("image/png");
+}
+function trackNewEpisodes(list) {
+  if (seenEpisodeIds === null) {
+    seenEpisodeIds = new Set(list.map((ep) => ep.episode_id));
+    return;
+  }
+  const fresh = list.filter((ep) => !seenEpisodeIds.has(ep.episode_id));
+  for (const ep of list) seenEpisodeIds.add(ep.episode_id);
+  if (fresh.length && document.hidden) {
+    unseenCount += fresh.length;
+    drawFaviconBadge();
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && unseenCount) {
+    unseenCount = 0;
+    drawFaviconBadge();
+  }
+});
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -106,6 +166,7 @@ async function update() {
     $("refresh").textContent = data.skipped
       ? `UPDATED JUST NOW · ${data.skipped} UNREADABLE EPISODES SKIPPED`
       : "LOCAL DATA · UPDATED JUST NOW";
+    trackNewEpisodes(data.episodes);
     const serialized = JSON.stringify(data.episodes);
     if (serialized !== lastEpisodes) {
       lastEpisodes = serialized;

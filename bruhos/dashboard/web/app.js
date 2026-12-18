@@ -6,6 +6,26 @@ const node = (tag, text, className) => {
   if (className) element.className = className;
   return element;
 };
+async function copyText(text) {
+  // navigator.clipboard needs a secure context; the console may be served
+  // over plain http on a LAN address, so fall back to a temporary textarea.
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.append(area);
+  area.select();
+  try {
+    if (!document.execCommand("copy")) throw new Error("Copy failed");
+  } finally {
+    area.remove();
+  }
+}
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
@@ -71,7 +91,21 @@ function renderEpisodes() {
         node("dd", value, label === "Trace root" ? "hash" : ""),
       );
     }
-    body.append(dl);
+    const copy = node("button", "Copy instruction", "copy-instruction");
+    copy.type = "button";
+    copy.setAttribute("aria-live", "polite");
+    copy.addEventListener("click", async () => {
+      try {
+        await copyText(ep.instruction);
+        copy.textContent = "Instruction copied";
+      } catch {
+        copy.textContent = "Copy failed — select the text manually";
+      }
+      setTimeout(() => {
+        copy.textContent = "Copy instruction";
+      }, 2000);
+    });
+    body.append(dl, copy);
     detail.append(summary, body);
     list.append(detail);
   }

@@ -8,12 +8,58 @@ const node = (tag, text, className) => {
 };
 let episodes = [];
 let selected = "all";
+let query = "";
+const SEARCH_HISTORY_KEY = "bruhos-search-history";
+const SEARCH_HISTORY_LIMIT = 8;
+function loadSearchHistory() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(SEARCH_HISTORY_KEY));
+    return Array.isArray(parsed)
+      ? parsed.filter((term) => typeof term === "string" && term.trim())
+          .slice(0, SEARCH_HISTORY_LIMIT)
+      : [];
+  } catch {
+    return [];
+  }
+}
+let searchHistory = loadSearchHistory();
+function renderSearchHistory() {
+  const list = $("search-history");
+  list.replaceChildren(
+    ...searchHistory.map((term) => {
+      const option = document.createElement("option");
+      option.value = term;
+      return option;
+    }),
+  );
+  $("clear-search-history").hidden = !searchHistory.length;
+}
+function rememberSearch(term) {
+  const trimmed = term.trim();
+  if (!trimmed) return;
+  searchHistory = [
+    trimmed,
+    ...searchHistory.filter(
+      (entry) => entry.toLowerCase() !== trimmed.toLowerCase(),
+    ),
+  ].slice(0, SEARCH_HISTORY_LIMIT);
+  try {
+    localStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(searchHistory));
+  } catch {}
+  renderSearchHistory();
+}
 let lastEpisodes = "";
 function renderEpisodes() {
+  const needle = query.trim().toLowerCase();
   const filtered = episodes.filter(
     (ep) =>
-      selected === "all" ||
-      (selected === "completed" ? ep.success : !ep.success),
+      (selected === "all" ||
+        (selected === "completed" ? ep.success : !ep.success)) &&
+      (!needle ||
+        [ep.instruction, ep.body, ep.brain, ep.episode_id, ep.end_reason]
+          .join(" ")
+          .toLowerCase()
+          .includes(needle)),
   );
   const list = $("episodes");
   list.replaceChildren();
@@ -22,7 +68,7 @@ function renderEpisodes() {
       node(
         "div",
         episodes.length
-          ? "No episodes match this filter."
+          ? "No episodes match this search/filter."
           : "No robot activity yet. Completed skills will appear here.",
         "empty",
       ),
@@ -76,6 +122,24 @@ function renderEpisodes() {
     list.append(detail);
   }
 }
+$("episode-search").addEventListener("input", (event) => {
+  query = event.target.value;
+  renderEpisodes();
+});
+$("episode-search").addEventListener("change", (event) =>
+  rememberSearch(event.target.value),
+);
+$("episode-search").addEventListener("keydown", (event) => {
+  if (event.key === "Enter") rememberSearch(event.target.value);
+});
+$("clear-search-history").addEventListener("click", () => {
+  searchHistory = [];
+  try {
+    localStorage.removeItem(SEARCH_HISTORY_KEY);
+  } catch {}
+  renderSearchHistory();
+});
+renderSearchHistory();
 for (const button of document.querySelectorAll("[data-filter]")) {
   button.addEventListener("click", () => {
     selected = button.dataset.filter;

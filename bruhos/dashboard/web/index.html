@@ -88,6 +88,20 @@
                   <span id="verified-label">traces verified</span></span
                 >
               </div>
+              <div class="search">
+                <label class="mono" for="episode-search">Search</label>
+                <input
+                  id="episode-search"
+                  type="search"
+                  list="search-history"
+                  placeholder="Instruction, brain, episode…"
+                  autocomplete="off"
+                />
+                <datalist id="search-history"></datalist>
+                <button type="button" id="clear-search-history">
+                  Clear history
+                </button>
+              </div>
               <div class="filters" role="group" aria-label="Filter episodes">
                 <button type="button" aria-pressed="true" data-filter="all">
                   All</button

@@ -1,4 +1,5 @@
 from functools import partial
+from pathlib import Path
 from http.server import ThreadingHTTPServer
 import json
 import threading
@@ -81,3 +82,18 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_search_highlights_matches_without_inner_html():
+    web = Path(__file__).parent.parent/'bruhos'/'dashboard'/'web'
+    html = (web/'index.html').read_text()
+    app = (web/'app.js').read_text()
+    styles = (web/'styles.css').read_text()
+    assert 'id="episode-search"' in html
+    assert 'type="search"' in html
+    assert 'node("mark"' in app
+    assert 'highlighted(ep.instruction)' in app
+    assert 'matchesQuery(ep)' in app
+    # Highlighting must stay text-node based: episode text is untrusted.
+    assert 'innerHTML' not in app
+    assert 'mark {' in styles

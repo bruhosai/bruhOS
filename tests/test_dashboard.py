@@ -2,6 +2,7 @@ from functools import partial
 from http.server import ThreadingHTTPServer
 import json
 import threading
+from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import urlopen
@@ -81,3 +82,23 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_supports_local_json_drag_drop_import():
+    web = Path(__file__).parents[1]/'bruhos'/'dashboard'/'web'
+    html = (web/'index.html').read_text()
+    app = (web/'app.js').read_text()
+    styles = (web/'styles.css').read_text()
+    assert 'id="drop-zone"' in html
+    assert 'id="import-file"' in html
+    assert 'accept=".json,application/json"' in html
+    assert 'id="import-status"' in html and 'role="status"' in html
+    # Dropping a file must not navigate the console away to the file.
+    assert 'window.addEventListener(type, (event) => event.preventDefault())' in app
+    assert 'dropZone.addEventListener("drop"' in app
+    assert 'event.dataTransfer?.files?.[0]' in app
+    assert 'MAX_IMPORT_BYTES' in app
+    # Imported data is local-only and cannot assert its own verification.
+    assert 'verified: false' in app
+    assert 'if (imported) return;' in app
+    assert '.activity-panel.drop-active' in styles

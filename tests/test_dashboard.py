@@ -81,3 +81,24 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_has_loop_episodes_playback(tmp_path):
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    url = f'http://127.0.0.1:{server.server_port}'
+    try:
+        with urlopen(url+'/') as response:
+            html = response.read().decode()
+        with urlopen(url+'/app.js') as response:
+            js = response.read().decode()
+        with urlopen(url+'/styles.css') as response:
+            css = response.read().decode()
+    finally:
+        server.shutdown();server.server_close();worker.join(2)
+    assert 'id="loop-toggle"' in html and 'aria-pressed="false"' in html
+    assert 'advanceLoop' in js and 'stopLoop' in js and 'clearInterval' in js
+    assert '(loopIndex + 1) % items.length' in js
+    assert 'document.hidden' in js and 'prefers-reduced-motion' in js
+    assert '.loop-toggle' in css and '.episode.loop-current' in css

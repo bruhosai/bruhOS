@@ -9,6 +9,8 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+let loopTimer = null;
+let loopIndex = -1;
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -75,9 +77,56 @@ function renderEpisodes() {
     detail.append(summary, body);
     list.append(detail);
   }
+  if (loopTimer) applyLoop();
 }
+function applyLoop() {
+  const items = [...document.querySelectorAll("#episodes .episode")];
+  if (!items.length) return;
+  loopIndex = ((loopIndex % items.length) + items.length) % items.length;
+  items.forEach((detail, index) => {
+    detail.open = index === loopIndex;
+    detail.classList.toggle("loop-current", index === loopIndex);
+  });
+}
+function advanceLoop() {
+  if (document.hidden) return;
+  const items = document.querySelectorAll("#episodes .episode");
+  if (!items.length) {
+    stopLoop();
+    return;
+  }
+  loopIndex = (loopIndex + 1) % items.length;
+  applyLoop();
+  items[loopIndex].scrollIntoView({
+    block: "nearest",
+    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "auto"
+      : "smooth",
+  });
+}
+function stopLoop() {
+  if (loopTimer) clearInterval(loopTimer);
+  loopTimer = null;
+  loopIndex = -1;
+  $("loop-toggle").setAttribute("aria-pressed", "false");
+  for (const detail of document.querySelectorAll(".loop-current"))
+    detail.classList.remove("loop-current");
+}
+$("loop-toggle").addEventListener("click", () => {
+  if (loopTimer) {
+    stopLoop();
+    return;
+  }
+  $("loop-toggle").setAttribute("aria-pressed", "true");
+  loopTimer = setInterval(advanceLoop, 4000);
+  advanceLoop();
+});
+$("episodes").addEventListener("click", (event) => {
+  if (loopTimer && event.target.closest("summary")) stopLoop();
+});
 for (const button of document.querySelectorAll("[data-filter]")) {
   button.addEventListener("click", () => {
+    if (loopTimer) stopLoop();
     selected = button.dataset.filter;
     for (const other of document.querySelectorAll("[data-filter]"))
       other.setAttribute("aria-pressed", String(other === button));

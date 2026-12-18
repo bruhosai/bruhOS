@@ -35,6 +35,15 @@ class RulesPlanner(Planner):
         s = " " + re.sub(r"[^a-z ]+", " ", instruction.lower()) + " "
         has = lambda *ws: any(f" {w} " in s or (" " in w and w in s) for w in ws)
 
+        if re.search(
+            r"\b(?:do not|don t|never|not)\s+(?:ever\s+)?"
+            r"(?:stop|halt|freeze|stand|get|put|place|drop|bring|move|carry|throw|kick|"
+            r"follow|wave|greet|release|pick|grab|take|hold|walk|go|come|approach|"
+            r"look|face|turn|find|locate|search|detect|see|scan)\b",
+            s,
+        ):
+            return []
+
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
         if has("stand up", "get up", "get back up"):

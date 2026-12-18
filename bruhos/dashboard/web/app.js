@@ -76,12 +76,70 @@ function renderEpisodes() {
     list.append(detail);
   }
 }
+function setFilter(value) {
+  if (!["all", "completed", "other"].includes(value)) return false;
+  selected = value;
+  for (const other of document.querySelectorAll("[data-filter]"))
+    other.setAttribute("aria-pressed", String(other.dataset.filter === value));
+  renderEpisodes();
+  return true;
+}
+// Cross-tab sync: tabs of this same-origin local console share the episode
+// filter via BroadcastChannel, and the indicator shows how many tabs are
+// linked. Messages carry only a tab id and the filter name — no episode
+// data leaves the tab, and nothing is sent to the server.
+const tabId =
+  typeof crypto !== "undefined" && crypto.randomUUID
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random()}`;
+const peers = new Map();
+let channel = null;
+function renderTabSync() {
+  const el = $("tab-sync");
+  if (!el) return;
+  if (!channel) {
+    el.textContent = "Cross-tab sync: not supported";
+    return;
+  }
+  const linked = peers.size + 1;
+  el.textContent =
+    linked === 1
+      ? "Cross-tab sync: this tab only"
+      : `Cross-tab sync: ${linked} tabs linked`;
+}
+if ("BroadcastChannel" in window) {
+  channel = new BroadcastChannel("bruhos-dashboard");
+  channel.addEventListener("message", (event) => {
+    const data = event.data;
+    if (!data || typeof data.tabId !== "string" || data.tabId === tabId)
+      return;
+    if (data.type === "bye") peers.delete(data.tabId);
+    else if (["hello", "heartbeat", "filter"].includes(data.type)) {
+      peers.set(data.tabId, Date.now());
+      // Answer a new tab so it can count us without waiting a heartbeat.
+      if (data.type === "hello")
+        channel.postMessage({ type: "heartbeat", tabId });
+      if (data.type === "filter") setFilter(data.filter);
+    } else return;
+    renderTabSync();
+  });
+  channel.postMessage({ type: "hello", tabId });
+  setInterval(() => {
+    const cutoff = Date.now() - 12000;
+    for (const [id, seen] of peers) if (seen < cutoff) peers.delete(id);
+    channel.postMessage({ type: "heartbeat", tabId });
+    renderTabSync();
+  }, 5000);
+  window.addEventListener("pagehide", () => {
+    channel.postMessage({ type: "bye", tabId });
+    channel.close();
+  });
+}
+renderTabSync();
 for (const button of document.querySelectorAll("[data-filter]")) {
   button.addEventListener("click", () => {
-    selected = button.dataset.filter;
-    for (const other of document.querySelectorAll("[data-filter]"))
-      other.setAttribute("aria-pressed", String(other === button));
-    renderEpisodes();
+    if (setFilter(button.dataset.filter) && channel)
+      channel.postMessage({ type: "filter", tabId, filter: selected });
   });
 }
 async function update() {

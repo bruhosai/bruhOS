@@ -133,3 +133,27 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+async function updateWebUsb() {
+  const el = $("webusb");
+  if (!el) return;
+  if (!("usb" in navigator)) {
+    el.textContent = "Not supported";
+    return;
+  }
+  try {
+    // getDevices() only lists devices the user already granted this
+    // origin; it never prompts, keeping the console read-only.
+    const devices = await navigator.usb.getDevices();
+    el.textContent = devices.length
+      ? `Supported · ${devices.length} paired`
+      : "Supported · none paired";
+  } catch {
+    el.textContent = "Supported";
+  }
+}
+if ("usb" in navigator) {
+  navigator.usb.addEventListener("connect", updateWebUsb);
+  navigator.usb.addEventListener("disconnect", updateWebUsb);
+}
+updateWebUsb();

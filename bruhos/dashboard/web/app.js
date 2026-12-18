@@ -133,3 +133,17 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+// Detection only: the console has no text inputs yet, so no ::placeholder
+// rule is applied. Report whether this browser supports styling placeholder
+// text via the standard ::placeholder pseudo-element, so a future filter or
+// search input can be styled consistently instead of needing legacy
+// vendor-prefixed pseudo-elements. CSS.supports is not gated on a secure
+// context, so a plain-http LAN origin reports the same result.
+const placeholderPseudoSupported =
+  typeof CSS !== "undefined" &&
+  typeof CSS.supports === "function" &&
+  CSS.supports("selector(::placeholder)");
+$("placeholder-pseudo").textContent = placeholderPseudoSupported
+  ? "::placeholder supported"
+  : "::placeholder unsupported";

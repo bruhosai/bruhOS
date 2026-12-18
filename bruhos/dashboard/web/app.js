@@ -9,6 +9,46 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+let notifyEnabled = false;
+let seenEpisodeIds = null;
+let wasConnected = null;
+function syncNotifyButton() {
+  const button = $("notify-toggle");
+  if (!("Notification" in window)) {
+    button.disabled = true;
+    button.textContent = "Notifications unavailable";
+    return;
+  }
+  if (Notification.permission === "denied") {
+    notifyEnabled = false;
+    button.disabled = true;
+    button.textContent = "Notifications blocked";
+  } else {
+    button.disabled = false;
+    button.textContent = notifyEnabled ? "Notifications on" : "Notify me";
+  }
+  button.setAttribute("aria-pressed", String(notifyEnabled));
+}
+function maybeNotify(title, body, tag) {
+  if (!notifyEnabled || !document.hidden) return;
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  try {
+    const notification = new Notification(title, { body, tag });
+    notification.onclick = () => { window.focus(); notification.close(); };
+  } catch { /* Notification constructor can throw on some mobile browsers. */ }
+}
+$("notify-toggle").addEventListener("click", async () => {
+  if (!("Notification" in window)) return;
+  if (notifyEnabled) {
+    notifyEnabled = false;
+  } else {
+    const permission = Notification.permission === "granted"
+      ? "granted" : await Notification.requestPermission();
+    notifyEnabled = permission === "granted";
+  }
+  syncNotifyButton();
+});
+syncNotifyButton();
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -106,6 +146,20 @@ async function update() {
     $("refresh").textContent = data.skipped
       ? `UPDATED JUST NOW · ${data.skipped} UNREADABLE EPISODES SKIPPED`
       : "LOCAL DATA · UPDATED JUST NOW";
+    if (wasConnected === false)
+      maybeNotify("bruhOS trace console reconnected", "Episode updates have resumed.", "bruhos-connection");
+    wasConnected = true;
+    const episodeIds = data.episodes.map((ep) => String(ep.episode_id));
+    if (seenEpisodeIds) {
+      const fresh = data.episodes.filter((ep) => !seenEpisodeIds.has(String(ep.episode_id)));
+      if (fresh.length)
+        maybeNotify(
+          `${fresh.length} new robot ${fresh.length === 1 ? "episode" : "episodes"}`,
+          String(fresh[0].instruction || "Open the trace console for details."),
+          "bruhos-new-episode",
+        );
+    }
+    seenEpisodeIds = new Set([...(seenEpisodeIds || []), ...episodeIds]);
     const serialized = JSON.stringify(data.episodes);
     if (serialized !== lastEpisodes) {
       lastEpisodes = serialized;
@@ -113,6 +167,9 @@ async function update() {
       renderEpisodes();
     }
   } catch {
+    if (wasConnected)
+      maybeNotify("bruhOS trace console disconnected", "Episode updates have stopped.", "bruhos-connection");
+    wasConnected = false;
     $("connection").classList.add("offline");
     $("connection").lastElementChild.textContent = "Trace console disconnected";
     $("refresh").textContent = episodes.length

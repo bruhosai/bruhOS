@@ -81,3 +81,21 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_notification_opt_in_is_user_gated_and_baselined():
+    from pathlib import Path
+    web = Path(__file__).parents[1] / 'bruhos' / 'dashboard' / 'web'
+    html = (web / 'index.html').read_text()
+    js = (web / 'app.js').read_text()
+    assert 'id="notify-toggle"' in html
+    assert 'aria-pressed="false"' in html
+    # Permission is requested only from the click handler, never on load/poll.
+    assert js.count('Notification.requestPermission') == 1
+    assert 'addEventListener("click"' in js
+    # First successful poll only baselines seen ids; alerts need opt-in,
+    # granted permission, and a hidden tab so they never spam the console.
+    assert 'seenEpisodeIds = null' in js
+    assert 'if (seenEpisodeIds)' in js
+    assert 'notifyEnabled' in js and 'document.hidden' in js
+    assert 'Notification.permission !== "granted"' in js

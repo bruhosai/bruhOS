@@ -133,3 +133,24 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+function updateFileSystemAccess() {
+  const el = $("file-system-access");
+  if (!el) return;
+  // Feature-detect only: never call a picker, which would prompt for a
+  // file/directory and break the console's read-only guarantee. The
+  // pickers exist only in secure contexts (localhost counts), so an
+  // insecure origin correctly reports "Not supported".
+  const pickers = [
+    "showOpenFilePicker" in window,
+    "showSaveFilePicker" in window,
+    "showDirectoryPicker" in window,
+  ].filter(Boolean).length;
+  el.textContent =
+    pickers === 3
+      ? "Supported"
+      : pickers
+        ? "Partially supported"
+        : "Not supported";
+}
+updateFileSystemAccess();

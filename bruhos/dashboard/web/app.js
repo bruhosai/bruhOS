@@ -103,6 +103,18 @@ async function update() {
     $("verified").textContent = verifiedCount;
     $("verified-label").textContent = verifiedCount === 1
       ? "trace verified" : "traces verified";
+    const count = (value) =>
+      Number.isFinite(value) && value > 0 ? value : 0;
+    const totalSteps = data.episodes.reduce(
+      (sum, ep) => sum + count(ep.n_steps), 0);
+    $("total-steps").textContent = totalSteps;
+    $("steps-label").textContent =
+      totalSteps === 1 ? "skill step" : "skill steps";
+    const totalRecoveries = data.episodes.reduce(
+      (sum, ep) => sum + count(ep.recoveries), 0);
+    $("total-recoveries").textContent = totalRecoveries;
+    $("recoveries-label").textContent =
+      totalRecoveries === 1 ? "recovery" : "recoveries";
     $("refresh").textContent = data.skipped
       ? `UPDATED JUST NOW · ${data.skipped} UNREADABLE EPISODES SKIPPED`
       : "LOCAL DATA · UPDATED JUST NOW";

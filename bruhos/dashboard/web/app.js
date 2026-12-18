@@ -133,3 +133,14 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+function updateOklchColor() {
+  // Detection only: do not convert dashboard colors to oklch() here;
+  // unsupported browsers would drop those declarations entirely.
+  const supported =
+    typeof CSS !== "undefined" &&
+    typeof CSS.supports === "function" &&
+    CSS.supports("color: oklch(0.7 0.15 240)");
+  $("oklch-color").textContent = supported ? "Supported" : "Not supported";
+}
+updateOklchColor();

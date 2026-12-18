@@ -76,6 +76,58 @@ function renderEpisodes() {
     list.append(detail);
   }
 }
+function renderWeeklySummary(recent, now = new Date()) {
+  const days = [];
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  for (let offset = 6; offset >= 0; offset--) {
+    const date = new Date(today);
+    date.setDate(today.getDate() - offset);
+    days.push({ date, total: 0, completed: 0 });
+  }
+  for (const ep of recent) {
+    if (!Number.isFinite(ep.started_at)) continue;
+    // started_at is epoch seconds; tolerate millisecond timestamps too.
+    const ms = Math.abs(ep.started_at) > 1e12 ? ep.started_at : ep.started_at * 1000;
+    const when = new Date(ms);
+    if (Number.isNaN(when.getTime())) continue;
+    const day = new Date(when.getFullYear(), when.getMonth(), when.getDate());
+    const index = Math.round((day - days[0].date) / 86400000);
+    if (index < 0 || index >= days.length) continue;
+    days[index].total += 1;
+    if (ep.success) days[index].completed += 1;
+  }
+  const total = days.reduce((sum, day) => sum + day.total, 0);
+  const completed = days.reduce((sum, day) => sum + day.completed, 0);
+  $("weekly-summary-text").textContent =
+    `${total} ${total === 1 ? "episode" : "episodes"} · ${completed} completed ` +
+    "in the last 7 days, from the recent episodes shown below.";
+  const max = Math.max(1, ...days.map((day) => day.total));
+  const list = $("weekly-days");
+  list.replaceChildren();
+  for (const day of days) {
+    const cell = node("div", "", "weekly-day");
+    const label = day.date.toLocaleDateString("en", { weekday: "short" });
+    const dateLabel = day.date.toLocaleDateString("en", {
+      month: "short",
+      day: "numeric",
+    });
+    const meter = node("meter", "", "weekly-meter");
+    meter.min = 0;
+    meter.max = max;
+    meter.value = day.total;
+    meter.setAttribute(
+      "aria-label",
+      `${label} ${dateLabel}: ${day.total} episodes, ${day.completed} completed`,
+    );
+    cell.append(
+      node("span", label, "weekly-weekday mono"),
+      node("b", String(day.total), "weekly-count"),
+      meter,
+      node("span", dateLabel, "weekly-date mono"),
+    );
+    list.append(cell);
+  }
+}
 for (const button of document.querySelectorAll("[data-filter]")) {
   button.addEventListener("click", () => {
     selected = button.dataset.filter;
@@ -106,6 +158,7 @@ async function update() {
     $("refresh").textContent = data.skipped
       ? `UPDATED JUST NOW · ${data.skipped} UNREADABLE EPISODES SKIPPED`
       : "LOCAL DATA · UPDATED JUST NOW";
+    renderWeeklySummary(data.episodes);
     const serialized = JSON.stringify(data.episodes);
     if (serialized !== lastEpisodes) {
       lastEpisodes = serialized;

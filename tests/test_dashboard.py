@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import Handler, WEB, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +81,16 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_barcode_detector_status_is_support_check_only():
+    html = (WEB / 'index.html').read_text()
+    script = (WEB / 'app.js').read_text()
+    assert 'id="barcode-detector" role="status"' in html
+    assert 'Barcode detector: checking' in html
+    assert '"BarcodeDetector" in window' in script
+    assert 'getSupportedFormats' in script
+    assert 'isSecureContext' in script
+    # Indicator only: never opens the camera or scans anything.
+    assert 'getUserMedia' not in script
+    assert '.detect(' not in script

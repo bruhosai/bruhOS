@@ -81,3 +81,11 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_refreshes_on_window_focus():
+    from pathlib import Path
+    app = (Path(__file__).parents[1] / 'bruhos/dashboard/web/app.js').read_text()
+    assert 'window.addEventListener("focus"' in app
+    assert 'if (updating) return;' in app
+    assert 'updating = false;' in app

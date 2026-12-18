@@ -9,6 +9,7 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+let updating = false;
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
@@ -85,6 +86,8 @@ for (const button of document.querySelectorAll("[data-filter]")) {
   });
 }
 async function update() {
+  if (updating) return;
+  updating = true;
   try {
     const response = await fetch("/status", {
       cache: "no-store",
@@ -126,8 +129,13 @@ async function update() {
           "empty",
         ),
       );
+  } finally {
+    updating = false;
   }
 }
+window.addEventListener("focus", () => {
+  void update();
+});
 async function poll() {
   await update();
   setTimeout(poll, 2000);

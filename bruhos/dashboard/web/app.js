@@ -6,6 +6,13 @@ const node = (tag, text, className) => {
   if (className) element.className = className;
   return element;
 };
+function readingTime(text) {
+  const words = String(text || "").trim().split(/\s+/).filter(Boolean).length;
+  const seconds = Math.max(1, Math.ceil((words / 200) * 60));
+  return seconds < 60
+    ? `~${seconds} sec read`
+    : `~${Math.ceil(seconds / 60)} min read`;
+}
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
@@ -39,7 +46,7 @@ function renderEpisodes() {
       node("div", ep.instruction, "episode-title"),
       node(
         "div",
-        `${ep.body} · ${ep.n_steps} skill ${ep.n_steps === 1 ? "step" : "steps"}`,
+        `${ep.body} · ${ep.n_steps} skill ${ep.n_steps === 1 ? "step" : "steps"} · ${readingTime(ep.instruction)}`,
         "episode-meta mono",
       ),
     );

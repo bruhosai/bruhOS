@@ -384,6 +384,18 @@ summary:focus-visible {
   font-family: var(--mono);
   font-size: 11px;
 }
+.transcript-download {
+  margin-top: 16px;
+  border: 1px solid #2443d81a;
+  background: #fff;
+  color: var(--cobalt-d);
+  font-size: 12px;
+  border-radius: 999px;
+  padding: 7px 12px;
+}
+.transcript-download:hover {
+  background: var(--ice);
+}
 .empty {
   padding: 40px 26px;
   text-align: center;

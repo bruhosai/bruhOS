@@ -363,6 +363,10 @@ summary:focus-visible {
 .unverified {
   color: #8b4a31;
 }
+.viewed {
+  font-size: 10px;
+  color: #5a6b7a;
+}
 .detail {
   padding: 0 0 24px 56px;
 }

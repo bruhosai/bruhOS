@@ -117,3 +117,18 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+@pytest.mark.parametrize("instruction,steps", [
+    ("Follow the line for 5 steps.", 5),
+    ("Follow the line for five steps.", 5),
+    ("Follow the line for 1 step.", 1),
+])
+def test_rules_follow_line_honors_explicit_step_count(instruction, steps):
+    plan = make_planner("rules").plan(instruction, SimBody().observe(), [])
+    assert [(c.skill, c.args) for c in plan] == [("follow_line", {"steps": steps})]
+
+
+def test_rules_follow_line_without_count_keeps_default():
+    plan = make_planner("rules").plan("Follow the line.", SimBody().observe(), [])
+    assert [(c.skill, c.args) for c in plan] == [("follow_line", {})]

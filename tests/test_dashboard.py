@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,21 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_offers_screen_wake_lock_toggle():
+    web = Path(__file__).resolve().parent.parent/'bruhos'/'dashboard'/'web'
+    html = (web/'index.html').read_text()
+    script = (web/'app.js').read_text()
+    styles = (web/'styles.css').read_text()
+    assert 'id="wake-lock"' in html
+    assert 'aria-pressed="false"' in html
+    assert 'Keep screen awake' in html
+    # Feature-detected, released on toggle-off, re-acquired after the
+    # browser drops it when the page is hidden.
+    assert '"wakeLock" in navigator' in script
+    assert 'navigator.wakeLock.request("screen")' in script
+    assert 'addEventListener("release"' in script
+    assert 'document.addEventListener("visibilitychange"' in script
+    assert 'wakeButton.disabled = true' in script
+    assert '.wake-lock[aria-pressed="true"]' in styles

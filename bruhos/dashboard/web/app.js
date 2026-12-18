@@ -9,7 +9,48 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
+function renderNextUp() {
+  // Episodes arrive newest first; the review queue is oldest first, so the
+  // longest-waiting stopped/failed or unverified episode is next up.
+  const queue = episodes
+    .filter((ep) => !ep.success || !ep.verified)
+    .slice()
+    .reverse();
+  $("next-up-count").textContent = queue.length
+    ? `${queue.length} awaiting review`
+    : "Queue clear";
+  const list = $("next-up-list");
+  list.replaceChildren();
+  if (!queue.length) {
+    list.append(
+      node(
+        "li",
+        episodes.length
+          ? "Nothing queued — every recent episode completed with a verified trace."
+          : "Nothing queued yet. Episodes needing review will appear here.",
+        "next-up-empty",
+      ),
+    );
+    return;
+  }
+  for (const ep of queue.slice(0, 5)) {
+    const item = node("li", "", "next-up-item");
+    const reasons = [];
+    if (!ep.success) reasons.push("Stopped / failed");
+    if (!ep.verified) reasons.push("Trace unverified");
+    item.append(
+      node("span", ep.instruction, "next-up-title-text"),
+      node("span", reasons.join(" · "), "next-up-reason mono"),
+    );
+    list.append(item);
+  }
+  if (queue.length > 5)
+    list.append(
+      node("li", `+ ${queue.length - 5} more in the queue below`, "next-up-empty"),
+    );
+}
 function renderEpisodes() {
+  renderNextUp();
   const filtered = episodes.filter(
     (ep) =>
       selected === "all" ||

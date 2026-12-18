@@ -132,4 +132,6 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+$("scrollend-event").textContent =
+  "onscrollend" in window ? "Supported" : "Not supported";
 poll();

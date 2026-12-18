@@ -132,4 +132,14 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+function initModalPseudo() {
+  const supported =
+    typeof CSS !== "undefined" &&
+    typeof CSS.supports === "function" &&
+    CSS.supports("selector(:modal)");
+  $("modal-pseudo").textContent = supported
+    ? "Supported"
+    : "Not supported";
+}
+initModalPseudo();
 poll();

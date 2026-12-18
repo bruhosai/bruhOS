@@ -132,4 +132,19 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+function updateComputePressure() {
+  // Detection only: never construct/observe a PressureObserver, so the
+  // console stays read-only and triggers no permission prompt. The API is
+  // secure-context only, so insecure origins correctly report unsupported.
+  const el = $("compute-pressure");
+  if (typeof PressureObserver === "undefined") {
+    el.textContent = "Not supported";
+    return;
+  }
+  const sources = PressureObserver.knownSources || [];
+  el.textContent = sources.includes("cpu")
+    ? "Supported · cpu source"
+    : "Supported";
+}
+updateComputePressure();
 poll();

@@ -132,4 +132,11 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+const markerPseudoSupported =
+  typeof CSS !== "undefined" &&
+  typeof CSS.supports === "function" &&
+  CSS.supports("selector(summary::marker)");
+$("marker-pseudo").textContent = markerPseudoSupported
+  ? "CSS ::marker supported"
+  : "CSS ::marker unsupported";
 poll();

@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,14 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_open_episode_is_visually_distinguished():
+    css = (Path(__file__).parent.parent / 'bruhos/dashboard/web/styles.css').read_text()
+    # Expanded episode gets an accent via the :open pseudo-class...
+    assert '.episode:open {' in css
+    assert 'box-shadow: inset 3px 0 0 var(--cobalt)' in css
+    assert '.episode:open .episode-title' in css
+    # ...while the [open] attribute fallback for the marker is retained
+    # for browsers that do not support :open yet.
+    assert '.episode[open] summary:after' in css

@@ -76,6 +76,25 @@ function renderEpisodes() {
     list.append(detail);
   }
 }
+const fullscreenToggle = $("fullscreen-toggle");
+function syncFullscreenToggle() {
+  const active = Boolean(document.fullscreenElement);
+  fullscreenToggle.setAttribute("aria-pressed", String(active));
+  fullscreenToggle.textContent = active
+    ? "Exit fullscreen"
+    : "Enter fullscreen";
+}
+if (document.fullscreenEnabled) {
+  fullscreenToggle.hidden = false;
+  fullscreenToggle.addEventListener("click", () => {
+    const request = document.fullscreenElement
+      ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen();
+    if (request && request.catch) request.catch(syncFullscreenToggle);
+  });
+  document.addEventListener("fullscreenchange", syncFullscreenToggle);
+  syncFullscreenToggle();
+}
 for (const button of document.querySelectorAll("[data-filter]")) {
   button.addEventListener("click", () => {
     selected = button.dataset.filter;

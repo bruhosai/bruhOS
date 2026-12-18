@@ -133,3 +133,15 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+function updateCascadeLayers() {
+  // Detection only: do not move dashboard rules into cascade layers here.
+  // Unlayered styles outrank layered ones, so restructuring styles.css
+  // would silently change precedence; this only reports whether the
+  // browser exposes the @layer rule interfaces for a future migration.
+  $("cascade-layers").textContent =
+    typeof CSSLayerBlockRule !== "undefined" &&
+    typeof CSSLayerStatementRule !== "undefined"
+      ? "Supported"
+      : "Not supported";
+}
+updateCascadeLayers();

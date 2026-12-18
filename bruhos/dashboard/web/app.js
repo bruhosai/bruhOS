@@ -84,6 +84,46 @@ for (const button of document.querySelectorAll("[data-filter]")) {
     renderEpisodes();
   });
 }
+// Ambient mode: this console is meant to sit open next to the robot, so
+// after a spell with no interaction it dims instead of glaring at full
+// brightness. Data polls are not user activity and never wake it; any
+// pointer, touch, wheel, or key interaction does, immediately.
+const AMBIENT_IDLE_MS = 90000;
+const ambientToggle = $("ambient-toggle");
+let ambientEnabled = true;
+try {
+  ambientEnabled = localStorage.getItem("bruhos-ambient") !== "off";
+} catch {
+  // Storage unavailable (e.g. blocked cookies): default on for this visit.
+}
+let ambientTimer = null;
+function scheduleAmbient() {
+  clearTimeout(ambientTimer);
+  document.body.classList.remove("ambient-dim");
+  if (ambientEnabled && !document.hidden)
+    ambientTimer = setTimeout(
+      () => document.body.classList.add("ambient-dim"),
+      AMBIENT_IDLE_MS,
+    );
+}
+function syncAmbientToggle() {
+  ambientToggle.setAttribute("aria-pressed", String(ambientEnabled));
+}
+ambientToggle.addEventListener("click", () => {
+  ambientEnabled = !ambientEnabled;
+  try {
+    localStorage.setItem("bruhos-ambient", ambientEnabled ? "on" : "off");
+  } catch {
+    // Preference simply will not persist; the toggle still works now.
+  }
+  syncAmbientToggle();
+  scheduleAmbient();
+});
+for (const event of ["pointerdown", "pointermove", "touchstart", "wheel", "keydown"])
+  addEventListener(event, scheduleAmbient, { passive: true });
+document.addEventListener("visibilitychange", scheduleAmbient);
+syncAmbientToggle();
+scheduleAmbient();
 async function update() {
   try {
     const response = await fetch("/status", {

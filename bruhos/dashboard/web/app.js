@@ -8,12 +8,51 @@ const node = (tag, text, className) => {
 };
 let episodes = [];
 let selected = "all";
+let selectedTag = null;
+const episodeTags = (ep) => [
+  ...new Set(
+    [ep.brain, ep.body, ep.end_reason]
+      .filter((value) => typeof value === "string" && value.trim())
+      .map((value) => value.trim()),
+  ),
+];
+function renderTagCloud() {
+  const counts = new Map();
+  for (const ep of episodes)
+    for (const tag of episodeTags(ep))
+      counts.set(tag, (counts.get(tag) || 0) + 1);
+  if (selectedTag && !counts.has(selectedTag)) selectedTag = null;
+  const cloud = $("tag-cloud");
+  cloud.replaceChildren();
+  cloud.hidden = !counts.size;
+  const max = Math.max(0, ...counts.values());
+  for (const [tag, count] of [...counts].sort(
+    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+  )) {
+    const chip = node("button", `${tag} (${count})`, "tag-chip");
+    chip.type = "button";
+    chip.style.fontSize = `${11 + Math.round(7 * (count / max))}px`;
+    chip.setAttribute("aria-pressed", String(tag === selectedTag));
+    chip.setAttribute("aria-label", `Filter episodes by tag ${tag}`);
+    chip.addEventListener("click", () => {
+      selectedTag = selectedTag === tag ? null : tag;
+      for (const other of cloud.children)
+        other.setAttribute(
+          "aria-pressed",
+          String(other === chip && selectedTag === tag),
+        );
+      renderEpisodes();
+    });
+    cloud.append(chip);
+  }
+}
 let lastEpisodes = "";
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
-      selected === "all" ||
-      (selected === "completed" ? ep.success : !ep.success),
+      (selected === "all" ||
+        (selected === "completed" ? ep.success : !ep.success)) &&
+      (!selectedTag || episodeTags(ep).includes(selectedTag)),
   );
   const list = $("episodes");
   list.replaceChildren();
@@ -110,6 +149,7 @@ async function update() {
     if (serialized !== lastEpisodes) {
       lastEpisodes = serialized;
       episodes = data.episodes;
+      renderTagCloud();
       renderEpisodes();
     }
   } catch {

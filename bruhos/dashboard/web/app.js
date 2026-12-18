@@ -132,4 +132,11 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+const siblingCountSupported =
+  typeof CSS !== "undefined" &&
+  typeof CSS.supports === "function" &&
+  CSS.supports("width: calc(1px * sibling-count())");
+$("sibling-count").textContent = siblingCountSupported
+  ? "CSS sibling-count() supported"
+  : "CSS sibling-count() unsupported";
 poll();

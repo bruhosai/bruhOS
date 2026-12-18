@@ -266,7 +266,8 @@ summary:focus-visible {
 }
 .summary {
   display: flex;
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 12px 24px;
   font-size: 13px;
 }
 .summary b {

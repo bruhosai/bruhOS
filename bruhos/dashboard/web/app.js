@@ -133,3 +133,18 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+function initCommandFor() {
+  const el = $("command-for");
+  // Detection only: report whether this browser supports the declarative
+  // commandfor/command invoker attributes (HTMLButtonElement.commandForElement
+  // and .command), so a future dialog/popover control can be wired
+  // declaratively where available and fall back to click handlers elsewhere.
+  // No attributes are set and no behavior changes; support is not gated on a
+  // secure context, so a plain-http LAN origin reports the same result.
+  const supported =
+    "commandForElement" in HTMLButtonElement.prototype &&
+    "command" in HTMLButtonElement.prototype;
+  el.textContent = supported ? "Supported" : "Not supported";
+}
+initCommandFor();

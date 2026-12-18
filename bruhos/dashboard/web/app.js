@@ -84,6 +84,28 @@ for (const button of document.querySelectorAll("[data-filter]")) {
     renderEpisodes();
   });
 }
+document.addEventListener("keydown", (event) => {
+  if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey)
+    return;
+  if (event.target?.closest?.("input, textarea, select, [contenteditable]"))
+    return;
+  const key = event.key.toLowerCase();
+  const summaries = [...document.querySelectorAll(".episode summary")];
+  if (!summaries.length) return;
+  const current = summaries.indexOf(document.activeElement);
+  let next;
+  if (key === "j" || (key === "arrowdown" && current !== -1))
+    next = current === -1 ? 0 : Math.min(current + 1, summaries.length - 1);
+  else if (key === "k" || (key === "arrowup" && current !== -1))
+    next =
+      current === -1
+        ? summaries.length - 1
+        : Math.max(current - 1, 0);
+  else return;
+  if (next === current) return;
+  event.preventDefault();
+  summaries[next].focus();
+});
 async function update() {
   try {
     const response = await fetch("/status", {

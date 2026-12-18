@@ -72,6 +72,24 @@ def test_latest_twelve_are_sorted_and_external_links_skipped(tmp_path):
     assert data['skipped'] == 1
 
 
+def test_dashboard_has_idle_screensaver_overlay():
+    from bruhos.dashboard import WEB
+    html = (WEB/'index.html').read_text()
+    js = (WEB/'app.js').read_text()
+    css = (WEB/'styles.css').read_text()
+    # Overlay starts hidden and is decorative for assistive tech; any
+    # input wakes it, so it must not trap focus or announce itself.
+    assert 'id="screensaver" hidden aria-hidden="true"' in html
+    assert 'id="screensaver-clock"' in html
+    assert 'const IDLE_MS = 5 * 60 * 1000;' in js
+    for event in ('pointerdown', 'pointermove', 'keydown', 'touchstart', 'wheel'):
+        assert f'"{event}"' in js
+    # The waking input is swallowed in the capture phase so it cannot
+    # also activate a filter/link underneath the overlay.
+    assert 'event.stopPropagation();' in js
+    assert '.screensaver[hidden]' in css
+
+
 @pytest.mark.parametrize('timestamp', [True, float('nan'), float('inf'), 10**400])
 def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     ep = Runtime(SimBody(), make_planner('rules')).run('Wave hello.')

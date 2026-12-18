@@ -133,3 +133,25 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+function initVirtualKeyboard() {
+  const el = $("virtual-keyboard");
+  if (!("virtualKeyboard" in navigator) || !navigator.virtualKeyboard) {
+    el.textContent = "Not supported";
+    return;
+  }
+  const vk = navigator.virtualKeyboard;
+  const render = () => {
+    const height = Math.round(vk.boundingRect?.height || 0);
+    const mode = vk.overlaysContent ? "overlay" : "resizes";
+    el.textContent =
+      height > 0
+        ? `Supported · ${mode} · visible (${height}px)`
+        : `Supported · ${mode} · hidden`;
+  };
+  render();
+  // Detection/status only: never show()/hide() the keyboard or set
+  // overlaysContent, keeping the console read-only.
+  vk.addEventListener?.("geometrychange", render);
+}
+initVirtualKeyboard();
+

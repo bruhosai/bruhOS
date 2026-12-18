@@ -133,3 +133,16 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+function initHasSelector() {
+  const el = $("has-selector");
+  // Detection only: report whether this browser supports the CSS :has()
+  // relational selector; no :has() rule is applied anywhere, so the
+  // console's rendering and read-only behaviour are unchanged either way.
+  const supported =
+    typeof CSS !== "undefined" &&
+    typeof CSS.supports === "function" &&
+    CSS.supports("selector(:has(*))");
+  el.textContent = supported ? "Supported" : "Not supported";
+}
+initHasSelector();

@@ -133,3 +133,18 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+function initWebCodecs() {
+  const el = $("webcodecs");
+  // Detection only: never instantiate a codec or probe configurations.
+  // WebCodecs needs a secure context, so plain-http LAN origins report
+  // "Not supported" here even in a capable browser; localhost is secure.
+  const apis = ["VideoDecoder", "VideoEncoder", "AudioDecoder", "AudioEncoder"];
+  const present = apis.filter((name) => name in window);
+  if (present.length === apis.length)
+    el.textContent = "Supported · video + audio";
+  else if (present.length)
+    el.textContent = `Partial · ${present.length}/${apis.length} codec APIs`;
+  else el.textContent = "Not supported";
+}
+initWebCodecs();

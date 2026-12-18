@@ -133,3 +133,30 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+// Web Bluetooth availability (read-only): tells the operator whether this
+// browser could pair a BLE peripheral. No requestDevice/pairing here; the
+// API needs a secure context, which localhost satisfies but plain-http LAN
+// access does not, hence the explicit unsupported state.
+function renderBluetooth(available) {
+  const pill = $("bluetooth");
+  pill.classList.toggle("offline", !available);
+  pill.lastElementChild.textContent = available
+    ? "Bluetooth available"
+    : "Bluetooth unavailable";
+}
+async function initBluetooth() {
+  if (!("bluetooth" in navigator) || !navigator.bluetooth?.getAvailability) {
+    $("bluetooth").lastElementChild.textContent = "Bluetooth not supported";
+    return;
+  }
+  navigator.bluetooth.addEventListener?.("availabilitychanged", (event) =>
+    renderBluetooth(Boolean(event.value)),
+  );
+  try {
+    renderBluetooth(await navigator.bluetooth.getAvailability());
+  } catch {
+    renderBluetooth(false);
+  }
+}
+initBluetooth();

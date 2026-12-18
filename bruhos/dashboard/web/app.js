@@ -133,3 +133,24 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+async function updateWebHid() {
+  const el = $("webhid");
+  if (!("hid" in navigator)) {
+    el.textContent = "Not supported";
+    return;
+  }
+  try {
+    const devices = await navigator.hid.getDevices();
+    el.textContent = devices.length
+      ? `Supported · ${devices.length} paired`
+      : "Supported · none paired";
+  } catch {
+    el.textContent = "Supported";
+  }
+}
+if ("hid" in navigator) {
+  navigator.hid.addEventListener("connect", updateWebHid);
+  navigator.hid.addEventListener("disconnect", updateWebHid);
+}
+updateWebHid();

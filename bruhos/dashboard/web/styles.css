@@ -384,6 +384,23 @@ summary:focus-visible {
   font-family: var(--mono);
   font-size: 11px;
 }
+.read-aloud {
+  margin-top: 16px;
+  border: 1px solid #2443d833;
+  background: transparent;
+  color: var(--cobalt-d);
+  font-size: 12px;
+  border-radius: 999px;
+  padding: 7px 12px;
+}
+.read-aloud[aria-pressed="true"] {
+  background: #fff;
+  box-shadow: 0 2px 8px #13246e0c;
+}
+.read-aloud:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
 .empty {
   padding: 40px 26px;
   text-align: center;

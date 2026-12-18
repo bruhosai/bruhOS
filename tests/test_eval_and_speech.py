@@ -5,6 +5,7 @@ import pytest
 
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.eval import load_prompts, run_eval
+from bruhos.schemas import Observation
 from bruhos.speech import SpeechConfig
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,6 +21,14 @@ def test_rules_baseline_on_sim():
     r = run_eval(RulesPlanner)
     assert len(r.results) == 20
     assert r.completion_rate == 1.0, [x for x in r.results if not x.passed]
+
+
+def test_shift_into_the_box_plans_the_delivery():
+    plan = RulesPlanner().plan("Shift the red block into the box.",
+                               Observation(t=0.0, frame=0), [])
+    assert [c.skill for c in plan] == ["detect", "walk_toward", "grab",
+                                       "walk_toward", "release"]
+    assert plan[0].args == {"target": "red_block"}
 
 
 def test_recovery_reported_separately():

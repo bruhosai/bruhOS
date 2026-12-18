@@ -81,3 +81,20 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_search_history_assets():
+    from pathlib import Path
+    web = Path(__file__).parents[1] / 'bruhos' / 'dashboard' / 'web'
+    html = (web / 'index.html').read_text()
+    js = (web / 'app.js').read_text()
+    assert 'id="episode-search"' in html
+    assert 'list="search-history"' in html
+    assert 'id="search-history"' in html
+    assert 'id="clear-search-history"' in html
+    assert 'bruhos-search-history' in js
+    assert 'SEARCH_HISTORY_LIMIT = 8' in js
+    assert 'localStorage.setItem' in js
+    assert 'localStorage.removeItem' in js
+    assert 'addEventListener("change"' in js
+    assert 'event.key === "Enter"' in js

@@ -9,12 +9,31 @@ const node = (tag, text, className) => {
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
-function renderEpisodes() {
-  const filtered = episodes.filter(
+const CSV_FIELDS = [
+  "episode_id", "instruction", "body", "brain", "started_at", "success",
+  "end_reason", "recoveries", "trace_root", "n_steps", "verified",
+];
+function csvCell(value) {
+  let text = String(value ?? "");
+  // Keep spreadsheet apps from treating episode text as a formula.
+  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+}
+function episodesCsv(rows) {
+  return [CSV_FIELDS, ...rows.map((ep) => CSV_FIELDS.map((f) => ep[f]))]
+    .map((row) => row.map(csvCell).join(","))
+    .join("\r\n") + "\r\n";
+}
+function filteredEpisodes() {
+  return episodes.filter(
     (ep) =>
       selected === "all" ||
       (selected === "completed" ? ep.success : !ep.success),
   );
+}
+function renderEpisodes() {
+  const filtered = filteredEpisodes();
+  $("export-csv").disabled = !filtered.length;
   const list = $("episodes");
   list.replaceChildren();
   if (!filtered.length) {
@@ -84,6 +103,18 @@ for (const button of document.querySelectorAll("[data-filter]")) {
     renderEpisodes();
   });
 }
+$("export-csv").addEventListener("click", () => {
+  const rows = filteredEpisodes();
+  if (!rows.length) return;
+  const url = URL.createObjectURL(
+    new Blob([episodesCsv(rows)], { type: "text/csv;charset=utf-8" }),
+  );
+  const link = node("a", "");
+  link.href = url;
+  link.download = "bruhos-episodes.csv";
+  link.click();
+  URL.revokeObjectURL(url);
+});
 async function update() {
   try {
     const response = await fetch("/status", {

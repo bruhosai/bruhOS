@@ -128,6 +128,54 @@ async function update() {
       );
   }
 }
+const screenOrientation = window.screen?.orientation;
+let orientationLocked = false;
+function renderOrientation(message) {
+  const label = $("orientation");
+  const button = $("orientation-lock");
+  if (!screenOrientation) {
+    label.textContent = "Orientation: unsupported";
+    button.hidden = true;
+    return;
+  }
+  label.textContent =
+    message ||
+    `Orientation: ${screenOrientation.type} (${screenOrientation.angle}°)` +
+      (orientationLocked ? " · locked" : "");
+  button.hidden = typeof screenOrientation.lock !== "function";
+  button.textContent = orientationLocked
+    ? "Unlock orientation"
+    : "Lock orientation";
+  button.setAttribute("aria-pressed", String(orientationLocked));
+}
+if (screenOrientation) {
+  screenOrientation.addEventListener?.("change", () => renderOrientation());
+  document.addEventListener("fullscreenchange", () => {
+    // Leaving fullscreen drops the lock in browsers that require it.
+    if (!document.fullscreenElement) orientationLocked = false;
+    renderOrientation();
+  });
+  $("orientation-lock").addEventListener("click", async () => {
+    try {
+      if (orientationLocked) {
+        screenOrientation.unlock();
+        orientationLocked = false;
+      } else {
+        // Locking usually requires fullscreen (and a secure context);
+        // surface that instead of failing silently on a local console.
+        await screenOrientation.lock(screenOrientation.type);
+        orientationLocked = true;
+      }
+      renderOrientation();
+    } catch {
+      orientationLocked = false;
+      renderOrientation(
+        `Orientation: ${screenOrientation.type} (${screenOrientation.angle}°) · lock unavailable (needs fullscreen)`,
+      );
+    }
+  });
+}
+renderOrientation();
 async function poll() {
   await update();
   setTimeout(poll, 2000);

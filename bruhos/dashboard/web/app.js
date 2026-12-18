@@ -6,6 +6,16 @@ const node = (tag, text, className) => {
   if (className) element.className = className;
   return element;
 };
+// hidden=until-found keeps a collapsed episode body out of layout and the
+// accessibility tree while leaving its text (episode id, brain, trace root)
+// findable via the browser's find-in-page, which reveals it on match.
+// Older engines reflect `hidden` as a plain boolean (attribute value ""),
+// so only opt in when the enumerated value round-trips.
+const untilFoundSupported = (() => {
+  const probe = document.createElement("div");
+  probe.hidden = "until-found";
+  return probe.getAttribute("hidden") === "until-found";
+})();
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";
@@ -72,6 +82,21 @@ function renderEpisodes() {
       );
     }
     body.append(dl);
+    if (untilFoundSupported) {
+      body.hidden = "until-found";
+      // Find-in-page matched text inside the collapsed body: reveal it and
+      // open the episode so the match is actually visible.
+      body.addEventListener("beforematch", () => {
+        body.removeAttribute("hidden");
+        detail.open = true;
+      });
+      // Manual expand/collapse must stay in sync: an open episode shows its
+      // body, a re-collapsed one becomes findable-but-hidden again.
+      detail.addEventListener("toggle", () => {
+        if (detail.open) body.removeAttribute("hidden");
+        else body.hidden = "until-found";
+      });
+    }
     detail.append(summary, body);
     list.append(detail);
   }

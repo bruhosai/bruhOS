@@ -76,6 +76,20 @@ function renderEpisodes() {
     list.append(detail);
   }
 }
+const focusToggle = $("focus-toggle");
+function setFocusMode(enabled) {
+  document.body.classList.toggle("focus-mode", enabled);
+  focusToggle.setAttribute("aria-pressed", String(enabled));
+  try {
+    localStorage.setItem("bruhos-focus-mode", enabled ? "1" : "0");
+  } catch {}
+}
+try {
+  if (localStorage.getItem("bruhos-focus-mode") === "1") setFocusMode(true);
+} catch {}
+focusToggle.addEventListener("click", () =>
+  setFocusMode(!document.body.classList.contains("focus-mode")),
+);
 for (const button of document.querySelectorAll("[data-filter]")) {
   button.addEventListener("click", () => {
     selected = button.dataset.filter;

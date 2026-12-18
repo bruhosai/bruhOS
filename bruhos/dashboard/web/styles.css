@@ -97,6 +97,16 @@ summary:focus-visible {
 .pill:hover {
   background: var(--ice);
 }
+/* Visited external links: colour only (the properties browsers allow
+   for :visited), so opened GitHub/bruhos.ai links read as already seen
+   without touching layout. The internal skip link is excluded. */
+.brand:visited {
+  color: var(--sky-l);
+}
+.pill:visited,
+.footer-brand:visited {
+  color: #43588e;
+}
 .hero {
   display: grid;
   grid-template-columns: 1.1fr 1fr;

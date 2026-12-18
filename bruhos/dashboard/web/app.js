@@ -133,3 +133,14 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+function updateViewTransitions() {
+  // Detection only: never call startViewTransition, which would capture
+  // snapshots and animate DOM updates in this read-only console. The API
+  // is secure-context only, so insecure origins correctly report
+  // unsupported; localhost is a secure context.
+  $("view-transitions").textContent =
+    typeof document.startViewTransition === "function"
+      ? "Supported"
+      : "Not supported";
+}
+updateViewTransitions();

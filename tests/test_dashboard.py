@@ -81,3 +81,23 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_status_pill_css_if_is_feature_detected_with_fallback(tmp_path):
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    try:
+        with urlopen(f'http://127.0.0.1:{server.server_port}/styles.css') as response:
+            css = response.read().decode()
+    finally:
+        server.shutdown();server.server_close();worker.join(2)
+    # Plain fallback declarations come first for browsers without CSS if().
+    assert '--connection: online;' in css
+    assert '--connection: offline;' in css
+    assert css.index('background: #ffffff29;') < css.index('@supports')
+    assert css.index('background: var(--gold);') < css.index('@supports')
+    # The if() enhancement is gated behind an @supports feature query.
+    assert '@supports (background: if(style(--connection: offline): red; else: blue))' in css
+    assert 'style(--connection: offline): #13246e22;' in css
+    assert 'background: if(style(--connection: offline): var(--gold); else: #fff);' in css

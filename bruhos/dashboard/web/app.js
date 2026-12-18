@@ -133,3 +133,16 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+function initContainerQueries() {
+  const el = $("container-queries");
+  // Detection only: report whether this browser supports CSS container
+  // queries; no container-type/@container rule is applied anywhere, so the
+  // console's rendering and read-only behaviour are unchanged either way.
+  const supported =
+    typeof CSS !== "undefined" &&
+    typeof CSS.supports === "function" &&
+    CSS.supports("container-type: inline-size");
+  el.textContent = supported ? "Supported" : "Not supported";
+}
+initContainerQueries();

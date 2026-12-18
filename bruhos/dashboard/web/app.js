@@ -132,4 +132,11 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+const cuePseudoSupported =
+  typeof CSS !== "undefined" &&
+  typeof CSS.supports === "function" &&
+  CSS.supports("selector(video::cue)");
+$("cue-pseudo").textContent = cuePseudoSupported
+  ? "CSS ::cue supported"
+  : "CSS ::cue unsupported";
 poll();

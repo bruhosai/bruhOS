@@ -609,3 +609,41 @@ footer p {
     scroll-behavior: auto;
   }
 }
+
+/* See-through displays blend the page with the room: translucent sky,
+   pills and panels lose contrast against whatever is behind them.
+   In additive/subtractive blending, drop the translucent layers and
+   put text on solid, high-contrast surfaces instead. */
+@media (environment-blending: additive),
+  (environment-blending: subtractive) {
+  body {
+    background: var(--cobalt-d);
+    color: #fff;
+  }
+  .sky,
+  .halo,
+  .ghost {
+    display: none;
+  }
+  .status-pill,
+  .status-pill.offline {
+    background: var(--cobalt-d);
+    border-color: #fff;
+  }
+  .activity-panel {
+    background: #fff;
+    border-color: #fff;
+    box-shadow: none;
+  }
+  .portrait {
+    opacity: 1;
+  }
+  .trace-note {
+    opacity: 1;
+  }
+  a:focus-visible,
+  button:focus-visible,
+  summary:focus-visible {
+    outline-color: var(--gold);
+  }
+}

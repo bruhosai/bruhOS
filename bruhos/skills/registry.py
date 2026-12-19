@@ -85,6 +85,13 @@ def validate(call: SkillCall) -> SkillCall:
                 out[k] = a.default
             continue
         v = call.args[k]
+        # A bool is an int in Python and str() stringifies anything: without
+        # these checks steps=True moved 1 step, steps=1.9 truncated to 1, and
+        # target=None scanned for an object named "None". Reject malformed
+        # JSON types at the whitelist instead of coercing them into motion.
+        if isinstance(v, bool) or (a.type is str and not isinstance(v, str)) or (
+                a.type is int and isinstance(v, float) and not v.is_integer()):
+            raise SkillError(f"{call.skill}.{k}: expected {a.type.__name__}, got {v!r}")
         try:
             v = a.type(v)
         except (TypeError, ValueError, OverflowError) as e:

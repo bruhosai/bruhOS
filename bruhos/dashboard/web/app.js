@@ -8,12 +8,14 @@ const node = (tag, text, className) => {
 };
 let episodes = [];
 let selected = "all";
+let minSteps = 0;
 let lastEpisodes = "";
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
-      selected === "all" ||
-      (selected === "completed" ? ep.success : !ep.success),
+      (selected === "all" ||
+        (selected === "completed" ? ep.success : !ep.success)) &&
+      (minSteps === 0 || ep.n_steps >= minSteps),
   );
   const list = $("episodes");
   list.replaceChildren();
@@ -84,6 +86,14 @@ for (const button of document.querySelectorAll("[data-filter]")) {
     renderEpisodes();
   });
 }
+$("min-steps").addEventListener("input", (event) => {
+  const input = event.currentTarget;
+  // Only an in-range value (0-999) filters; empty/out-of-range shows all,
+  // matching the :in-range/:out-of-range styling in styles.css.
+  minSteps =
+    input.validity.valid && input.value !== "" ? Number(input.value) : 0;
+  renderEpisodes();
+});
 async function update() {
   try {
     const response = await fetch("/status", {

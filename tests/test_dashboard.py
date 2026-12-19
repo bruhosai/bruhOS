@@ -81,3 +81,23 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_search_is_optional_and_filters_episodes():
+    from pathlib import Path
+    web = Path(__file__).parent.parent / 'bruhos' / 'dashboard' / 'web'
+    html = (web / 'index.html').read_text()
+    assert 'id="episode-search"' in html
+    assert 'type="search"' in html
+    search = html.split('id="episode-search"', 1)[1].split('/>', 1)[0]
+    # No required attribute: the field matches :optional, and a blank
+    # search must leave every episode visible.
+    assert 'required' not in search
+    css = (web / 'styles.css').read_text()
+    assert '#episode-search:optional' in css
+    js = (web / 'app.js').read_text()
+    assert '$("episode-search").addEventListener("input"' in js
+    assert 'query = event.target.value.trim().toLowerCase()' in js
+    for field in ('ep.instruction', 'ep.brain', 'ep.body', 'ep.episode_id'):
+        assert field in js
+    assert '!query ||' in js

@@ -38,6 +38,7 @@ button {
 }
 a:focus-visible,
 button:focus-visible,
+input:focus-visible,
 summary:focus-visible {
   outline: 3px solid var(--cobalt-d);
   outline-offset: 5px;
@@ -273,6 +274,26 @@ summary:focus-visible {
   font-weight: 600;
   font-size: 18px;
   margin-right: 5px;
+}
+.episode-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+#episode-search {
+  font: inherit;
+  color: var(--cobalt-d);
+  background: #fff;
+  border: 1px solid #2443d833;
+  border-radius: 999px;
+  padding: 7px 12px;
+  min-width: 0;
+}
+/* No `required` attribute: searching is optional, and the dashed border
+   signals that leaving it blank still shows every episode. */
+#episode-search:optional {
+  border-style: dashed;
 }
 .filters {
   display: flex;

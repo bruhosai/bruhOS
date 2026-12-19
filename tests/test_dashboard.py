@@ -81,3 +81,18 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_ambient_light_levels_adapt_dashboard():
+    from bruhos.dashboard import WEB
+    css = (WEB/'styles.css').read_text()
+    # Dim ambient light: darker, lower-glare surface.
+    assert '@media (light-level: dim)' in css
+    dim = css.split('@media (light-level: dim)', 1)[1].split('@media', 1)[0]
+    assert 'background: #102a4d' in dim
+    assert 'brightness(0.55)' in dim
+    # Washed-out bright light: flat white, dark text, no gradients.
+    assert '@media (light-level: washed)' in css
+    washed = css.split('@media (light-level: washed)', 1)[1]
+    assert 'background: #fff' in washed
+    assert '.sky' in washed and 'display: none' in washed

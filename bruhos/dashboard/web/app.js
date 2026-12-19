@@ -76,11 +76,17 @@ function renderEpisodes() {
     list.append(detail);
   }
 }
-for (const button of document.querySelectorAll("[data-filter]")) {
-  button.addEventListener("click", () => {
-    selected = button.dataset.filter;
-    for (const other of document.querySelectorAll("[data-filter]"))
-      other.setAttribute("aria-pressed", String(other === button));
+// Feature-detect :checked so the pill styling can hide the native radios
+// only where the checked state can actually be styled; without support the
+// radios stay visible and fully usable.
+if (window.CSS?.supports?.("selector(.filter-option:has(input:checked))"))
+  document.documentElement.dataset.checkedSelector = "supported";
+for (const radio of document.querySelectorAll(
+  'input[name="episode-filter"]',
+)) {
+  radio.addEventListener("change", () => {
+    if (!radio.checked) return;
+    selected = radio.value;
     renderEpisodes();
   });
 }

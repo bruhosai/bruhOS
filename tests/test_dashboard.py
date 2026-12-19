@@ -81,3 +81,18 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_episode_filter_uses_checked_radio_group():
+    from pathlib import Path
+    web = Path(__file__).resolve().parents[1] / 'bruhos' / 'dashboard' / 'web'
+    html = (web / 'index.html').read_text()
+    css = (web / 'styles.css').read_text()
+    js = (web / 'app.js').read_text()
+    assert html.count('name="episode-filter"') == 3
+    assert 'value="all" checked' in html
+    assert 'aria-pressed' not in html
+    assert '@supports selector(.filter-option:has(input:checked))' in css
+    assert '.filter-option:has(input:checked)' in css
+    assert 'selector(.filter-option:has(input:checked))' in js
+    assert "radio.addEventListener(\"change\"" in js

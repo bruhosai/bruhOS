@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bruhos"
-version = "0.1.0.dev0"
+dynamic = ["version"]
 description = "The skill OS that stands next to the robot."
 readme = "README.md"
 license = { text = "Apache-2.0" }
@@ -32,6 +32,9 @@ bruhos = "bruhos.cli:main"
 [project.urls]
 Homepage = "https://bruhos.ai"
 X = "https://x.com/bruhos_ai"
+
+[tool.setuptools.dynamic]
+version = { attr = "bruhos.__version__" }
 
 [tool.setuptools.packages.find]
 include = ["bruhos*"]

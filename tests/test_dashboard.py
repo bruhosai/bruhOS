@@ -81,3 +81,17 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_latest_episode_marked_with_first_child_pseudo_class():
+    from pathlib import Path
+    web = Path(__file__).parent.parent / 'bruhos' / 'dashboard' / 'web'
+    # Episodes render newest-first into #episodes, so the first .episode
+    # child is the latest trace for CSS :first-child to mark.
+    assert 'id="episodes"' in (web / 'index.html').read_text()
+    css = (web / 'styles.css').read_text()
+    assert '@supports selector(.episode:first-child)' in css
+    assert '.episode:first-child' in css
+    js = (web / 'app.js').read_text()
+    assert 'selector(.episode:first-child)' in js
+    assert 'dataset.firstChildSelector = "supported"' in js

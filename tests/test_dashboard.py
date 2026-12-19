@@ -81,3 +81,17 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_no_hover_devices_do_not_latch_hover_styles():
+    from pathlib import Path
+
+    css = (
+        Path(__file__).parent.parent
+        / 'bruhos' / 'dashboard' / 'web' / 'styles.css'
+    ).read_text()
+    block = css.split('@media (hover: none)', 1)[1]
+    assert '.pill:hover' in block
+    assert 'background: #fff' in block
+    assert '.episode summary:hover .episode-title' in block
+    assert 'color: inherit' in block

@@ -609,3 +609,13 @@ footer p {
     scroll-behavior: auto;
   }
 }
+@media (hover: none) {
+  /* Touch / no-hover input: a tap leaves :hover stuck until the next tap
+     elsewhere, so keep hover-only colour changes from latching on. */
+  .pill:hover {
+    background: #fff;
+  }
+  .episode summary:hover .episode-title {
+    color: inherit;
+  }
+}

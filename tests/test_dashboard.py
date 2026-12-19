@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,18 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_uses_hairline_borders_on_high_resolution_displays():
+    css = (
+        Path(__file__).resolve().parents[1]
+        / 'bruhos' / 'dashboard' / 'web' / 'styles.css'
+    ).read_text()
+    block = css.split('@media (min-resolution: 2dppx)', 1)[1]
+    for selector in ('.status-pill', '.activity-panel', '.runtime-strip',
+                     '.panel-head', '.episode', 'footer', '.ghost'):
+        assert selector in block
+    assert 'border-width: 0.5px' in block
+    assert 'border-top-width: 0.5px' in block
+    assert 'border-bottom-width: 0.5px' in block
+    assert '-webkit-text-stroke-width: 0.5px' in block

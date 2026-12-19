@@ -87,11 +87,17 @@ class Runtime:
         return plan
 
     def _run(self, ep: Episode) -> None:
+        if self._stop.is_set():
+            ep.end_reason = "stopped"
+            return
         obs = self.body.observe()
         if obs.imu.fallen:
             obs = self._recover(ep, obs)
             if obs is None:
                 return
+        if self._stop.is_set():
+            ep.end_reason = "stopped"
+            return
         plan = self._plan(ep, obs, None)
         if plan is None:
             return
@@ -120,6 +126,9 @@ class Runtime:
                 ep.success = call.skill == "stop" and plan[-1].skill == "stop"
                 return
             if outcome.status is Status.FAILED:
+                if self._stop.is_set():
+                    ep.end_reason = "stopped"
+                    return
                 if replans >= self.cfg.max_replans:
                     ep.end_reason = f"{call.skill} failed: {outcome.detail}"
                     return

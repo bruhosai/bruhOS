@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,17 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_defined_pseudo_indicator_is_detection_only():
+    web = Path(__file__).parent.parent / 'bruhos' / 'dashboard' / 'web'
+    html = (web / 'index.html').read_text()
+    js = (web / 'app.js').read_text()
+    css = (web / 'styles.css').read_text()
+    assert 'id="defined-pseudo"' in html
+    assert 'CSS.supports("selector(:defined)")' in js
+    assert ':defined supported' in js and ':defined unsupported' in js
+    # Detection only: the console uses no custom elements, so no
+    # :defined rule is applied and existing rendering is untouched.
+    assert ':defined' not in css
+    assert 'grid-template-columns: repeat(5, 1fr)' in css

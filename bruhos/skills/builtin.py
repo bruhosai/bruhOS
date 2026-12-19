@@ -107,6 +107,9 @@ def walk_toward(ctx: SkillContext, args: dict) -> Outcome:
             if err:
                 return err
             continue
+        if d.distance_m is not None and (d.distance_m < 0 or d.distance_m != d.distance_m):
+            return Outcome(Status.FAILED, f"invalid distance for {d.name}",
+                           {"distance_m": d.distance_m})
         if d.distance_m is not None and d.distance_m <= stop_at:
             return Outcome(Status.OK, f"reached {d.name}", {"distance_m": d.distance_m})
         if abs(d.bearing_deg) > WALK_AIM_DEG:

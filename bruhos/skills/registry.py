@@ -85,6 +85,8 @@ def validate(call: SkillCall) -> SkillCall:
                 out[k] = a.default
             continue
         v = call.args[k]
+        if isinstance(v, bool) and a.type in (int, float):
+            raise SkillError(f"{call.skill}.{k}: expected {a.type.__name__}, got {v!r}")
         try:
             v = a.type(v)
         except (TypeError, ValueError, OverflowError) as e:

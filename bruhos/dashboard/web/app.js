@@ -8,12 +8,17 @@ const node = (tag, text, className) => {
 };
 let episodes = [];
 let selected = "all";
+let query = "";
 let lastEpisodes = "";
 function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
-      selected === "all" ||
-      (selected === "completed" ? ep.success : !ep.success),
+      (selected === "all" ||
+        (selected === "completed" ? ep.success : !ep.success)) &&
+      (!query ||
+        [ep.instruction, ep.brain, ep.body, ep.episode_id, ep.end_reason]
+          .map((value) => String(value ?? "").toLowerCase())
+          .some((value) => value.includes(query))),
   );
   const list = $("episodes");
   list.replaceChildren();
@@ -84,6 +89,10 @@ for (const button of document.querySelectorAll("[data-filter]")) {
     renderEpisodes();
   });
 }
+$("episode-search").addEventListener("input", (event) => {
+  query = event.target.value.trim().toLowerCase();
+  renderEpisodes();
+});
 async function update() {
   try {
     const response = await fetch("/status", {

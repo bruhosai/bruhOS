@@ -87,8 +87,22 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
+class _DashboardServer(ThreadingHTTPServer):
+    # A client that connects and never sends a request pins its handler thread
+    # in readline(). With the ThreadingMixIn defaults (non-daemon threads,
+    # block_on_close=True) server_close() joins that thread, so Ctrl-C hangs
+    # forever instead of stopping the console. Handler threads are read-only
+    # and stateless, so they must not block shutdown or process exit.
+    daemon_threads = True
+    block_on_close = False
+
+
+def make_server(root='traces', port=8765):
+    return _DashboardServer(('127.0.0.1', port), partial(Handler, root=Path(root)))
+
+
 def serve(root='traces', port=8765):
-    with ThreadingHTTPServer(('127.0.0.1', port), partial(Handler, root=Path(root))) as server:
+    with make_server(root, port) as server:
         print(f'bruhOS trace console: http://127.0.0.1:{server.server_port}/', flush=True)
         try:
             server.serve_forever()

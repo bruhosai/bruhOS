@@ -123,11 +123,12 @@ def cmd_dashboard(a: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="bruhos", description="bruhOS — the skill OS that stands next to the robot.")
+    p = argparse.ArgumentParser(prog="bruhos", description="bruhOS — the skill OS that stands next to the robot.",
+                                allow_abbrev=False)
     p.add_argument("--version", action="version", version=f"bruhos {__version__}")
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    r = sub.add_parser("run", help="run one English instruction")
+    r = sub.add_parser("run", help="run one English instruction", allow_abbrev=False)
     r.add_argument("instruction")
     r.add_argument("--body", default="sim", choices=["sim", "tonypi", "eliza"])
     r.add_argument("--brain", default=None, help="rules | openai | qwen_vl | lfm3_omni | groot_s2 | lerobot_policy")
@@ -137,24 +138,24 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--seed", type=int, default=0)
     r.set_defaults(fn=cmd_run)
 
-    e = sub.add_parser("eval", help="run the 20-prompt English eval in the kinematic sim")
+    e = sub.add_parser("eval", help="run the 20-prompt English eval in the kinematic sim", allow_abbrev=False)
     e.add_argument("--brain", default=None)
     e.add_argument("--config")
     e.add_argument("--fall-prob", type=float, default=0.0)
     e.add_argument("--seed", type=int, default=0)
     e.set_defaults(fn=cmd_eval)
 
-    sub.add_parser("skills", help="print the skill whitelist").set_defaults(fn=cmd_skills)
+    sub.add_parser("skills", help="print the skill whitelist", allow_abbrev=False).set_defaults(fn=cmd_skills)
 
-    v = sub.add_parser("verify", help="re-hash a trace directory")
+    v = sub.add_parser("verify", help="re-hash a trace directory", allow_abbrev=False)
     v.add_argument("path")
     v.set_defaults(fn=cmd_verify)
 
-    lr = sub.add_parser("lerobot", help="print LeRobot-aligned frames for a trace")
+    lr = sub.add_parser("lerobot", help="print LeRobot-aligned frames for a trace", allow_abbrev=False)
     lr.add_argument("path")
     lr.set_defaults(fn=cmd_lerobot)
 
-    dashboard = sub.add_parser("dashboard", help="inspect saved traces in a local read-only console")
+    dashboard = sub.add_parser("dashboard", help="inspect saved traces in a local read-only console", allow_abbrev=False)
     dashboard.add_argument("--traces", default="traces", help="runtime trace directory")
     dashboard.add_argument("--port", type=int, default=8765)
     dashboard.set_defaults(fn=cmd_dashboard)

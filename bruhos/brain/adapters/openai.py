@@ -91,7 +91,22 @@ class OpenAICompatPlanner(Planner):
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
         raw = self.transport(f"{self.base_url}/chat/completions", headers, json.dumps(payload).encode(), self.timeout)
-        content = json.loads(raw)["choices"][0]["message"]["content"]
+        reply = json.loads(raw)
+        # Compat servers can answer 200 with an error envelope, no choices, or a
+        # refusal (content: null). Surface those as ValueError so Runtime records
+        # a rejected plan instead of a cryptic IndexError/KeyError brain error.
+        if isinstance(reply, dict) and reply.get("error"):
+            err = reply["error"]
+            raise ValueError(f"brain server error: {err.get('message', err) if isinstance(err, dict) else err}")
+        choices = reply.get("choices") if isinstance(reply, dict) else None
+        if not choices:
+            raise ValueError("brain reply has no choices")
+        message = choices[0].get("message") or {}
+        if message.get("refusal"):
+            raise ValueError(f"brain refused: {message['refusal']}")
+        content = message.get("content")
+        if content is None:
+            raise ValueError("brain reply has no content")
         return parse_plan(content)
 
     def plan(self, instruction: str, obs: Observation, catalog: list[dict[str, Any]]) -> list[SkillCall]:

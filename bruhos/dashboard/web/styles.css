@@ -604,6 +604,37 @@ footer p {
     line-height: 1.6;
   }
 }
+@media (orientation: landscape) and (max-height: 500px) {
+  .nav {
+    height: 64px;
+  }
+  .hero {
+    min-height: 0;
+  }
+  .hero-copy {
+    padding: 16px 0 20px;
+  }
+  .hero h1 {
+    font-size: clamp(40px, 11vh, 56px);
+    margin: 12px 0;
+  }
+  .intro {
+    font-size: 16px;
+    margin: 14px 0;
+  }
+  .portrait {
+    height: 240px;
+  }
+  .portrait img {
+    height: 230px;
+  }
+  .runtime-strip {
+    padding: 16px 0;
+  }
+  .activity {
+    padding-top: 32px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

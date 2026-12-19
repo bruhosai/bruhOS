@@ -81,3 +81,19 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_display_mode_indicator():
+    from pathlib import Path
+    web = Path(__file__).parents[1] / 'bruhos' / 'dashboard' / 'web'
+    index = (web / 'index.html').read_text()
+    app = (web / 'app.js').read_text()
+    styles = (web / 'styles.css').read_text()
+    assert 'id="display-mode"' in index
+    assert '>DISPLAY<' in index
+    assert 'window.matchMedia?.("(display-mode: standalone)")' in app
+    assert '"Standalone app"' in app
+    assert '"Browser tab"' in app
+    assert 'addEventListener?.("change", renderDisplayMode)' in app
+    assert '@media (display-mode: standalone)' in styles
+    assert 'grid-template-columns: repeat(5, 1fr);' in styles

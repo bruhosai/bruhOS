@@ -132,4 +132,13 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+const standaloneQuery = window.matchMedia?.("(display-mode: standalone)");
+function renderDisplayMode() {
+  $("display-mode").textContent =
+    standaloneQuery?.matches || window.navigator.standalone
+      ? "Standalone app"
+      : "Browser tab";
+}
+renderDisplayMode();
+standaloneQuery?.addEventListener?.("change", renderDisplayMode);
 poll();

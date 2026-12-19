@@ -81,3 +81,19 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_ultrawide_short_window_compacts_hero():
+    from pathlib import Path
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    start = css.index('@media (min-aspect-ratio: 5/2)')
+    block = css[start:css.index('@media (max-width: 760px)')]
+    # Compact hero/portrait/nav so activity is reachable without long scroll
+    # in wide-but-short windows; shell widens to use the extra width.
+    assert 'max-width: 1680px' in block
+    assert 'height: 72px' in block
+    assert 'min-height: 320px' in block
+    assert 'height: 300px' in block
+    # After the min-width:1600px tall-hero block (so it wins there) and
+    # before max-width blocks (so narrow-short windows keep small layout).
+    assert css.index('@media (min-width: 1600px)') < start

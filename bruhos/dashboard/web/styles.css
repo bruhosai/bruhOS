@@ -609,3 +609,73 @@ footer p {
     scroll-behavior: auto;
   }
 }
+
+/* Ambient light: dim rooms get less glare, bright/washed-out light
+   gets flat high contrast. Unsupported browsers ignore both blocks. */
+@media (light-level: dim) {
+  body {
+    background: #102a4d;
+    color: #dbeafe;
+  }
+  .sky {
+    filter: brightness(0.55);
+  }
+  .halo {
+    opacity: 0.35;
+  }
+  .portrait img {
+    filter: none;
+    opacity: 0.9;
+  }
+  .pill {
+    background: #dbeafe;
+  }
+  .activity-panel {
+    background: #e8f1fb;
+    box-shadow: none;
+  }
+}
+@media (light-level: washed) {
+  body {
+    background: #fff;
+    color: var(--cobalt-d);
+  }
+  .sky,
+  .halo,
+  .ghost {
+    display: none;
+  }
+  .hero h1 span,
+  .intro,
+  .label,
+  .refresh,
+  #mode {
+    color: var(--cobalt-d);
+  }
+  a:focus-visible,
+  button:focus-visible,
+  summary:focus-visible {
+    outline-width: 4px;
+  }
+  .pill,
+  .status-pill {
+    border: 2px solid var(--cobalt-d);
+    background: #fff;
+    color: var(--cobalt-d);
+  }
+  .status-pill i {
+    background: var(--cobalt-d);
+  }
+  .status-pill.offline i {
+    background: #8b4a31;
+  }
+  .runtime-strip,
+  footer {
+    border-color: var(--cobalt-d);
+  }
+  .activity-panel {
+    background: #fff;
+    border-color: var(--cobalt-d);
+    box-shadow: none;
+  }
+}

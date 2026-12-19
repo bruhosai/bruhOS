@@ -609,3 +609,30 @@ footer p {
     scroll-behavior: auto;
   }
 }
+@media (pointer: none) {
+  /* No primary pointing device (keyboard, remote, switch control):
+     focus is the only navigation cue, so make it unmissable and give
+     sequential-focus targets more room. Hover styles never trigger. */
+  html {
+    scroll-padding-top: 24px;
+  }
+  a:focus-visible,
+  button:focus-visible,
+  summary:focus-visible {
+    outline-width: 4px;
+    outline-offset: 6px;
+  }
+  .pill {
+    padding: 14px 24px;
+  }
+  .filters button {
+    padding: 12px 16px;
+  }
+  .episode summary {
+    padding: 28px 0;
+  }
+  button,
+  .episode summary {
+    cursor: default;
+  }
+}

@@ -81,3 +81,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_adapts_to_portrait_viewports():
+    from bruhos.dashboard import WEB
+    css = (WEB / 'styles.css').read_text()
+    assert '@media (orientation: portrait)' in css
+    portrait = css.split('@media (orientation: portrait)', 1)[1]
+    assert 'grid-template-columns: 1fr 0.8fr' in portrait
+    assert '.runtime-strip' in portrait

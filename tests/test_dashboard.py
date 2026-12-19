@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,15 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_runtime_strip_second_row_divider_on_narrow_screens():
+    web = Path(__file__).parent.parent / 'bruhos' / 'dashboard' / 'web'
+    css = (web / 'styles.css').read_text()
+    html = (web / 'index.html').read_text()
+    # Four stats wrap to two rows in the narrow 2-column layout.
+    strip = html.split('class="runtime-strip"', 1)[1].split('</section>', 1)[0]
+    assert strip.count('<div>') == 4
+    narrow = css.split('@media (max-width: 760px)', 1)[1]
+    assert '.runtime-strip > div:nth-child(n + 3)' in narrow
+    assert 'border-top: 1px solid #ffffff40;' in narrow

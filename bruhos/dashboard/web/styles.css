@@ -491,6 +491,12 @@ footer p {
     grid-template-columns: 1fr 1fr;
     gap: 20px;
   }
+  /* Second row of the 2-column strip gets a divider so the four
+     stats do not run together as one block on narrow screens. */
+  .runtime-strip > div:nth-child(n + 3) {
+    border-top: 1px solid #ffffff40;
+    padding-top: 16px;
+  }
   .activity {
     padding-top: 34px;
   }

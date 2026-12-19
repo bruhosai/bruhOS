@@ -609,3 +609,19 @@ footer p {
     scroll-behavior: auto;
   }
 }
+
+@media (vertical-viewport-segments: 2) {
+  .nav {
+    height: 72px;
+  }
+  .hero {
+    min-height: 0;
+    max-height: env(viewport-segment-height 0 0, 440px);
+  }
+  .portrait {
+    height: 320px;
+  }
+  .portrait img {
+    height: 300px;
+  }
+}

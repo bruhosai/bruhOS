@@ -95,6 +95,18 @@ def test_lfm3_omni_unconstrained_falls_back_to_json_object():
     assert cap[0][2]["response_format"] == {"type": "json_object"}
 
 
+def test_lfm3_omni_prompt_reports_fallen_state():
+    from bruhos.schemas import Imu, Observation
+
+    planner = LFM3OmniPlanner(transport=fake_chat([]))
+    standing = planner.user_content("Wave.", Observation(t=0.0, frame=0))
+    fallen = planner.user_content(
+        "Wave.", Observation(t=0.0, frame=0, imu=Imu(pitch_deg=80.0, fallen=True, fell_forward=True)))
+    assert json.loads(standing.splitlines()[0].removeprefix("Observation: "))["fallen"] is False
+    assert json.loads(fallen.splitlines()[0].removeprefix("Observation: "))["fallen"] is True
+    assert standing != fallen
+
+
 def test_groot_joint_chunk_is_integration_error():
     chunk = [[0.01 * j for j in range(16)] for _ in range(8)]       # 8 x 16-servo action chunk
     with pytest.raises(IntegrationError):

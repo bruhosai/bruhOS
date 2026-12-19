@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,15 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_last_episode_divider_uses_last_of_type():
+    css = (
+        Path(__file__).resolve().parents[1]
+        / 'bruhos' / 'dashboard' / 'web' / 'styles.css'
+    ).read_text()
+    # Episodes render as <details class="episode">; :last-of-type keeps the
+    # divider off the final episode even if a non-episode node follows it,
+    # where :last-child would stop matching.
+    assert '.episode:last-of-type' in css
+    assert '.episode:last-child' not in css

@@ -117,3 +117,31 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+def test_rules_carrying_to_a_destination_picks_up_then_walks_there():
+    # "Go to the box carrying the red block" names the box as the destination and the
+    # red block as the load; it must not collapse into walking to the red block alone.
+    body = SimBody()
+    ep = Runtime(body, make_planner("rules")).run("Go to the box carrying the red block.")
+    assert ep.success, ep.end_reason
+    assert [(c["skill"], c["args"].get("target")) for c in ep.plan] == [
+        ("detect", "red_block"), ("walk_toward", "red_block"), ("grab", None),
+        ("walk_toward", "box")]
+    assert body.world.holding is not None and body.world.holding.name == "red_block"
+    assert "in_box:red_block" not in body.world.events
+    dist, _ = body.world.relative(body.world.get("box"))
+    assert dist <= 0.15
+
+
+def test_rules_carrying_to_a_destination_uses_the_held_object():
+    from bruhos.sim.kinematic import World
+
+    planner = make_planner("rules")
+    world = World.tabletop()
+    world.holding = world.get("red_block")
+    plan = planner.plan("Walk to the ball holding the red block.", SimBody(world).observe(), [])
+    assert [(c.skill, c.args.get("target")) for c in plan] == [("walk_toward", "ball")]
+
+    world.holding = world.get("blue_block")
+    assert planner.plan("Go to the box carrying the red block.", SimBody(world).observe(), []) == []

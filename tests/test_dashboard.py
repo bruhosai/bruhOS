@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,17 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_empty_pseudo_indicator_is_detection_only():
+    web = Path(__file__).parent.parent / 'bruhos' / 'dashboard' / 'web'
+    html = (web / 'index.html').read_text()
+    js = (web / 'app.js').read_text()
+    css = (web / 'styles.css').read_text()
+    assert 'id="empty-pseudo"' in html
+    assert 'CSS.supports("selector(:empty)")' in js
+    assert ':empty supported' in js and ':empty unsupported' in js
+    # Detection only: empty states use the .empty class, so no :empty rule
+    # is applied and existing rendering is untouched.
+    assert ':empty' not in css
+    assert 'grid-template-columns: repeat(5, 1fr)' in css

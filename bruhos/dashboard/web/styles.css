@@ -314,7 +314,24 @@ summary:focus-visible {
 .episode summary::-webkit-details-marker {
   display: none;
 }
-.episode summary:hover .episode-title {
+.episode summary:hover /* Episodes are newest-first, so :first-child marks the latest trace;
+   feature-detected in app.js. */
+@supports selector(.episode:first-child) {
+  html[data-first-child-selector="supported"]
+    .episode:first-child
+    .episode-icon {
+    background: var(--gold);
+    box-shadow:
+      0 0 0 2px #fff,
+      0 0 0 4px var(--gold);
+  }
+  html[data-first-child-selector="supported"]
+    .episode:first-child
+    .episode-title {
+    font-weight: 600;
+  }
+}
+.episode-title {
   color: var(--cobalt);
 }
 .episode summary:after {

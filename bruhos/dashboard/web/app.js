@@ -6,6 +6,10 @@ const node = (tag, text, className) => {
   if (className) element.className = className;
   return element;
 };
+// Feature-detect :first-child so the newest-episode marker in styles.css
+// only applies where the pseudo-class is actually understood.
+if (window.CSS?.supports?.("selector(.episode:first-child)"))
+  document.documentElement.dataset.firstChildSelector = "supported";
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";

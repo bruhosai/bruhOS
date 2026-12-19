@@ -299,7 +299,9 @@ summary:focus-visible {
   margin: 0 26px;
   border-bottom: 1px solid #2443d81a;
 }
-.episode:last-child {
+/* :last-of-type (not :last-child) so a trailing non-episode sibling
+   in #episodes cannot leave a stray divider under the final episode. */
+.episode:last-of-type {
   border: 0;
 }
 .episode summary {

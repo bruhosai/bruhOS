@@ -132,4 +132,11 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+const anyPointer = $("any-pointer");
+if (anyPointer)
+  anyPointer.textContent =
+    typeof matchMedia === "function" &&
+    matchMedia("(any-pointer: coarse)").matches
+      ? "Coarse pointer available"
+      : "No coarse pointer";
 poll();

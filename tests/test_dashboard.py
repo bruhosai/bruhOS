@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,17 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_nth_last_of_type_pseudo_indicator_is_detection_only():
+    web = Path(__file__).parent.parent / 'bruhos' / 'dashboard' / 'web'
+    html = (web / 'index.html').read_text()
+    js = (web / 'app.js').read_text()
+    css = (web / 'styles.css').read_text()
+    assert 'id="nth-last-of-type-pseudo"' in html
+    assert 'CSS.supports("selector(:nth-last-of-type(1))")' in js
+    assert ':nth-last-of-type supported' in js and ':nth-last-of-type unsupported' in js
+    # Detection only: rows are styled by class, so no :nth-last-of-type
+    # rule is applied and existing rendering is untouched.
+    assert ':nth-last-of-type' not in css
+    assert 'grid-template-columns: repeat(5, 1fr)' in css

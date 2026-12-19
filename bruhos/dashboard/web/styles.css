@@ -609,3 +609,25 @@ footer p {
     scroll-behavior: auto;
   }
 }
+
+@media (min-resolution: 2dppx) {
+  .status-pill,
+  .activity-panel,
+  .filters {
+    border-width: 0.5px;
+  }
+  .runtime-strip {
+    border-top-width: 0.5px;
+    border-bottom-width: 0.5px;
+  }
+  .panel-head,
+  .episode {
+    border-bottom-width: 0.5px;
+  }
+  footer {
+    border-top-width: 0.5px;
+  }
+  .ghost {
+    -webkit-text-stroke-width: 0.5px;
+  }
+}

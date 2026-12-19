@@ -133,3 +133,19 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+// Detection only: episode/detail rows are styled by class, so no
+// :nth-last-of-type rule is applied. Report whether this browser supports
+// the :nth-last-of-type pseudo-class (matches an element by its position
+// from the end among siblings of the same element type), so e.g. the last
+// few episode cards or detail rows could be styled in pure CSS where
+// supported instead of needing JS-added classes. CSS.supports is not
+// gated on a secure context, so a plain-http LAN origin reports the same
+// result.
+const nthLastOfTypePseudoSupported =
+  typeof CSS !== "undefined" &&
+  typeof CSS.supports === "function" &&
+  CSS.supports("selector(:nth-last-of-type(1))");
+$("nth-last-of-type-pseudo").textContent = nthLastOfTypePseudoSupported
+  ? ":nth-last-of-type supported"
+  : ":nth-last-of-type unsupported";

@@ -81,3 +81,13 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_styles_support_non_updating_displays():
+    from pathlib import Path
+    css = (Path(__file__).parent.parent / "bruhos/dashboard/web/styles.css").read_text()
+    block = css.split("@media (update: none)", 1)[1]
+    assert "scroll-behavior: auto" in block
+    assert "animation: none !important" in block
+    assert "transition: none !important" in block
+

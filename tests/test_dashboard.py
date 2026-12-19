@@ -1,4 +1,5 @@
 from functools import partial
+from pathlib import Path
 from http.server import ThreadingHTTPServer
 import json
 import threading
@@ -81,3 +82,19 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_handles_folded_device_posture():
+    styles = (
+        Path(__file__).resolve().parents[1]
+        / "bruhos" / "dashboard" / "web" / "styles.css"
+    ).read_text()
+    folded = styles.split("@media (device-posture: folded)", 1)[1]
+    # Hero stacks instead of straddling the hinge; stats pair up.
+    assert ".hero {" in folded
+    assert "grid-template-columns: 1fr;" in folded
+    assert ".runtime-strip {" in folded
+    assert "grid-template-columns: 1fr 1fr;" in folded
+    # Continuous (flat) posture intentionally keeps width-based rules,
+    # so no continuous override may clobber the small-width layout.
+    assert "(device-posture: continuous)" not in styles

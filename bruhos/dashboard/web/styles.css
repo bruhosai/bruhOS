@@ -609,3 +609,22 @@ footer p {
     scroll-behavior: auto;
   }
 }
+
+@media (max-resolution: 1dppx) {
+  body {
+    -webkit-font-smoothing: auto;
+  }
+  .status-pill {
+    border-color: #ffffffb3;
+  }
+  .runtime-strip {
+    border-top-color: #ffffff99;
+    border-bottom-color: #ffffff99;
+  }
+  footer {
+    border-top-color: #ffffff99;
+  }
+  .ghost {
+    -webkit-text-stroke-color: #ffffff88;
+  }
+}

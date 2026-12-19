@@ -81,3 +81,16 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_reports_any_coarse_pointer():
+    from pathlib import Path
+    web = Path(__file__).parents[1] / 'bruhos' / 'dashboard' / 'web'
+    html = (web / 'index.html').read_text()
+    js = (web / 'app.js').read_text()
+    css = (web / 'styles.css').read_text()
+    assert 'ANY-POINTER' in html and 'id="any-pointer"' in html
+    assert 'matchMedia("(any-pointer: coarse)")' in js
+    assert 'typeof matchMedia === "function"' in js
+    assert 'Coarse pointer available' in js and 'No coarse pointer' in js
+    assert 'grid-template-columns: repeat(5, 1fr)' in css

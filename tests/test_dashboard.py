@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,15 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_environment_blending_keeps_contrast():
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    assert '@media (environment-blending: additive)' in css
+    assert '(environment-blending: subtractive)' in css
+    block = css.split('@media (environment-blending: additive)', 1)[1]
+    # Translucent backdrop layers are dropped, text sits on solid surfaces.
+    assert '.sky' in block and 'display: none' in block
+    assert 'background: var(--cobalt-d)' in block
+    assert '.activity-panel' in block and 'background: #fff' in block
+    assert 'outline-color: var(--gold)' in block

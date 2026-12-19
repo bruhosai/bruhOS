@@ -277,23 +277,53 @@ summary:focus-visible {
 .filters {
   display: flex;
   gap: 3px;
+  margin: 0;
   padding: 4px;
   background: #2443d80a;
   border: 1px solid #2443d81a;
   border-radius: 999px;
 }
-.filters button {
-  border: 0;
-  background: transparent;
+.filters-legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.filter-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   color: var(--cobalt-d);
   font-size: 12px;
   border-radius: 999px;
   padding: 7px 12px;
   white-space: nowrap;
+  cursor: pointer;
 }
-.filters button[aria-pressed="true"] {
-  background: #fff;
-  box-shadow: 0 2px 8px #13246e0c;
+.filter-option input {
+  margin: 0;
+  accent-color: var(--cobalt);
+}
+.filter-option:focus-within {
+  outline: 3px solid var(--cobalt-d);
+  outline-offset: 2px;
+}
+/* Only where :checked is supported (detected in app.js / @supports) may the
+   native radio be visually hidden and its label carry the selected state;
+   otherwise the visible radio itself shows which filter is checked. */
+@supports selector(.filter-option:has(input:checked)) {
+  html[data-checked-selector="supported"] .filter-option input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  html[data-checked-selector="supported"]
+    .filter-option:has(input:checked) {
+    background: #fff;
+    box-shadow: 0 2px 8px #13246e0c;
+  }
 }
 .episode {
   margin: 0 26px;
@@ -591,7 +621,7 @@ footer p {
     width: 100%;
     justify-content: space-between;
   }
-  .filters button {
+  .filter-option {
     padding: 7px 10px;
   }
   .runtime-strip strong {

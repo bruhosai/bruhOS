@@ -133,6 +133,8 @@ def follow_line(ctx: SkillContext, args: dict) -> Outcome:
             break
         if ctx.should_stop():
             return Outcome(Status.STOPPED, "stop requested")
+        if obs.line.offset != obs.line.offset:  # NaN: no steering reading to follow
+            return Outcome(Status.FAILED, "invalid line offset", {"steps": done})
         if obs.line.offset > LINE_DEADBAND:
             prim = "turn_right"
         elif obs.line.offset < -LINE_DEADBAND:

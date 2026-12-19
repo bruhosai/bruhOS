@@ -11,6 +11,22 @@ WALK_AIM_DEG = 12.0
 LINE_DEADBAND = 0.2
 
 
+def _aim_window(ctx: SkillContext, base_deg: float) -> float:
+    """Acceptable |bearing| for aiming, widened to what one turn can reach.
+
+    ``turn_step_deg`` is a per-body calibration: one turn primitive rotates
+    by that many degrees. When it is coarser than twice the aim window, no
+    sequence of turns can land inside the window (each turn overshoots to
+    the other side), so the nearest reachable heading -- half a turn step
+    off centre -- must count as aimed, or the skill oscillates until its
+    step budget runs out.
+    """
+    step = ctx.body.turn_step_deg
+    if isinstance(step, (int, float)) and step == step and abs(step) != float("inf"):
+        return max(base_deg, abs(step) / 2)
+    return base_deg
+
+
 def _fallen(obs: Observation) -> Outcome | None:
     if obs.imu.fallen:
         return Outcome(Status.FALLEN, "fall detected", {"fell_forward": obs.imu.fell_forward})
@@ -79,7 +95,7 @@ def look_at(ctx: SkillContext, args: dict) -> Outcome:
         d = obs.find(target)
         if d is None:
             return Outcome(Status.FAILED, f"lost {target}")
-        if abs(d.bearing_deg) <= AIM_DEG:
+        if abs(d.bearing_deg) <= _aim_window(ctx, AIM_DEG):
             return Outcome(Status.OK, f"facing {d.name}", {"bearing_deg": d.bearing_deg})
         prim = "turn_left" if d.bearing_deg > 0 else "turn_right"
         if not ctx.body.act(prim):
@@ -109,7 +125,7 @@ def walk_toward(ctx: SkillContext, args: dict) -> Outcome:
             continue
         if d.distance_m is not None and d.distance_m <= stop_at:
             return Outcome(Status.OK, f"reached {d.name}", {"distance_m": d.distance_m})
-        if abs(d.bearing_deg) > WALK_AIM_DEG:
+        if abs(d.bearing_deg) > _aim_window(ctx, WALK_AIM_DEG):
             prim = "turn_left" if d.bearing_deg > 0 else "turn_right"
         else:
             prim = "forward"

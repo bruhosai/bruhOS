@@ -609,3 +609,29 @@ footer p {
     scroll-behavior: auto;
   }
 }
+
+/* Foldable devices in a half-open (folded) posture: stack the hero so
+   copy and portrait do not straddle the hinge, and pair up the runtime
+   stats. Flat (continuous) and non-foldable devices keep the existing
+   width-based layout; browsers without device-posture ignore this. */
+@media (device-posture: folded) {
+  .hero {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+  .hero-copy {
+    padding-bottom: 12px;
+  }
+  .portrait {
+    height: 280px;
+  }
+  .portrait img {
+    height: 260px;
+  }
+  .ghost {
+    display: none;
+  }
+  .runtime-strip {
+    grid-template-columns: 1fr 1fr;
+  }
+}

@@ -609,3 +609,60 @@ footer p {
     scroll-behavior: auto;
   }
 }
+@media (max-color: 4) {
+  /* At most 4 bits per colour component: translucent tints and soft
+     shadows quantise away, so use solid surfaces and strong borders. */
+  .status-pill {
+    border: 2px solid #fff;
+    background: var(--cobalt-d);
+  }
+  .status-pill.offline {
+    background: #000;
+  }
+  .activity-panel {
+    border: 2px solid var(--cobalt-d);
+    background: #fff;
+    box-shadow: none;
+  }
+  .panel-head,
+  .episode {
+    border-bottom: 2px solid var(--cobalt-d);
+  }
+  .filters {
+    background: #fff;
+    border: 2px solid var(--cobalt-d);
+  }
+  .filters button[aria-pressed="true"] {
+    background: var(--cobalt-d);
+    color: #fff;
+    box-shadow: none;
+  }
+  .episode-icon {
+    background: #fff;
+    border: 2px solid var(--cobalt-d);
+  }
+  .episode-meta,
+  .detail dt,
+  .empty {
+    color: var(--cobalt-d);
+  }
+  .verified {
+    color: #000;
+    font-weight: 700;
+  }
+  .unverified {
+    color: #000;
+    text-decoration: underline;
+  }
+  .portrait img {
+    filter: none;
+  }
+  .ghost {
+    -webkit-text-stroke: 2px #fff;
+  }
+  .runtime-strip,
+  footer {
+    border-color: #fff;
+    border-width: 2px;
+  }
+}

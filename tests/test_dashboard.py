@@ -81,3 +81,17 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_low_colour_depth_uses_solid_surfaces():
+    from pathlib import Path
+    css = (Path(__file__).parent.parent / 'bruhos/dashboard/web/styles.css').read_text()
+    _, _, low = css.partition('@media (max-color: 4)')
+    assert low, 'max-color media query missing'
+    # Translucent tints quantise away at <=4 bits/component: solid surfaces.
+    assert '.status-pill' in low and 'background: var(--cobalt-d)' in low
+    assert '.activity-panel' in low and 'background: #fff' in low
+    assert 'box-shadow: none' in low
+    # Pressed filter must stay distinguishable without its soft shadow.
+    assert '.filters button[aria-pressed="true"]' in low
+    assert 'color: #fff' in low

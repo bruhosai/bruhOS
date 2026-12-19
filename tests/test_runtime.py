@@ -90,6 +90,14 @@ def test_failed_sink_does_not_crash():
     assert ep.success and d.receipts[0][2].startswith("error")
 
 
+def test_sink_dispatcher_flush_after_close():
+    d = SinkDispatcher([])
+    d.close()
+    # The worker has exited and no episode is pending, so flush must not
+    # wait forever on the close sentinel.
+    assert d.flush(2)
+
+
 def test_out_of_scope_instruction_has_no_plan():
     ep = Runtime(SimBody(), RulesPlanner()).run("Do a backflip.")
     assert not ep.success and ep.end_reason == "no plan for instruction"

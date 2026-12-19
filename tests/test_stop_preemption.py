@@ -141,3 +141,31 @@ def test_release_reports_fall_occurring_during_action():
     body = FallOnReleaseBody()
     out = run_skill(SkillContext(body), SkillCall("release"))
     assert out.status is Status.FALLEN
+
+
+def test_runtime_stops_during_initial_fall_recovery_without_calling_brain():
+    class StopDuringRecoveryBody(StopDuringActBody):
+        def __init__(self):
+            super().__init__()
+            self.fallen = True
+
+        def observe(self) -> Observation:
+            return Observation(t=0.0, frame=0, objects=[],
+                               imu=Imu(pitch_deg=80.0 if self.fallen else 0.0,
+                                       fallen=self.fallen, fell_forward=True if self.fallen else None),
+                               line=LineReading(visible=False, offset=0.0), holding=None)
+
+        def act(self, primitive: str) -> bool:
+            self.acts.append(primitive)
+            self.fallen = False
+            rt.stop()
+            return True
+
+    planner = SpyPlanner([SkillCall("wave")])
+    body = StopDuringRecoveryBody()
+    rt = Runtime(body, planner, config=RuntimeConfig(max_replans=1))
+    ep = rt.run("Wave hello.")
+    assert not ep.success
+    assert ep.end_reason == "stopped"
+    assert planner.plan_calls == 0
+    assert body.acts == ["stand_up_front"]

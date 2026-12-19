@@ -81,3 +81,20 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_single_episode_gets_only_child_card_treatment():
+    from pathlib import Path
+    web = Path(__file__).parent.parent / 'bruhos' / 'dashboard' / 'web'
+    css = (web / 'styles.css').read_text()
+    js = (web / 'app.js').read_text()
+    # Episodes are appended directly to #episodes, so a lone filtered
+    # result really is an :only-child; the empty state is a div, not
+    # an .episode, and must not pick up the card treatment.
+    assert 'list.append(detail)' in js
+    assert "node(\n        \"div\"," in js or '"empty"' in js
+    assert '#episodes > .episode:only-child {' in css
+    rule = css.split('#episodes > .episode:only-child {', 1)[1].split('}', 1)[0]
+    assert 'border-radius: 14px' in rule
+    assert 'margin: 18px 8px' in rule
+    assert 'padding: 0 18px' in rule

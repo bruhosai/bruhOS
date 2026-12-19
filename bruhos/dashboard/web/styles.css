@@ -609,3 +609,33 @@ footer p {
     scroll-behavior: auto;
   }
 }
+@media (max-height: 500px) and (min-width: 761px) {
+  .nav {
+    height: 64px;
+  }
+  .hero {
+    min-height: 0;
+  }
+  .hero-copy {
+    padding: 12px 0 16px;
+  }
+  .hero h1 {
+    font-size: clamp(40px, 9vh, 56px);
+    margin: 12px 0;
+  }
+  .intro {
+    margin: 12px 0;
+  }
+  .portrait {
+    height: 260px;
+  }
+  .portrait img {
+    height: 240px;
+  }
+  .runtime-strip {
+    padding: 14px 0;
+  }
+  .activity {
+    padding-top: 28px;
+  }
+}

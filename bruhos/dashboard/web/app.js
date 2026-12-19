@@ -133,3 +133,18 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+// Detection only: episode cards are styled/queried by class, so no :scope
+// rule is applied. Report whether this browser supports the :scope
+// pseudo-class (matches the scoping root element itself), so e.g. an
+// episode card's own summary/detail children could be selected relative to
+// that card (':scope > summary') in pure CSS/querySelector where supported
+// instead of needing extra classes. CSS.supports is not gated on a secure
+// context, so a plain-http LAN origin reports the same result.
+const scopePseudoSupported =
+  typeof CSS !== "undefined" &&
+  typeof CSS.supports === "function" &&
+  CSS.supports("selector(:scope)");
+$("scope-pseudo").textContent = scopePseudoSupported
+  ? ":scope supported"
+  : ":scope unsupported";

@@ -609,3 +609,21 @@ footer p {
     scroll-behavior: auto;
   }
 }
+
+@media (horizontal-viewport-segments: 2) {
+  .shell {
+    max-width: env(viewport-segment-width 0 0, 100%);
+    margin-left: env(viewport-segment-left 0 0, 0px);
+    margin-right: auto;
+  }
+  .hero {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+  .portrait {
+    height: 320px;
+  }
+  .portrait img {
+    height: 300px;
+  }
+}

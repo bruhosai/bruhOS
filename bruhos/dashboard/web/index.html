@@ -88,8 +88,16 @@
                   <span id="verified-label">traces verified</span></span
                 >
               </div>
-              <div class="filters" role="group" aria-label="Filter episodes">
-                <button type="button" aria-pressed="true" data-filter="all">
+              <!-- A form makes "All" its default submit button, so it
+                   matches CSS :default and can be marked as the default
+                   filter even after another filter is pressed. -->
+              <form
+                class="filters"
+                id="filter-form"
+                role="group"
+                aria-label="Filter episodes"
+              >
+                <button type="submit" aria-pressed="true" data-filter="all">
                   All</button
                 ><button
                   type="button"
@@ -100,7 +108,7 @@
                 ><button type="button" aria-pressed="false" data-filter="other">
                   Stopped / failed
                 </button>
-              </div>
+              </form>
             </div>
             <div id="episodes">
               <div class="empty">Connecting to the trace console…</div>

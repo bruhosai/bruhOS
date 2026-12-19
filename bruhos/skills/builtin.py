@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 from bruhos.schemas import Observation, Outcome, Status
 
 from .registry import Arg, SkillContext, SkillSpec, skill
@@ -109,6 +111,8 @@ def walk_toward(ctx: SkillContext, args: dict) -> Outcome:
             continue
         if d.distance_m is not None and d.distance_m <= stop_at:
             return Outcome(Status.OK, f"reached {d.name}", {"distance_m": d.distance_m})
+        if not math.isfinite(d.bearing_deg):
+            return Outcome(Status.FAILED, f"no bearing for {d.name}")
         if abs(d.bearing_deg) > WALK_AIM_DEG:
             prim = "turn_left" if d.bearing_deg > 0 else "turn_right"
         else:

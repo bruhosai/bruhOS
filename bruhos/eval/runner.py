@@ -6,6 +6,7 @@ finishes counts as completed *and* as a recovery.
 
 from __future__ import annotations
 
+import hashlib
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -99,7 +100,11 @@ def run_eval(make_brain: Callable[[], Planner], fall_prob: float = 0.0, seed: in
         world = World.tabletop(line_m=overrides.pop("line_m", 0.0))
         for k, v in overrides.items():
             setattr(world, k, v)
-        body = SimBody(world, fall_prob=fall_prob, seed=seed * 1000 + i)
+        # seed * 1000 + i collides once a prompt set passes 1000 prompts
+        # ((seed 0, prompt 1000) and (seed 1, prompt 0) both seed 1000), so
+        # derive each prompt's seed from the pair itself.
+        prompt_seed = int.from_bytes(hashlib.sha256(f"{seed}:{i}".encode()).digest()[:8], "big")
+        body = SimBody(world, fall_prob=fall_prob, seed=prompt_seed)
         brain = make_brain()
         ep = Runtime(body, brain, config=RuntimeConfig()).run(p["text"])
         failed = [e for e in p["expect"] if not check(e, ep, world)]

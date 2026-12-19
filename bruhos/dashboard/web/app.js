@@ -133,3 +133,18 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+// Detection only: episode/detail rows are styled by class, so no
+// :nth-of-type rule is applied. Report whether this browser supports the
+// :nth-of-type pseudo-class (matches an element by its position among
+// siblings of the same element type), so e.g. alternate episode cards or
+// detail rows could be striped in pure CSS where supported instead of
+// needing JS-added classes. CSS.supports is not gated on a secure
+// context, so a plain-http LAN origin reports the same result.
+const nthOfTypePseudoSupported =
+  typeof CSS !== "undefined" &&
+  typeof CSS.supports === "function" &&
+  CSS.supports("selector(:nth-of-type(1))");
+$("nth-of-type-pseudo").textContent = nthOfTypePseudoSupported
+  ? ":nth-of-type supported"
+  : ":nth-of-type unsupported";

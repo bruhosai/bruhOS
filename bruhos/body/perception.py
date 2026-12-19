@@ -48,8 +48,13 @@ class ColorBlobDetector:
     camera: CameraModel = field(default_factory=CameraModel)
     hsv: dict = field(default_factory=lambda: dict(DEFAULT_HSV))
     label: str = "block"
+    labels: dict[str, str] = field(default_factory=dict)  # per-color label override, e.g. {"black": "box"}
     size_m: float = 0.04                 # TonyPi tabletop blocks are ~4 cm
     min_area_px: int = 300
+
+    def label_for(self, color: str) -> str:
+        """Label emitted for a color: the per-color override, else the default label."""
+        return self.labels.get(color, self.label)
 
     def detect(self, frame) -> list[Detection]:
         import cv2
@@ -70,7 +75,7 @@ class ColorBlobDetector:
             if area < self.min_area_px:
                 continue
             x, y, w, h = cv2.boundingRect(c)
-            out.append(Detection(self.label, color, round(self.camera.bearing(x + w / 2), 2),
+            out.append(Detection(self.label_for(color), color, round(self.camera.bearing(x + w / 2), 2),
                                  self.camera.distance(max(w, h), self.size_m),
                                  round(min(1.0, area / (w * h)), 3)))
         return out

@@ -143,3 +143,23 @@ def test_runtime_runs_on_bridge(bridge):
     assert ep.success
     assert ("action.play", {"name": "wave"}) in bridge.commands
     body.close()
+
+
+@pytest.mark.parametrize("walk", [
+    {"height": 0.014}, {"height": 0.061}, {"height": float("nan")}, {"height": float("inf")},
+    {"forward_x": -0.051}, {"forward_x": 0.051},
+    {"forward_x": float("nan")}, {"forward_x": float("inf")},
+])
+def test_walk_height_and_forward_x_outside_bridge_range_rejected_at_load(bridge, walk):
+    # configs/eliza_ainex.toml documents the bridge walk.set ranges:
+    # height 0.015..0.06 m, forward_x -0.05..0.05. Outside them the bridge
+    # rejects every walk.set, so the config must fail before connecting.
+    with pytest.raises(ValueError, match="walk (height|forward_x)"):
+        _body(bridge, **walk)
+    assert bridge.commands == []
+
+
+def test_walk_height_and_forward_x_at_bridge_range_bounds_load(bridge):
+    body = _body(bridge, height=0.06, forward_x=0.05)
+    assert body.walk["height"] == 0.06 and body.walk["forward_x"] == 0.05
+    body.close()

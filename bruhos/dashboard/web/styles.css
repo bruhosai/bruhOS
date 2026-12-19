@@ -450,6 +450,41 @@ footer p {
     height: 455px;
   }
 }
+@media (min-aspect-ratio: 5/2) {
+  /* Ultra-wide / short windows (e.g. 2560x800, 1920x720): the width-only
+     breakpoints keep the tall 440-500px hero, pushing activity far below
+     the fold despite abundant horizontal space. Compact vertically and
+     use more of the width instead. Placed before the max-width blocks so
+     narrow-but-short windows still get the small-screen layout. */
+  .shell {
+    max-width: 1680px;
+  }
+  .nav {
+    height: 72px;
+  }
+  .hero {
+    min-height: 320px;
+  }
+  .hero-copy {
+    padding: 20px 0 24px;
+  }
+  .hero h1 {
+    font-size: clamp(48px, 4.5vw, 72px);
+    margin: 14px 0;
+  }
+  .intro {
+    margin: 16px 0;
+  }
+  .portrait {
+    height: 300px;
+  }
+  .portrait img {
+    height: 290px;
+  }
+  .activity {
+    padding-top: 36px;
+  }
+}
 @media (max-width: 760px) {
   .nav {
     height: 78px;

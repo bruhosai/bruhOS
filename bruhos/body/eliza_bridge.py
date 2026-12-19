@@ -48,6 +48,18 @@ def to_detection(entity: dict[str, Any]) -> Detection:
     )
 
 
+def _walk_in_range(name: str, value: Any, lo: float, hi: float) -> float:
+    """A walk.set field inside the bridge range documented in configs/eliza_ainex.toml.
+
+    Outside it the bridge rejects every walk.set, so a bad config fails at load
+    instead of connecting and then failing each walking primitive.
+    """
+    v = float(value)
+    if not math.isfinite(v) or not lo <= v <= hi:
+        raise ValueError(f"walk {name} must be a number in {lo}..{hi}, got {value!r}")
+    return v
+
+
 class ElizaBridgeBody(Body):
     name = "eliza_bridge"
 
@@ -63,8 +75,8 @@ class ElizaBridgeBody(Body):
         walk = cfg.get("walk", {})
         self.walk = {
             "speed": int(walk.get("speed", 2)),
-            "height": float(walk.get("height", 0.036)),
-            "forward_x": float(walk.get("forward_x", 0.02)),
+            "height": _walk_in_range("height", walk.get("height", 0.036), 0.015, 0.06),
+            "forward_x": _walk_in_range("forward_x", walk.get("forward_x", 0.02), -0.05, 0.05),
             "turn_yaw": float(walk.get("turn_yaw", 5.0)),
             "forward_s": float(walk.get("forward_s", 1.5)),
             "turn_s": float(walk.get("turn_s", 1.0)),

@@ -81,3 +81,15 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_adapts_to_tall_narrow_windows():
+    from pathlib import Path
+    css = (Path(__file__).parent.parent / 'bruhos/dashboard/web/styles.css').read_text()
+    block = css.split('@media (max-aspect-ratio: 3/4) and (min-width: 761px) {', 1)[1]
+    block = block.split('@media (max-width: 760px)', 1)[0]
+    # Stacked hero and two-column runtime strip instead of the squeezed
+    # desktop two-/four-column layouts; small widths keep their own rules.
+    assert '.hero {' in block and 'grid-template-columns: 1fr;' in block
+    assert '.runtime-strip {' in block and 'grid-template-columns: 1fr 1fr;' in block
+    assert '.shell {' in block and 'max-width: 960px;' in block

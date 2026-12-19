@@ -75,9 +75,16 @@ class SimBody(Body):
 
     def __init__(self, world: World | None = None, fall_prob: float = 0.0,
                  falls_at: set[int] | None = None, seed: int = 0):
+        if type(seed) is not int:
+            raise ValueError(f"seed must be an int, got {seed!r}")
+        scheduled = set(falls_at or ())
+        if any(type(step) is not int or step < 1 for step in scheduled):
+            raise ValueError(
+                f"falls_at must hold positive locomotion step numbers, got {sorted(scheduled, key=repr)!r}"
+            )
         self.world = world or World.tabletop()
         self.fall_prob = fall_prob
-        self.falls_at = set(falls_at or ())
+        self.falls_at = scheduled
         self.rng = random.Random(seed)
         self.t = 0.0
         self.frame = 0

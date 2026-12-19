@@ -81,3 +81,20 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_focus_outline_falls_back_without_focus_visible_support():
+    from pathlib import Path
+
+    css = (
+        Path(__file__).parent.parent
+        / 'bruhos' / 'dashboard' / 'web' / 'styles.css'
+    ).read_text()
+    fallback = css.index('a:focus,')
+    guard = css.index('@supports selector(:focus-visible)')
+    # Plain :focus outline must come first so browsers that do not know
+    # :focus-visible (and would drop a rule naming it) still show focus.
+    assert fallback < guard
+    guarded = css[guard:]
+    assert ':focus:not(:focus-visible)' in guarded
+    assert 'a:focus-visible,' in guarded

@@ -450,6 +450,37 @@ footer p {
     height: 455px;
   }
 }
+/* Tall, narrow windows (portrait monitors, split-screen) wider than the
+   760px breakpoint otherwise keep the desktop two-column hero and
+   four-column runtime strip squeezed into a narrow column. Stack them
+   and use the available height instead. */
+@media (max-aspect-ratio: 3/4) and (min-width: 761px) {
+  .shell {
+    max-width: 960px;
+  }
+  .hero {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+  .hero-copy {
+    padding-bottom: 8px;
+  }
+  .portrait {
+    height: 340px;
+  }
+  .portrait img {
+    height: 320px;
+  }
+  .runtime-strip {
+    grid-template-columns: 1fr 1fr;
+  }
+  footer {
+    flex-direction: column;
+  }
+  .footer-info {
+    text-align: left;
+  }
+}
 @media (max-width: 760px) {
   .nav {
     height: 78px;

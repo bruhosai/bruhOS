@@ -81,3 +81,19 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_short_landscape_compacts_hero():
+    from pathlib import Path
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    marker = '@media (orientation: landscape) and (max-height: 500px)'
+    assert marker in css
+    block = css.split(marker, 1)[1].split('@media (prefers-reduced-motion', 1)[0]
+    # Short landscape (e.g. 844x390) must not keep the 96px nav + 440px hero,
+    # which alone exceed the viewport height before the activity panel.
+    assert 'height: 64px' in block
+    assert 'min-height: 0' in block
+    assert 'height: 240px' in block
+    # Tall landscape / portrait layouts stay untouched: the rule is
+    # height-gated, and it comes after the width breakpoints it overrides.
+    assert css.index(marker) > css.index('@media (max-width: 440px)')

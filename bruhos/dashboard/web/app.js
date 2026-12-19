@@ -132,4 +132,11 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+const langPseudoSupported =
+  typeof CSS !== "undefined" &&
+  typeof CSS.supports === "function" &&
+  CSS.supports("selector(:lang(en))");
+$("lang-pseudo").textContent = langPseudoSupported
+  ? "CSS :lang() supported"
+  : "CSS :lang() unsupported";
 poll();

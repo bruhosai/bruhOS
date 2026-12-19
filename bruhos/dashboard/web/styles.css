@@ -609,3 +609,20 @@ footer p {
     scroll-behavior: auto;
   }
 }
+@media (scan: interlace) {
+  /* 1px horizontal rules flicker on interlaced displays (e.g. a TV next
+     to the robot); thicken the console's hairlines there. Progressive
+     displays keep the current 1px styling. */
+  .runtime-strip {
+    border-top-width: 2px;
+    border-bottom-width: 2px;
+  }
+  .activity-panel,
+  .filters {
+    border-width: 2px;
+  }
+  .panel-head,
+  .episode {
+    border-bottom-width: 2px;
+  }
+}

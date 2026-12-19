@@ -81,3 +81,20 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_interlaced_displays_thicken_hairline_borders():
+    from pathlib import Path
+
+    css = (
+        Path(__file__).parent.parent
+        / 'bruhos' / 'dashboard' / 'web' / 'styles.css'
+    ).read_text()
+    block = css.split('@media (scan: interlace)', 1)[1]
+    assert '.runtime-strip' in block
+    assert 'border-top-width: 2px' in block
+    assert 'border-bottom-width: 2px' in block
+    assert '.activity-panel' in block
+    assert 'border-width: 2px' in block
+    assert '.panel-head' in block
+    assert '.episode' in block

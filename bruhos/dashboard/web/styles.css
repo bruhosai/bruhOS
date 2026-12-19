@@ -609,3 +609,15 @@ footer p {
     scroll-behavior: auto;
   }
 }
+
+@media (resolution: 1dppx) {
+  .panel-head {
+    border-bottom-color: #2443d840;
+  }
+  .episode {
+    border-bottom-color: #2443d838;
+  }
+  .filters {
+    border-color: #2443d838;
+  }
+}

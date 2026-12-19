@@ -295,6 +295,34 @@ summary:focus-visible {
   background: #fff;
   box-shadow: 0 2px 8px #13246e0c;
 }
+.min-steps {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px 0 10px;
+  color: var(--cobalt-d);
+  white-space: nowrap;
+}
+#min-steps {
+  width: 52px;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #2443d833;
+  border-radius: 999px;
+  padding: 5px 8px;
+}
+#min-steps:in-range {
+  border-color: #355f69;
+}
+#min-steps:out-of-range {
+  border-color: #b3261e;
+  background: #fdecea;
+}
+#min-steps:focus-visible {
+  outline: 3px solid var(--cobalt-d);
+  outline-offset: 2px;
+}
 .episode {
   margin: 0 26px;
   border-bottom: 1px solid #2443d81a;

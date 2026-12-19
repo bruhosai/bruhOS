@@ -133,3 +133,18 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+// Detection only: the console uses no custom elements, so no :defined
+// rule is applied. Report whether this browser supports the :defined
+// pseudo-class (matches built-in elements and custom elements that have
+// been defined/upgraded), so e.g. not-yet-defined custom elements could
+// be hidden until upgrade in pure CSS where supported instead of needing
+// JS-added classes. CSS.supports is not gated on a secure context, so a
+// plain-http LAN origin reports the same result.
+const definedPseudoSupported =
+  typeof CSS !== "undefined" &&
+  typeof CSS.supports === "function" &&
+  CSS.supports("selector(:defined)");
+$("defined-pseudo").textContent = definedPseudoSupported
+  ? ":defined supported"
+  : ":defined unsupported";

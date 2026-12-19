@@ -21,7 +21,11 @@ class Detection:
     def matches(self, target: str) -> bool:
         """`red_block`, `red`, `block`, `box` all resolve against label/color."""
         tokens = {t for t in target.lower().replace("-", "_").split("_") if t and t not in {"the", "one"}}
-        have = {self.label.lower()} | ({self.color.lower()} if self.color else set())
+        # Labels can be multi-word ("water_bottle" from the eliza bridge, whose
+        # advertised name is "red_water_bottle"): tokenize them the same way as
+        # the target, or the exact advertised name never matches.
+        have = {t for word in (self.label, self.color or "")
+                for t in word.lower().replace("-", "_").replace(" ", "_").split("_") if t}
         return bool(tokens) and tokens <= have
 
 

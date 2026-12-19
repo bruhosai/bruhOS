@@ -36,11 +36,24 @@ button {
   font: inherit;
   cursor: pointer;
 }
-a:focus-visible,
-button:focus-visible,
-summary:focus-visible {
+a:focus,
+button:focus,
+summary:focus {
   outline: 3px solid var(--cobalt-d);
   outline-offset: 5px;
+}
+@supports selector(:focus-visible) {
+  a:focus:not(:focus-visible),
+  button:focus:not(:focus-visible),
+  summary:focus:not(:focus-visible) {
+    outline: none;
+  }
+  a:focus-visible,
+  button:focus-visible,
+  summary:focus-visible {
+    outline: 3px solid var(--cobalt-d);
+    outline-offset: 5px;
+  }
 }
 ::selection {
   background: var(--cobalt);

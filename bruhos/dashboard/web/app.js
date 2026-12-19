@@ -132,4 +132,11 @@ async function poll() {
   await update();
   setTimeout(poll, 2000);
 }
+const dirPseudoSupported =
+  typeof CSS !== "undefined" &&
+  typeof CSS.supports === "function" &&
+  CSS.supports("selector(:dir(rtl))");
+$("dir-pseudo").textContent = dirPseudoSupported
+  ? "CSS :dir() supported"
+  : "CSS :dir() unsupported";
 poll();

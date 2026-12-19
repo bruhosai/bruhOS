@@ -117,3 +117,15 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+@pytest.mark.parametrize("payload", [
+    {"choices": []},
+    {"error": {"message": "bad model"}},
+    {"choices": [{"message": {"content": None}}]},
+])
+def test_openai_response_without_message_content_is_integration_error(payload):
+    planner = OpenAICompatPlanner(base_url="https://h/v1", api_key="<redacted>",
+                                  transport=lambda *a: json.dumps(payload).encode())
+    with pytest.raises(IntegrationError):
+        planner.plan("Wave.", SimBody().observe(), [])

@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -81,3 +82,15 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_pointer_none_adaptation_for_keyboard_only_input():
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    assert '@media (pointer: none)' in css
+    block = css.split('@media (pointer: none)', 1)[1]
+    # Focus is the only navigation cue without a pointer.
+    assert 'outline-width: 4px' in block
+    assert 'scroll-padding-top: 24px' in block
+    # Sequential-focus targets get more room.
+    assert '.filters button' in block
+    assert 'padding: 12px 16px' in block

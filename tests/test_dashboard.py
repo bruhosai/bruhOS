@@ -81,3 +81,23 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_default_filter_marked_with_default_pseudo_class():
+    from pathlib import Path
+    web = Path(__file__).parent.parent / 'bruhos' / 'dashboard' / 'web'
+    html = (web / 'index.html').read_text()
+    # "All" must be the filter form's first (default) submit button, which
+    # is what CSS :default matches; the other filters stay plain buttons.
+    assert '<form' in html and 'id="filter-form"' in html
+    assert html.count('type="submit"') == 1
+    submit = html.split('type="submit"', 1)[1].split('>', 1)[0]
+    assert 'data-filter="all"' in submit
+    css = (web / 'styles.css').read_text()
+    assert '@supports selector(.filters button:default)' in css
+    assert '.filters button:default' in css
+    js = (web / 'app.js').read_text()
+    assert 'selector(.filters button:default)' in js
+    # Submitting the default button must not reload the console.
+    assert '$("filter-form").addEventListener("submit"' in js
+    assert 'event.preventDefault()' in js

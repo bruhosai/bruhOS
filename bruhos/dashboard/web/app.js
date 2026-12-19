@@ -76,6 +76,22 @@ function renderEpisodes() {
     list.append(detail);
   }
 }
+// Feature-detect :default so the default-filter marker in styles.css only
+// applies where the pseudo-class is actually understood.
+if (window.CSS?.supports?.("selector(.filters button:default)"))
+  document.documentElement.dataset.defaultSelector = "supported";
+// "All" is the filter form's default submit button; submitting it (click
+// or implicit submission) selects the default filter without reloading.
+$("filter-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  selected = "all";
+  for (const other of document.querySelectorAll("[data-filter]"))
+    other.setAttribute(
+      "aria-pressed",
+      String(other.dataset.filter === "all"),
+    );
+  renderEpisodes();
+});
 for (const button of document.querySelectorAll("[data-filter]")) {
   button.addEventListener("click", () => {
     selected = button.dataset.filter;

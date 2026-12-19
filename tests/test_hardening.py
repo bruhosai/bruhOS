@@ -116,3 +116,23 @@ def test_dashboard_refuses_foreign_host_headers(dashboard, host):
 @pytest.mark.parametrize("host", ["127.0.0.1:{port}", "localhost:{port}", "127.0.0.1:8876", "[::1]:{port}"])
 def test_dashboard_answers_loopback_and_ssh_tunnel(dashboard, host):
     assert _status(dashboard, host.format(port=dashboard)) == 200
+
+
+def test_color_blob_detector_can_label_the_box():
+    """Delivery plans walk_toward("box"); perception must be able to emit a box.
+
+    With only the single default label every TonyPi detection was
+    ``<color>_block``, so ``obs.find("box")`` could never match and
+    put-in-box episodes failed after a full scan on hardware.
+    """
+    from bruhos.body.perception import ColorBlobDetector
+    from bruhos.schemas import Detection
+
+    detector = ColorBlobDetector(labels={"black": "box"})
+    assert detector.label_for("black") == "box"
+    assert detector.label_for("red") == "block"
+    box = Detection(detector.label_for("black"), "black")
+    assert box.matches("box")
+    assert not box.matches("block")
+    # Unconfigured detectors keep the previous behavior.
+    assert ColorBlobDetector().label_for("black") == "block"

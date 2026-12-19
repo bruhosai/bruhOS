@@ -59,8 +59,11 @@ class TonyPiBody(Body):
             self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, cam.get("width", 640))
             self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, cam.get("height", 480))
             model = CameraModel(cam.get("width", 640), cam.get("height", 480), cam.get("hfov_deg", 62.0))
-            hsv = cfg.get("perception", {}).get("hsv")
-            self.detector = ColorBlobDetector(model, **({"hsv": hsv} if hsv else {}))
+            perception = cfg.get("perception", {})
+            hsv = perception.get("hsv")
+            labels = perception.get("labels") or {}
+            self.detector = ColorBlobDetector(
+                model, labels=labels, **({"hsv": hsv} if hsv else {}))
             self.line = LineDetector()
         imu = cfg.get("imu", {})
         if imu.get("enabled", True):

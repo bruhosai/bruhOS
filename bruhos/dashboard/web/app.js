@@ -84,6 +84,10 @@ for (const button of document.querySelectorAll("[data-filter]")) {
     renderEpisodes();
   });
 }
+// Only visible under @media (nav-controls: none); see styles.css.
+$("nav-back")?.addEventListener("click", () => {
+  if (window.history.length > 1) window.history.back();
+});
 async function update() {
   try {
     const response = await fetch("/status", {

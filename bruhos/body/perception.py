@@ -6,6 +6,7 @@ tasks need. YOLO / MediaPipe detectors plug in by implementing ``Detector``.
 
 from __future__ import annotations
 
+import copy
 import math
 from dataclasses import dataclass, field
 from typing import Protocol
@@ -50,6 +51,12 @@ class ColorBlobDetector:
     label: str = "block"
     size_m: float = 0.04                 # TonyPi tabletop blocks are ~4 cm
     min_area_px: int = 300
+
+    def __post_init__(self) -> None:
+        # Calibration is tuned per detector/lighting: never alias the caller's
+        # ranges (or DEFAULT_HSV, which the default_factory only shallow-copies),
+        # so retuning one detector cannot silently retune every later one.
+        self.hsv = copy.deepcopy(self.hsv)
 
     def detect(self, frame) -> list[Detection]:
         import cv2

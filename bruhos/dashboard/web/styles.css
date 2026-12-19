@@ -609,3 +609,21 @@ footer p {
     scroll-behavior: auto;
   }
 }
+/* Only fast-refresh displays can render intermediate frames smoothly;
+   slow/none-update displays (e.g. e-ink) keep instant state changes. */
+@media (update: fast) and (prefers-reduced-motion: no-preference) {
+  .pill {
+    transition: background-color 0.15s ease;
+  }
+  .filters button {
+    transition:
+      background-color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+  .episode-title {
+    transition: color 0.15s ease;
+  }
+  .skip {
+    transition: transform 0.15s ease;
+  }
+}

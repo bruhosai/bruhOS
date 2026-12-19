@@ -81,3 +81,19 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_fast_update_display_transitions():
+    from pathlib import Path
+
+    css = (
+        Path(__file__).parents[1] / 'bruhos' / 'dashboard' / 'web' / 'styles.css'
+    ).read_text()
+    block = css.split('@media (update: fast)', 1)[1]
+    assert '(prefers-reduced-motion: no-preference)' in block
+    for selector in ('.pill', '.filters button', '.episode-title', '.skip'):
+        assert selector in block
+    assert block.count('transition:') == 4
+    # Transitions must not leak outside the fast-update block, so
+    # slow/none-update displays keep instant state changes.
+    assert 'transition:' not in css.split('@media (update: fast)', 1)[0]

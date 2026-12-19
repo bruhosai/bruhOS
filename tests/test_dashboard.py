@@ -81,3 +81,19 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+
+def test_filter_buttons_disabled_until_episodes_exist():
+    from pathlib import Path
+    web = Path(__file__).resolve().parents[1] / 'bruhos' / 'dashboard' / 'web'
+    html = (web / 'index.html').read_text()
+    # All three filter buttons start disabled: with no episodes loaded
+    # (connecting, disconnected, or empty) filtering is a no-op.
+    assert html.count('data-filter=') == 3
+    assert html.count('disabled') == 3
+    js = (web / 'app.js').read_text()
+    assert 'button.disabled = !data.episodes.length' in js
+    css = (web / 'styles.css').read_text()
+    assert '.filters button:disabled' in css
+    assert 'cursor: not-allowed' in css

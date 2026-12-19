@@ -1,4 +1,5 @@
 from functools import partial
+from pathlib import Path
 from http.server import ThreadingHTTPServer
 import json
 import threading
@@ -81,3 +82,10 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_horizontal_viewport_segments_layout():
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    assert '@media (horizontal-viewport-segments: 2)' in css
+    assert 'max-width: env(viewport-segment-width 0 0, 100%)' in css
+    assert 'margin-left: env(viewport-segment-left 0 0, 0px)' in css

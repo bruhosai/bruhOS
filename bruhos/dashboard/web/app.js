@@ -133,3 +133,17 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+// Detection only: empty states are rendered with the .empty class, so no
+// :empty rule is applied. Report whether this browser supports the :empty
+// pseudo-class (matches elements with no children, including no text), so
+// truly empty detail values can be styled or hidden via :empty where
+// supported instead of needing a JS-added class. CSS.supports is not gated
+// on a secure context, so a plain-http LAN origin reports the same result.
+const emptyPseudoSupported =
+  typeof CSS !== "undefined" &&
+  typeof CSS.supports === "function" &&
+  CSS.supports("selector(:empty)");
+$("empty-pseudo").textContent = emptyPseudoSupported
+  ? ":empty supported"
+  : ":empty unsupported";

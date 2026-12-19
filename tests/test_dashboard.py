@@ -81,3 +81,22 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_connecting_progress_is_indeterminate_until_connected():
+    from pathlib import Path
+    web = Path(__file__).parent.parent / 'bruhos' / 'dashboard' / 'web'
+    html = (web / 'index.html').read_text()
+    # No value attribute: a <progress> without one is indeterminate, which
+    # matches the unknown wait for the first /status response.
+    assert '<progress' in html and 'id="connecting"' in html
+    progress = html.split('<progress', 1)[1].split('>', 1)[0]
+    assert 'value=' not in progress
+    # app.js writes to the pill's lastElementChild, so the label stays last.
+    assert html.index('id="connecting"') < html.index('Connecting to trace console</span>')
+    css = (web / 'styles.css').read_text()
+    assert '#connecting:indeterminate' in css
+    assert '#connecting[hidden]' in css
+    js = (web / 'app.js').read_text()
+    assert '$("connecting").hidden = true' in js   # connected
+    assert '$("connecting").hidden = false' in js  # disconnected / waiting

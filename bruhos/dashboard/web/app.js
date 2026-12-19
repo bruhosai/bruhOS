@@ -133,3 +133,19 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 poll();
+
+// Detection only: the first episode row is not styled specially today (only
+// .episode:last-child drops its border), so no :first-of-type rule is
+// applied. Report whether this browser supports the :first-of-type
+// pseudo-class (first sibling of its element type, unlike :first-child
+// which fails if a different-type sibling such as the .empty div comes
+// first), so the first <details> episode could be styled in pure CSS where
+// supported instead of needing a JS-added class. CSS.supports is not gated
+// on a secure context, so a plain-http LAN origin reports the same result.
+const firstOfTypePseudoSupported =
+  typeof CSS !== "undefined" &&
+  typeof CSS.supports === "function" &&
+  CSS.supports("selector(:first-of-type)");
+$("first-of-type-pseudo").textContent = firstOfTypePseudoSupported
+  ? ":first-of-type supported"
+  : ":first-of-type unsupported";

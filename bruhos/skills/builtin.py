@@ -159,7 +159,11 @@ def follow_line(ctx: SkillContext, args: dict) -> Outcome:
 def grab(ctx: SkillContext, args: dict) -> Outcome:
     if not ctx.body.act("grab"):
         obs = ctx.body.observe()
-        return _fallen(obs) or Outcome(Status.FAILED, "nothing in reach" if not obs.holding else "hand full")
+        if (f := _fallen(obs)):
+            return f
+        if ctx.should_stop():
+            return Outcome(Status.STOPPED, "stop requested")
+        return Outcome(Status.FAILED, "nothing in reach" if not obs.holding else "hand full")
     obs = ctx.body.observe()
     return _fallen(obs) or Outcome(Status.OK, f"holding {obs.holding}", {"holding": obs.holding})
 
@@ -169,8 +173,13 @@ def release(ctx: SkillContext, args: dict) -> Outcome:
     before = ctx.body.observe().holding
     if not ctx.body.act("release"):
         obs = ctx.body.observe()
-        return _fallen(obs) or Outcome(Status.FAILED, "hand empty")
-    return Outcome(Status.OK, f"released {before}", {"released": before})
+        if (f := _fallen(obs)):
+            return f
+        if ctx.should_stop():
+            return Outcome(Status.STOPPED, "stop requested")
+        return Outcome(Status.FAILED, "hand empty")
+    obs = ctx.body.observe()
+    return _fallen(obs) or Outcome(Status.OK, f"released {before}", {"released": before})
 
 
 @skill(SkillSpec("kick", "Kick with the given foot.",

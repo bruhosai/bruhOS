@@ -81,3 +81,14 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_indexed_color_displays_get_flat_fallback():
+    from bruhos.dashboard import WEB
+    css = (WEB/'styles.css').read_text()
+    # Truecolor reports color-index 0, so the fallback must exclude it;
+    # a bare max-color-index query would flatten every modern display.
+    assert '@media (min-color-index: 1) and (max-color-index: 256)' in css
+    block = css.split('@media (min-color-index: 1) and (max-color-index: 256)', 1)[1]
+    assert '.sky' in block and 'display: none' in block
+    assert 'background: #fff' in block

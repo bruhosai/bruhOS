@@ -609,3 +609,67 @@ footer p {
     scroll-behavior: auto;
   }
 }
+
+/* Indexed-color displays (a palette of at most 256 entries) dither the
+   gradients and translucent layers above into noise and wash out the pale
+   text. Flatten to solid colours there. Truecolor displays report a
+   color-index of 0, so the min guard keeps this from matching them. */
+@media (min-color-index: 1) and (max-color-index: 256) {
+  body {
+    background: #fff;
+    color: var(--cobalt-d);
+  }
+  .sky,
+  .halo,
+  .ghost {
+    display: none;
+  }
+  .portrait img {
+    filter: none;
+  }
+  .hero h1 span,
+  .intro,
+  #mode,
+  .label,
+  .refresh {
+    color: var(--cobalt-d);
+  }
+  .pill,
+  .status-pill {
+    border: 1px solid var(--cobalt-d);
+    background: #fff;
+    color: var(--cobalt-d);
+  }
+  .status-pill i {
+    background: var(--cobalt-d);
+  }
+  .status-pill.offline {
+    background: #fff;
+  }
+  .status-pill.offline i {
+    background: #8b4a31;
+  }
+  .runtime-strip,
+  footer {
+    border-color: var(--cobalt-d);
+  }
+  .activity-panel {
+    background: #fff;
+    border-color: var(--cobalt-d);
+    box-shadow: none;
+  }
+  .filters {
+    background: #fff;
+    border-color: var(--cobalt-d);
+  }
+  .filters button[aria-pressed="true"] {
+    background: var(--sky-l);
+    box-shadow: none;
+  }
+  .episode {
+    border-bottom-color: #43588e;
+  }
+  .episode-icon {
+    background: var(--sky-l);
+  }
+}

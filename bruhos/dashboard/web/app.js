@@ -93,6 +93,7 @@ async function update() {
     if (!response.ok) throw new Error("Status unavailable");
     const data = await response.json();
     $("connection").classList.remove("offline");
+    $("connecting").hidden = true;
     $("connection").lastElementChild.textContent = "Trace console connected";
     $("mode").textContent = "SAVED EPISODES · READ ONLY";
     $("version").textContent = `bruhOS ${data.version}`;
@@ -114,6 +115,7 @@ async function update() {
     }
   } catch {
     $("connection").classList.add("offline");
+    $("connecting").hidden = false;
     $("connection").lastElementChild.textContent = "Trace console disconnected";
     $("refresh").textContent = episodes.length
       ? "SHOWING LAST RECEIVED DATA"

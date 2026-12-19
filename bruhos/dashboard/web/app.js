@@ -96,6 +96,8 @@ async function update() {
     $("connection").lastElementChild.textContent = "Trace console connected";
     $("mode").textContent = "SAVED EPISODES · READ ONLY";
     $("version").textContent = `bruhOS ${data.version}`;
+    for (const button of document.querySelectorAll("[data-filter]"))
+      button.disabled = !data.episodes.length;
     $("total").textContent = data.episodes.length;
     $("episode-label").textContent =
       data.episodes.length === 1 ? "recent episode" : "recent episodes";

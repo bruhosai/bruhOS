@@ -81,3 +81,24 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_dashboard_nav_controls_none_reveals_back_button():
+    from pathlib import Path
+    web = Path(__file__).parents[1] / 'bruhos/dashboard/web'
+    css = (web / 'styles.css').read_text()
+    html = (web / 'index.html').read_text()
+    js = (web / 'app.js').read_text()
+    # Hidden by default: normal tabs (browser back control present, or the
+    # media feature unsupported) must not gain a duplicate back button.
+    assert '.nav-back {' in css
+    assert 'display: none;' in css.split('.nav-back {', 1)[1].split('}', 1)[0]
+    marker = '@media (nav-controls: none)'
+    assert marker in css
+    block = css.split(marker, 1)[1]
+    assert '.nav-back' in block and 'display: inline-flex;' in block
+    # Narrow no-nav-controls viewports drop the brand wordmark so brand,
+    # back button, and GitHub pill still fit one row.
+    assert '@media (nav-controls: none) and (max-width: 760px)' in css
+    assert 'id="nav-back"' in html and 'class="nav-back"' in html
+    assert '$("nav-back")' in js and 'window.history.back()' in js

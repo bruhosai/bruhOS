@@ -81,3 +81,14 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_lone_episode_uses_only_of_type():
+    from pathlib import Path
+    web = Path(__file__).resolve().parents[1] / 'bruhos' / 'dashboard' / 'web'
+    css = (web / 'styles.css').read_text()
+    js = (web / 'app.js').read_text()
+    assert '@supports selector(details:only-of-type)' in css
+    assert '#episodes > .episode:only-of-type' in css
+    assert 'selector(details:only-of-type)' in js
+    assert 'onlyOfTypeSelector' in js

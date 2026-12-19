@@ -6,6 +6,8 @@ const node = (tag, text, className) => {
   if (className) element.className = className;
   return element;
 };
+if (window.CSS?.supports?.("selector(details:only-of-type)"))
+  document.documentElement.dataset.onlyOfTypeSelector = "supported";
 let episodes = [];
 let selected = "all";
 let lastEpisodes = "";

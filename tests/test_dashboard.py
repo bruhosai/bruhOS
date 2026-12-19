@@ -81,3 +81,12 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_short_viewport_compacts_hero():
+    from pathlib import Path
+    css = (Path(__file__).parents[1] / 'bruhos/dashboard/web/styles.css').read_text()
+    block = css.split('@media (max-height: 500px) and (min-width: 761px)', 1)[1]
+    assert '.hero {' in block and 'min-height: 0' in block
+    assert '.nav {' in block and 'height: 64px' in block
+    assert '.portrait img {' in block and 'height: 240px' in block

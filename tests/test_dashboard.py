@@ -81,3 +81,17 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_gradient_sky_gated_on_min_color_depth():
+    from pathlib import Path
+    css = (Path(__file__).parent.parent / 'bruhos/dashboard/web/styles.css').read_text()
+    base, _, gated = css.partition('@media (min-color: 8)')
+    assert gated, 'min-color media query missing'
+    # Low colour-depth displays get the flat sky/halo, no banded gradients.
+    assert 'linear-gradient' not in base
+    assert 'radial-gradient' not in base
+    assert 'background: #3a8fec' in base
+    # Full-depth displays keep the original gradient treatment.
+    assert 'linear-gradient(155deg, #3a8fec' in gated
+    assert 'radial-gradient(' in gated

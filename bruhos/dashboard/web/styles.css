@@ -24,9 +24,8 @@ body {
   position: fixed;
   inset: 0;
   z-index: -1;
-  background:
-    radial-gradient(ellipse at 75% 23%, #e2f4ffad, transparent 50%),
-    linear-gradient(155deg, #3a8fec 0%, #64b1f2 44%, #b4e0ff 100%);
+  /* Flat by default: multi-stop gradients band badly below 8 bits/component. */
+  background: #3a8fec;
 }
 a {
   color: inherit;
@@ -177,12 +176,7 @@ summary:focus-visible {
   position: absolute;
   inset: 6%;
   border-radius: 50%;
-  background: radial-gradient(
-    closest-side,
-    #ffffff99,
-    #d4eeff40 55%,
-    transparent 95%
-  );
+  background: #ffffff40;
 }
 .ghost {
   position: absolute;
@@ -607,5 +601,22 @@ footer p {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+}
+
+@media (min-color: 8) {
+  /* 8+ bits per colour component can render the gradients without banding. */
+  .sky {
+    background:
+      radial-gradient(ellipse at 75% 23%, #e2f4ffad, transparent 50%),
+      linear-gradient(155deg, #3a8fec 0%, #64b1f2 44%, #b4e0ff 100%);
+  }
+  .halo {
+    background: radial-gradient(
+      closest-side,
+      #ffffff99,
+      #d4eeff40 55%,
+      transparent 95%
+    );
   }
 }

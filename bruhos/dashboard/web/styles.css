@@ -604,6 +604,15 @@ footer p {
     line-height: 1.6;
   }
 }
+@media (any-pointer: fine) {
+  .filters button:not([aria-pressed="true"]):hover {
+    background: #ffffff99;
+  }
+  #any-pointer[data-fine-pointer="true"] {
+    color: var(--cobalt-d);
+    font-weight: 600;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

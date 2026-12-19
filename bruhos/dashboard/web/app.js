@@ -128,6 +128,17 @@ async function update() {
       );
   }
 }
+const anyFinePointer = window.matchMedia("(any-pointer: fine)");
+function renderAnyPointer() {
+  const element = $("any-pointer");
+  if (!element) return;
+  element.textContent = anyFinePointer.matches
+    ? "FINE POINTER AVAILABLE"
+    : "NO FINE POINTER";
+  element.dataset.finePointer = String(anyFinePointer.matches);
+}
+renderAnyPointer();
+anyFinePointer.addEventListener?.("change", renderAnyPointer);
 async function poll() {
   await update();
   setTimeout(poll, 2000);

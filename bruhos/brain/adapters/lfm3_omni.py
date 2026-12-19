@@ -9,7 +9,7 @@ Same schema and frame handling as the Qwen-VL adapter. What a ~2B model needs on
   turns a plan of a few seconds into ~50 s on a Pi 5.
 - The reply is constrained by a JSON schema built from the skill catalog, so skill names, arg names
   and arg choices outside the whitelist cannot be generated at all. The catalog is not changed.
-- A short plain-text prompt (object names, distances, holding) instead of the full observation JSON,
+- A short plain-text prompt (object names, distances, holding, fallen) instead of the full observation JSON,
   and a few worked examples as chat turns. They use objects the sim and the eval never contain.
 
 ``--swa-full`` keeps the system prompt (the skill catalog) cached across requests; without it the
@@ -29,9 +29,11 @@ from .qwen_vl import QwenVLPlanner
 _JSON_TYPES = {"str": "string", "int": "integer", "float": "number", "bool": "boolean"}
 
 
-def _ask(objects: list[tuple[str, float]], instruction: str, holding: str | None = None) -> str:
+def _ask(objects: list[tuple[str, float]], instruction: str, holding: str | None = None,
+         fallen: bool = False) -> str:
     seen = [{"name": n, "distance_m": d} for n, d in objects]
-    return f"Observation: {json.dumps({'objects': seen, 'holding': holding})}\nInstruction: {instruction}"
+    return (f"Observation: {json.dumps({'objects': seen, 'holding': holding, 'fallen': fallen})}"
+            f"\nInstruction: {instruction}")
 
 
 def _plan(*calls: tuple[str, dict[str, Any]]) -> str:
@@ -87,7 +89,8 @@ class LFM3OmniPlanner(QwenVLPlanner):
         self.constrain = constrain
 
     def user_content(self, instruction: str, obs: Observation) -> Any:
-        text = _ask([(o.name, o.distance_m) for o in obs.objects], instruction, obs.holding)
+        text = _ask([(o.name, o.distance_m) for o in obs.objects], instruction, obs.holding,
+                    obs.imu.fallen)
         jpeg = self.frame_provider() if self.frame_provider else None
         if not jpeg:
             return text

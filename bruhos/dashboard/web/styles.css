@@ -79,6 +79,19 @@ summary:focus-visible {
   align-items: center;
   gap: 22px;
 }
+.nav-back {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid #ffffff80;
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+}
 .console {
   text-transform: uppercase;
   letter-spacing: 0.12em;
@@ -607,5 +620,27 @@ footer p {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+}
+/* No browser-provided back control (embedded/standalone webview): reveal
+   the in-page back button. Unsupported browsers ignore the query and keep
+   it hidden, so normal tabs are unchanged. */
+@media (nav-controls: none) {
+  .nav-back {
+    display: inline-flex;
+  }
+}
+@media (nav-controls: none) and (max-width: 760px) {
+  .nav {
+    gap: 10px;
+  }
+  .brand span {
+    display: none;
+  }
+  .nav-back {
+    padding: 10px 12px;
+  }
+  .pill {
+    padding: 10px 14px;
   }
 }

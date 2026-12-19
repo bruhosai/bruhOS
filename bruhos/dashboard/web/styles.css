@@ -609,3 +609,14 @@ footer p {
     scroll-behavior: auto;
   }
 }
+@media (update: none) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

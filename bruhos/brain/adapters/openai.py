@@ -9,7 +9,7 @@ import urllib.request
 from typing import Any, Callable
 
 from bruhos._net import require_secure
-from bruhos.brain.base import Planner, parse_plan
+from bruhos.brain.base import IntegrationError, Planner, parse_plan
 from bruhos.schemas import Observation, SkillCall
 
 SYSTEM_PROMPT = """You are the planner of bruhOS, a skill operating system on a small humanoid robot.
@@ -91,7 +91,12 @@ class OpenAICompatPlanner(Planner):
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
         raw = self.transport(f"{self.base_url}/chat/completions", headers, json.dumps(payload).encode(), self.timeout)
-        content = json.loads(raw)["choices"][0]["message"]["content"]
+        try:
+            content = json.loads(raw)["choices"][0]["message"]["content"]
+        except (ValueError, KeyError, IndexError, TypeError) as e:
+            raise IntegrationError(f"brain response has no message content: {e!r}") from e
+        if not isinstance(content, str):
+            raise IntegrationError(f"brain message content is not text: {content!r}")
         return parse_plan(content)
 
     def plan(self, instruction: str, obs: Observation, catalog: list[dict[str, Any]]) -> list[SkillCall]:

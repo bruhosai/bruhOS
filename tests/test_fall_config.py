@@ -25,6 +25,8 @@ def test_mpu6050_refuses_forward_sign_that_zeroes_or_scales_pitch(forward_sign):
 @pytest.mark.parametrize("body", [
     {"fall_deg": 0}, {"fall_deg": 90.0}, {"fall_deg": 120.0}, {"fall_deg": math.nan},
     {"fall_deg": True}, {"forward_sign": 0}, {"forward_sign": 0.5}, {"forward_sign": 2},
+    # int() before the check would let these through as 1:
+    {"forward_sign": True}, {"forward_sign": 1.9}, {"forward_sign": -1.5},
 ])
 def test_bridge_refuses_fall_config_that_disables_detection(body):
     # Refused before connecting: the URL is never dialed.

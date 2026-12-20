@@ -65,9 +65,13 @@ class ElizaBridgeBody(Body):
         if isinstance(fall_deg, bool) or not math.isfinite(float(fall_deg)) or not 0 < float(fall_deg) < 90:
             raise ValueError(f"[body] fall_deg must be between 0 and 90, got {fall_deg!r}")
         self.fall_deg = float(fall_deg)
-        self.forward_sign = int(body.get("forward_sign", 1))
-        if self.forward_sign not in (1, -1):
-            raise ValueError(f"[body] forward_sign must be 1 or -1, got {body.get('forward_sign')!r}")
+        # Validate the original value, not int(value): int(True) is 1 and
+        # int(1.9) is 1, so checking after conversion let bool and
+        # fractional signs through the +-1 guard.
+        forward_sign = body.get("forward_sign", 1)
+        if isinstance(forward_sign, bool) or forward_sign not in (1, -1):
+            raise ValueError(f"[body] forward_sign must be 1 or -1, got {forward_sign!r}")
+        self.forward_sign = int(forward_sign)
         self.allow_insecure = bool(body.get("allow_insecure", False))
         walk = cfg.get("walk", {})
         self.walk = {

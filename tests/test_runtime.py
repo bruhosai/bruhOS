@@ -93,3 +93,45 @@ def test_failed_sink_does_not_crash():
 def test_out_of_scope_instruction_has_no_plan():
     ep = Runtime(SimBody(), RulesPlanner()).run("Do a backflip.")
     assert not ep.success and ep.end_reason == "no plan for instruction"
+
+
+def test_body_exception_halts_body_and_latches_stop():
+    """An exception escaping a primitive (SDK/bridge died mid-motion) must not
+    leave the body un-halted: the motion command may already be running."""
+    import pytest
+
+    class BoomBody(SimBody):
+        def __init__(self):
+            super().__init__()
+            self.halts = 0
+
+        def act(self, primitive):
+            raise OSError("sdk died mid-primitive")
+
+        def halt(self):
+            self.halts += 1
+            super().halt()
+
+    body = BoomBody()
+    rt = Runtime(body, RulesPlanner())
+    with pytest.raises(OSError, match="sdk died"):
+        rt.run("Wave hello.")
+    assert body.halts == 1
+    assert body._halted.is_set()
+    assert rt._stop.is_set()
+
+
+def test_body_exception_not_masked_when_halt_also_fails():
+    import pytest
+
+    class BoomBody(SimBody):
+        def act(self, primitive):
+            raise OSError("sdk died mid-primitive")
+
+        def halt(self):
+            raise RuntimeError("halt channel down")
+
+    rt = Runtime(BoomBody(), RulesPlanner())
+    with pytest.raises(OSError, match="sdk died"):
+        rt.run("Wave hello.")
+    assert rt._stop.is_set()

@@ -46,7 +46,18 @@ class TonyPiBody(Body):
         self.frame = 0
         self.holding: str | None = None
         self._last_seen: dict[str, Any] = {}
-        self._setup_sensors(cfg)
+        self.cap = self.detector = self.line = self.imu = None
+        try:
+            self._setup_sensors(cfg)
+        except BaseException:
+            # A half-built body is unreachable to the caller, so nothing else can
+            # release a camera/IMU opened before the failing sensor. Clean up
+            # here (without masking the setup error) so a retry can reopen them.
+            try:
+                self.close()
+            except Exception:
+                pass
+            raise
 
     def _setup_sensors(self, cfg: dict[str, Any]) -> None:
         cam = cfg.get("camera", {})

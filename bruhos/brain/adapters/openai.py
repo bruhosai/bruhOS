@@ -7,6 +7,7 @@ import os
 import urllib.error
 import urllib.request
 from typing import Any, Callable
+from urllib.parse import urlsplit
 
 from bruhos._net import require_secure
 from bruhos.brain.base import Planner, parse_plan
@@ -35,7 +36,23 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
                                      "redirects; set base_url to the final endpoint)", headers, fp)
 
 
-_opener = urllib.request.build_opener(_NoRedirect)
+def _build_http_opener() -> urllib.request.OpenerDirector:
+    """Build an HTTP(S)-only opener: excludes urllib's default FileHandler, DataHandler and FTPHandler."""
+    opener = urllib.request.OpenerDirector()
+    for handler in (
+        urllib.request.ProxyHandler(),
+        urllib.request.UnknownHandler(),
+        urllib.request.HTTPHandler(),
+        urllib.request.HTTPSHandler(),
+        urllib.request.HTTPDefaultErrorHandler(),
+        _NoRedirect(),
+        urllib.request.HTTPErrorProcessor(),
+    ):
+        opener.add_handler(handler)
+    return opener
+
+
+_opener = _build_http_opener()
 
 
 MAX_RESPONSE_BYTES = 4 << 20
@@ -43,6 +60,9 @@ PLACEHOLDER_KEYS = ("", "EMPTY")
 
 
 def http_post(url: str, headers: dict[str, str], body: bytes, timeout: float) -> bytes:
+    parsed = urlsplit(url) if isinstance(url, str) else None
+    if parsed is None or parsed.scheme.lower() not in ("http", "https") or not parsed.hostname:
+        raise ValueError(f"http_post only accepts http(s) URLs with a host, got {url!r}")
     req = urllib.request.Request(url, data=body, headers=headers, method="POST")
     with _opener.open(req, timeout=timeout) as r:
         data = r.read(MAX_RESPONSE_BYTES + 1)

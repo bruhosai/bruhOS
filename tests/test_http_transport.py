@@ -3,11 +3,14 @@
 import json
 import threading
 import urllib.error
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from bruhos.brain.adapters.openai import OpenAICompatPlanner, http_post
+from bruhos.brain.adapters.lerobot_policy import LeRobotPolicyPlanner
+from bruhos.brain.adapters.openai import OpenAICompatPlanner, _opener, http_post
+from bruhos.runtime import Runtime
 from bruhos.sim.kinematic import SimBody
 
 TOKEN = "Bearer test-only-not-a-real-key"
@@ -113,3 +116,42 @@ def test_planner_with_default_transport_does_not_leak(servers):
     with pytest.raises(urllib.error.HTTPError):
         planner.plan("Wave.", SimBody().observe(), [])
     assert other.requests == []
+
+
+def test_http_post_rejects_file_url(tmp_path):
+    plan_file = tmp_path / "plan.json"
+    plan_file.write_text('{"plan": [{"skill": "wave", "args": {}}]}')
+    with pytest.raises(ValueError, match=r"http\(s\)"):
+        http_post(plan_file.as_uri(), {"Content-Type": "application/json"}, b"{}", 5)
+
+
+@pytest.mark.parametrize("url", [
+    "data:application/json,%7B%22plan%22%3A%5B%5D%7D",
+    "ftp://127.0.0.1/v1/chat/completions",
+    "ws://127.0.0.1:9100/v1/chat/completions",
+    "http:///v1/chat/completions",
+    "127.0.0.1:8000/v1/chat/completions",
+    "",
+])
+def test_http_post_rejects_non_http_and_hostless_urls(url):
+    with pytest.raises(ValueError, match=r"http\(s\)"):
+        http_post(url, {"Content-Type": "application/json"}, b"{}", 5)
+
+
+def test_opener_excludes_local_and_non_http_handlers():
+    forbidden = (urllib.request.FileHandler, urllib.request.DataHandler, urllib.request.FTPHandler)
+    assert not any(isinstance(h, forbidden) for h in _opener.handlers)
+
+
+def test_runtime_rejects_file_and_data_policy_urls(tmp_path):
+    plan_file = tmp_path / "plan.json"
+    plan_file.write_text('{"plan": [{"skill": "wave", "args": {}}]}')
+    for url in (
+        plan_file.as_uri(),
+        "data:application/json,%7B%22plan%22%3A%5B%7B%22skill%22%3A%22wave%22%2C%22args%22%3A%7B%7D%7D%5D%7D",
+    ):
+        body = SimBody()
+        ep = Runtime(body, LeRobotPolicyPlanner(url=url)).run("Wave.")
+        assert not ep.success
+        assert ep.steps[0].kind == "rejected"
+        assert body.world.events == []

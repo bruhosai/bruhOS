@@ -49,6 +49,11 @@ class Runtime:
 
     # ---- episode ----
     def run(self, instruction: str) -> Episode:
+        if not self._stop.is_set() and hasattr(self.body, "resume"):
+            # A new episode is a new instruction: clear a halt left by the
+            # previous episode's stop skill. The operator latch (stop())
+            # is not cleared here; only reset_stop() releases it.
+            self.body.resume()
         ep = Episode(
             episode_id=time.strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:6],
             instruction=instruction, brain=self.brain.name, body=self.body.name,

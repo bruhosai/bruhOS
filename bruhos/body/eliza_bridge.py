@@ -18,6 +18,7 @@ import time
 import uuid
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import urlsplit
 
 from bruhos._net import require_secure
 from bruhos.body.base import PRIMITIVES, Body
@@ -55,6 +56,15 @@ class ElizaBridgeBody(Body):
         body = cfg.get("body", {})
         self.name = body.get("name", "eliza_bridge")
         self.url = body.get("url", "ws://127.0.0.1:9100")
+        endpoint = urlsplit(self.url)
+        # urlsplit treats both an omitted port and a trailing colon as None.
+        # Only an omitted port should select the ws/wss default.
+        try:
+            valid_port = endpoint.port != 0 and not endpoint.netloc.endswith(":")
+        except ValueError:
+            valid_port = False
+        if not valid_port:
+            raise ValueError("bridge URL port must be an integer from 1 to 65535")
         self.turn_step_deg = float(body.get("turn_step_deg", 15.0))
         self.timeout = float(body.get("timeout_s", 5.0))
         self.fall_deg = float(body.get("fall_deg", 55.0))

@@ -88,6 +88,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def serve(root='traces', port=8765):
+    # Port zero would silently bind an OS-selected port instead of the configured one.
+    if type(port) is not int or not 1 <= port <= 65535:
+        raise ValueError('dashboard port must be an integer from 1 to 65535')
     with ThreadingHTTPServer(('127.0.0.1', port), partial(Handler, root=Path(root))) as server:
         print(f'bruhOS trace console: http://127.0.0.1:{server.server_port}/', flush=True)
         try:

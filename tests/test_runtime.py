@@ -93,3 +93,18 @@ def test_failed_sink_does_not_crash():
 def test_out_of_scope_instruction_has_no_plan():
     ep = Runtime(SimBody(), RulesPlanner()).run("Do a backflip.")
     assert not ep.success and ep.end_reason == "no plan for instruction"
+
+
+def test_directionless_fall_can_still_stand_up():
+    # A world seeded fallen without a recorded direction (fell_forward None) used to
+    # refuse both stand_up_front and stand_up_back, so recovery could never succeed.
+    body = SimBody(World(fallen=True))
+    ep = Runtime(body, RulesPlanner()).run("Stand up.")
+    assert ep.success, ep.end_reason
+    assert "stood_up" in body.world.events
+
+
+def test_wrong_direction_stand_up_still_refused():
+    body = SimBody(World(fallen=True, fell_forward=True))
+    assert not body.act("stand_up_back")
+    assert body.act("stand_up_front")

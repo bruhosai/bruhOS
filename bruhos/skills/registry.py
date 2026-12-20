@@ -85,6 +85,11 @@ def validate(call: SkillCall) -> SkillCall:
                 out[k] = a.default
             continue
         v = call.args[k]
+        if isinstance(v, bool) and a.type in (int, float):
+            # bool is an int subclass, so int(True) would silently rebind a malformed
+            # plan (steps=true -> 1 step, stop_distance_m=false -> 0.0) into a different
+            # command. The joint-action guard already treats bool as not-a-number.
+            raise SkillError(f"{call.skill}.{k}: expected {a.type.__name__}, got {v!r}")
         try:
             v = a.type(v)
         except (TypeError, ValueError, OverflowError) as e:

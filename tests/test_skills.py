@@ -62,3 +62,15 @@ def test_shorthand_rejects_duplicate_arg():
 def test_catalog_hash_stable():
     assert catalog_hash() == catalog_hash()
     assert catalog_hash().startswith("sha256:")
+
+
+def test_bool_is_not_a_number_arg():
+    for skill, args in [("follow_line", {"steps": True}), ("follow_line", {"steps": False}),
+                        ("walk_toward", {"target": "box", "stop_distance_m": True}),
+                        ("walk_toward", {"target": "box", "stop_distance_m": False})]:
+        with pytest.raises(SkillError, match="expected"):
+            validate(SkillCall(skill, args))
+    # real numbers (and their documented string coercion) still pass
+    assert validate(SkillCall("follow_line", {"steps": 20})).args == {"steps": 20}
+    assert validate(SkillCall("follow_line", {"steps": "20"})).args == {"steps": 20}
+    assert validate(SkillCall("walk_toward", {"target": "box", "stop_distance_m": 0.12})).args["stop_distance_m"] == 0.12

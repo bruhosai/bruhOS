@@ -5,6 +5,7 @@ import pytest
 
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.eval import load_prompts, run_eval
+from bruhos.schemas import Observation
 from bruhos.speech import SpeechConfig
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,3 +45,26 @@ def test_shipped_configs_are_english(cfg):
         speech = tomllib.load(f)["speech"]
     SpeechConfig(**speech)
     assert speech["language"] == "en"
+
+
+@pytest.mark.parametrize("instruction", [
+    "Don't drop it.",
+    "Do not kick the ball.",
+    "Don't stop.",
+    "Never wave.",
+    "Do not put the red block in the box.",
+    "Dont grab the blue one.",
+])
+def test_negated_instruction_is_not_executed_as_its_positive(instruction):
+    assert RulesPlanner().plan(instruction, Observation(t=0.0, frame=1), []) == []
+
+
+@pytest.mark.parametrize("instruction,skills", [
+    ("Drop it.", ["release"]),
+    ("Kick the ball.", ["walk_toward", "kick"]),
+    ("Stop.", ["stop"]),
+    ("Put the red one in the box.", ["detect", "walk_toward", "grab", "walk_toward", "release"]),
+])
+def test_positive_instruction_still_plans(instruction, skills):
+    plan = RulesPlanner().plan(instruction, Observation(t=0.0, frame=1), [])
+    assert [c.skill for c in plan] == skills

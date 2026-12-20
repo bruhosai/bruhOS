@@ -27,6 +27,14 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+# A negated command ("don't drop it", "do not kick the ball") must not run as its
+# positive: no skill can express "not doing", so the faithful plan is no plan. The
+# guard runs before stop/stand-up too, because "don't stop" is not a stop order.
+# The text is already normalized (lowercase, punctuation as spaces), so "don't"
+# arrives as "don t"; the unspaced forms cover ASR output that drops apostrophes.
+_NEGATION = re.compile(r"\b(don t|dont|do not|never|not|cannot|can t|cant|won t|wont|shouldn t|shouldnt|isn t|isnt|aren t|arent)\b")
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -35,6 +43,8 @@ class RulesPlanner(Planner):
         s = " " + re.sub(r"[^a-z ]+", " ", instruction.lower()) + " "
         has = lambda *ws: any(f" {w} " in s or (" " in w and w in s) for w in ws)
 
+        if _NEGATION.search(s):
+            return []
         if has("stop", "halt", "freeze"):
             return [_c("stop")]
         if has("stand up", "get up", "get back up"):

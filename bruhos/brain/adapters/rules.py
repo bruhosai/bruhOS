@@ -64,6 +64,11 @@ class RulesPlanner(Planner):
 
         obj = _target(s)
         if has("pick up", "grab", "take", "get", "hold") and obj:
+            if obs.holding:
+                # The hand is already full, so grab can only fail; refuse
+                # instead of driving to the target for a doomed grab. The
+                # instruction never asked to drop what is held.
+                return []
             return [_c("walk_toward", target=obj), _c("grab")]
         if has("walk", "go", "come", "approach", "move") and obj:
             return [_c("walk_toward", target=obj)]

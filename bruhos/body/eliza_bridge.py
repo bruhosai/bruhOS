@@ -57,8 +57,21 @@ class ElizaBridgeBody(Body):
         self.url = body.get("url", "ws://127.0.0.1:9100")
         self.turn_step_deg = float(body.get("turn_step_deg", 15.0))
         self.timeout = float(body.get("timeout_s", 5.0))
-        self.fall_deg = float(body.get("fall_deg", 55.0))
-        self.forward_sign = int(body.get("forward_sign", 1))
+        # Same fall-detection guard as the MPU6050 body: a fall_deg at or past 90 misses a
+        # flat fall (pitch/roll of a robot lying on its back or side stay within 90), a
+        # non-positive one reads a standing robot as fallen, and a forward_sign other than
+        # +-1 (int(0.5) truncates to 0) records every fall in the wrong direction.
+        fall_deg = body.get("fall_deg", 55.0)
+        if isinstance(fall_deg, bool) or not math.isfinite(float(fall_deg)) or not 0 < float(fall_deg) < 90:
+            raise ValueError(f"[body] fall_deg must be between 0 and 90, got {fall_deg!r}")
+        self.fall_deg = float(fall_deg)
+        # Validate the original value, not int(value): int(True) is 1 and
+        # int(1.9) is 1, so checking after conversion let bool and
+        # fractional signs through the +-1 guard.
+        forward_sign = body.get("forward_sign", 1)
+        if isinstance(forward_sign, bool) or forward_sign not in (1, -1):
+            raise ValueError(f"[body] forward_sign must be 1 or -1, got {forward_sign!r}")
+        self.forward_sign = int(forward_sign)
         self.allow_insecure = bool(body.get("allow_insecure", False))
         walk = cfg.get("walk", {})
         self.walk = {

@@ -85,6 +85,15 @@ def validate(call: SkillCall) -> SkillCall:
                 out[k] = a.default
             continue
         v = call.args[k]
+        # Reject wrong-typed values instead of coercing them into motion:
+        # bool is an int subclass (steps=True -> 1), str(['box']) invents a
+        # target name, and int(2.9) silently truncates a step count.
+        if isinstance(v, bool) and a.type is not bool:
+            raise SkillError(f"{call.skill}.{k}: expected {a.type.__name__}, got {v!r}")
+        if a.type is str and not isinstance(v, str):
+            raise SkillError(f"{call.skill}.{k}: expected str, got {v!r}")
+        if a.type is int and isinstance(v, float) and not v.is_integer():
+            raise SkillError(f"{call.skill}.{k}: expected int, got {v!r}")
         try:
             v = a.type(v)
         except (TypeError, ValueError, OverflowError) as e:

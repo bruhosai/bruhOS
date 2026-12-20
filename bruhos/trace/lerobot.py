@@ -8,6 +8,7 @@ v0.1 aligns field names and shapes with the LeRobot dataset convention
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from bruhos.schemas import Episode
@@ -41,14 +42,28 @@ def _state(obs: dict[str, Any]) -> list[float]:
 
 def to_lerobot_frames(ep: Episode, episode_index: int = 0, start_index: int = 0) -> list[dict[str, Any]]:
     steps = [s for s in ep.steps if s.kind in {"skill", "recovery", "stop"}]
+    # Frame timestamps are seconds since the first frame and must not run backwards:
+    # a decreasing or non-finite step time (clock step, corrupt trace) would otherwise
+    # export negative/NaN timestamps into a dataset that assumes monotonic time.
+    prev_t: float | None = None
+    for s in steps:
+        if isinstance(s.t, bool) or not isinstance(s.t, (int, float)) or not math.isfinite(s.t):
+            raise ValueError(f"step timestamp must be a finite number, got {s.t!r}")
+        if prev_t is not None and s.t < prev_t:
+            raise ValueError(f"step timestamps must not decrease, got {prev_t!r} then {s.t!r}")
+        prev_t = s.t
     t0 = steps[0].t if steps else 0.0
     frames = []
     for i, s in enumerate(steps):
         last = i == len(steps) - 1
+        # Finite endpoints can still overflow when subtracted (-1e308 -> 1e308).
+        rel_t = round(s.t - t0, 4)
+        if not math.isfinite(rel_t):
+            raise ValueError(f"step timestamp offset must be finite, got {s.t!r} - {t0!r}")
         frames.append({
             "observation.state": _state(s.obs_before),
             "action": [float(SKILL_INDEX.get(s.call["skill"], -1)), float(s.outcome["status"] == "ok")],
-            "timestamp": round(s.t - t0, 4),
+            "timestamp": rel_t,
             "frame_index": i,
             "episode_index": episode_index,
             "index": start_index + i,

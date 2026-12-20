@@ -43,6 +43,15 @@ class RulesPlanner(Planner):
         into_box = re.search(r"\b(in|into|inside|to)\s+(the\s+)?(box|bin|basket)\b", s)
         if has("put", "place", "drop", "bring", "move", "carry", "throw") and into_box:
             obj = _target(s[: into_box.start()])
+            if obs.holding and obj not in (None, "line"):
+                # The hand is already full: the named object cannot be
+                # detected/grabbed again. Release it into the box when it is
+                # what is held (hardware bodies only report holding="object",
+                # so that cannot disprove the name); a different named load
+                # means the instruction cannot be done as asked.
+                if obs.holding == "object" or set(obj.split("_")) <= set(obs.holding.split("_")):
+                    return [_c("walk_toward", target="box"), _c("release")]
+                return []
             if obj in (None, "line") or has(" it "):
                 if obs.holding:
                     return [_c("walk_toward", target="box"), _c("release")]

@@ -56,6 +56,16 @@ class Runtime:
         )
         try:
             self._run(ep)
+        except BaseException:
+            # A primitive/observe that raises may already have a motion command
+            # running on the body; latch the stop and halt before propagating,
+            # without masking the original error if halt itself fails.
+            self._stop.set()
+            try:
+                self.body.halt()
+            except Exception:
+                log.exception("body halt failed while handling episode error")
+            raise
         finally:
             ep.ended_at = time.time()
             seal(ep)

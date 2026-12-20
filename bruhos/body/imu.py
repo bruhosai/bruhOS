@@ -13,6 +13,15 @@ ACCEL_SCALE = 16384.0          # LSB/g at the default +-2g range
 
 class MPU6050:
     def __init__(self, bus: int = 1, address: int = 0x68, fall_deg: float = 55.0, forward_sign: int = 1):
+        # Reject thresholds that silently disable fall detection before touching hardware:
+        # pitch from atan2(-ax, hypot(ay, az)) never exceeds 90 degrees, so fall_deg >= 90
+        # misses a flat forward/backward fall, fall_deg <= 0 reads a standing robot as
+        # fallen, and a forward_sign other than +-1 zeroes or scales the pitch away.
+        if isinstance(fall_deg, bool) or not isinstance(fall_deg, (int, float)) \
+                or not math.isfinite(fall_deg) or not 0 < fall_deg < 90:
+            raise ValueError(f"fall_deg must be between 0 and 90, got {fall_deg!r}")
+        if isinstance(forward_sign, bool) or forward_sign not in (1, -1):
+            raise ValueError(f"forward_sign must be 1 or -1, got {forward_sign!r}")
         from smbus2 import SMBus  # optional extra: pip install bruhos[imu]
 
         self.bus = SMBus(bus)

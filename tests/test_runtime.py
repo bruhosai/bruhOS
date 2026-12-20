@@ -90,6 +90,26 @@ def test_failed_sink_does_not_crash():
     assert ep.success and d.receipts[0][2].startswith("error")
 
 
+def test_sink_dispatcher_flush_after_close_returns_once_drained():
+    import pytest
+
+    class FastSink(Sink):
+        name = "fast"
+
+        def emit(self, ep):
+            return {"ok": True}
+
+    d = SinkDispatcher([FastSink()])
+    ep = Runtime(SimBody(), RulesPlanner(), d).run("Wave hello.")
+    d.close()
+    t0 = time.monotonic()
+    assert d.flush(2)
+    assert time.monotonic() - t0 < 1.0
+    assert ep.success and d.receipts[0][2] == {"ok": True}
+    with pytest.raises(RuntimeError, match="closed"):
+        d.submit(ep)
+
+
 def test_out_of_scope_instruction_has_no_plan():
     ep = Runtime(SimBody(), RulesPlanner()).run("Do a backflip.")
     assert not ep.success and ep.end_reason == "no plan for instruction"

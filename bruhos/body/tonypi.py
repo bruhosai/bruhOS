@@ -87,6 +87,8 @@ class TonyPiBody(Body):
         if not group:
             return False
         with self._lock:
+            if self._halted.is_set():
+                return False
             kw = {"path": self.action_path} if self.action_path else {}
             try:
                 self.agc.runActionGroup(group, **kw)
@@ -99,12 +101,23 @@ class TonyPiBody(Body):
         return True
 
     def halt(self) -> None:
+        already_halted = self._halted.is_set()
         self._halted.set()
         stop = getattr(self.agc, "stopAction", None) or getattr(self.agc, "stop_action_group", None)
         if stop:
             stop()
-        if self.actions.get("stand"):
-            threading.Thread(target=self.agc.runActionGroup, args=(self.actions["stand"],), daemon=True).start()
+        if not already_halted and self.actions.get("stand"):
+            threading.Thread(target=self._stand, daemon=True).start()
+
+    def _stand(self) -> None:
+        # Serialized with act(): the stand group must not drive servos while
+        # another action group is still running.
+        with self._lock:
+            kw = {"path": self.action_path} if self.action_path else {}
+            try:
+                self.agc.runActionGroup(self.actions["stand"], **kw)
+            except TypeError:
+                self.agc.runActionGroup(self.actions["stand"])
 
     def resume(self) -> None:
         self._halted.clear()

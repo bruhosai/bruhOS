@@ -192,6 +192,7 @@ class SimBody(Body):
             ball.x += math.cos(r)
             ball.y += math.sin(r)
             w.events.append(f"kicked:{ball.name}")
+            w.events.append(f"kicked:{ball.name}:{foot}")
         return True
 
     def _p_kick_left(self) -> bool:

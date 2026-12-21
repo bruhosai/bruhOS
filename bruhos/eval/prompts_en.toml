@@ -70,7 +70,7 @@ expect = ["event:kicked:yellow_ball"]
 
 [[prompt]]
 text = "Kick the ball with your left foot."
-expect = ["event:kicked:yellow_ball", "event:kick:left"]
+expect = ["event:kicked:yellow_ball:left"]
 
 [[prompt]]
 text = "Follow the line."

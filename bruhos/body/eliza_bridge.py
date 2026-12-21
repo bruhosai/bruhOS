@@ -191,11 +191,13 @@ class ElizaBridgeBody(Body):
         params = {"speed": w["speed"], "height": w["height"], "x": x, "y": 0.0, "yaw": yaw}
         if not self._send("walk.set", params).get("ok"):
             return False
-        if not self._send("walk.command", {"action": "start"}).get("ok"):
-            return False
         ok = True
-        end = time.monotonic() + (w["forward_s"] if primitive == "forward" else w["turn_s"])
+        must_stop = True
         try:
+            if not self._send("walk.command", {"action": "start"}).get("ok"):
+                must_stop = False
+                return False
+            end = time.monotonic() + (w["forward_s"] if primitive == "forward" else w["turn_s"])
             while time.monotonic() < end:
                 if self._halted.is_set() or self._deadman.is_set():
                     ok = False
@@ -204,7 +206,14 @@ class ElizaBridgeBody(Body):
                 if not self._send("walk.set", params).get("ok"):
                     ok = False
                     break
-        finally:
+        except BaseException:
+            if must_stop:
+                try:
+                    self._send("walk.command", {"action": "stop"}, preempt=True)
+                except BridgeError:
+                    pass
+            raise
+        if must_stop:
             ok = self._send("walk.command", {"action": "stop"}, preempt=True).get("ok", False) and ok
         return ok
 

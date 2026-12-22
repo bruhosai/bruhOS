@@ -74,6 +74,7 @@ class ElizaBridgeBody(Body):
         self._halted = threading.Event()
         self._closed = threading.Event()
         self._lock = threading.Lock()
+        self._send_lock = threading.Lock()
         self._pending: dict[str, tuple[threading.Event, list[dict[str, Any]]]] = {}
         self._telemetry: dict[str, Any] = {}
         self._entities: list[dict[str, Any]] = []
@@ -117,25 +118,35 @@ class ElizaBridgeBody(Body):
         except Exception:
             pass
         finally:
-            self._closed.set()
-            for done, _ in list(self._pending.values()):
+            with self._send_lock:
+                self._closed.set()
+                pending = list(self._pending.values())
+            for done, _ in pending:
                 done.set()
 
     def _send(self, command: str, payload: dict[str, Any], preempt: bool = False) -> dict[str, Any]:
         rid = str(uuid.uuid4())
         done: threading.Event = threading.Event()
         box: list[dict[str, Any]] = []
-        self._pending[rid] = (done, box)
+        with self._send_lock:
+            if self._closed.is_set():
+                raise BridgeError(f"{command}: bridge connection closed")
+            self._pending[rid] = (done, box)
+            try:
+                self.ws.send(json.dumps({
+                    "type": "command", "request_id": rid, "timestamp": datetime.now(UTC).isoformat(),
+                    "command": command, "payload": payload, "preempt": preempt,
+                }))
+            except Exception:
+                self._pending.pop(rid, None)
+                raise
         try:
-            self.ws.send(json.dumps({
-                "type": "command", "request_id": rid, "timestamp": datetime.now(UTC).isoformat(),
-                "command": command, "payload": payload, "preempt": preempt,
-            }))
             if not done.wait(self.timeout) or not box:
                 raise BridgeError(f"{command}: no response from bridge")
             return box[0]
         finally:
-            self._pending.pop(rid, None)
+            with self._send_lock:
+                self._pending.pop(rid, None)
 
     def _action_durations(self) -> dict[str, float]:
         try:

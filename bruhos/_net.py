@@ -10,10 +10,13 @@ def is_loopback(host: str | None) -> bool:
     host = (host or "").strip("[]").lower()
     if host == "localhost":
         return True
+    if "%" in host:
+        return False
     try:
-        return ipaddress.ip_address(host).is_loopback
+        ip = ipaddress.ip_address(host)
     except ValueError:
         return False
+    return getattr(ip, "scope_id", None) is None and ip.is_loopback
 
 
 def require_secure(url: str, what: str, allow_insecure: bool = False) -> None:

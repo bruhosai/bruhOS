@@ -116,3 +116,30 @@ def test_dashboard_refuses_foreign_host_headers(dashboard, host):
 @pytest.mark.parametrize("host", ["127.0.0.1:{port}", "localhost:{port}", "127.0.0.1:8876", "[::1]:{port}"])
 def test_dashboard_answers_loopback_and_ssh_tunnel(dashboard, host):
     assert _status(dashboard, host.format(port=dashboard)) == 200
+
+
+@pytest.mark.parametrize("host", [
+    "::1%eth0",
+    "::1%example.invalid",
+    "[::1%example.invalid]",
+    "[::1%25example.invalid]",
+    "0:0:0:0:0:0:0:1%eth0",
+])
+def test_ipv6_zone_id_is_not_loopback(host):
+    from bruhos._net import is_loopback
+
+    assert not is_loopback(host)
+
+
+@pytest.mark.parametrize("url", [
+    "http://[::1%25eth0]:8000/v1",
+    "http://[::1%25example.invalid]:8000/v1",
+])
+def test_require_secure_rejects_scoped_ipv6_loopback(url):
+    with pytest.raises(ValueError, match="cleartext"):
+        OpenAICompatPlanner(base_url=url, api_key="sk-real")
+
+
+def test_dashboard_refuses_scoped_ipv6_loopback_host_header(dashboard):
+    assert _status(dashboard, f"[::1%example.invalid]:{dashboard}") == 421
+    assert _status(dashboard, f"[::1%25example.invalid]:{dashboard}") == 421

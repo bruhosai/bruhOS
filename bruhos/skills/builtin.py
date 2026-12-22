@@ -198,11 +198,20 @@ def stand_up(ctx: SkillContext, args: dict) -> Outcome:
         return Outcome(Status.OK, "already standing")
     front = obs.imu.fell_forward
     order = ["stand_up_front", "stand_up_back"] if front is not False else ["stand_up_back", "stand_up_front"]
+    attempted = False
     for prim in order:
-        ctx.body.act(prim)
+        if ctx.should_stop():
+            return Outcome(Status.STOPPED, "stop requested")
+        if not ctx.body.act(prim):
+            if ctx.should_stop():
+                return Outcome(Status.STOPPED, "stop requested")
+            continue
+        attempted = True
         obs = ctx.body.observe()
         if not obs.imu.fallen:
             return Outcome(Status.OK, f"recovered via {prim}", {"via": prim})
+    if not attempted:
+        return Outcome(Status.FAILED, f"body could not run {' or '.join(order)}")
     return Outcome(Status.FAILED, "could not stand up")
 
 

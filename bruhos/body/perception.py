@@ -36,7 +36,12 @@ class CameraModel:
         return -math.degrees(math.atan((cx - self.width / 2) / self.focal_px))
 
     def distance(self, size_px: float, size_m: float) -> float | None:
-        return round(size_m * self.focal_px / size_px, 3) if size_px > 0 else None
+        if isinstance(size_px, bool) or isinstance(size_m, bool):
+            return None
+        if not (math.isfinite(size_px) and math.isfinite(size_m)) or size_px <= 0 or size_m <= 0:
+            return None
+        d = size_m * self.focal_px / size_px
+        return round(d, 3) if math.isfinite(d) else None
 
 
 class Detector(Protocol):

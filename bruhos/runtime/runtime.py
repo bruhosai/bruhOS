@@ -6,6 +6,7 @@ import logging
 import threading
 import time
 import uuid
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -73,7 +74,13 @@ class Runtime:
         try:
             raw = (self.brain.replan(ep.instruction, obs, CATALOG, history) if history
                    else self.brain.plan(ep.instruction, obs, CATALOG))
-            plan = [validate(c) for c in raw]
+            if isinstance(raw, (str, bytes, bytearray, Mapping)) or not isinstance(raw, Iterable):
+                raise ValueError(f"plan must be a sequence of SkillCalls, got {type(raw).__name__}")
+            calls = list(raw)
+            for c in calls:
+                if not isinstance(c, SkillCall):
+                    raise SkillError(f"plan step must be a SkillCall, got {type(c).__name__}")
+            plan = [validate(c) for c in calls]
         except (SkillError, IntegrationError, ValueError) as e:
             self._record(ep, "rejected", SkillCall("plan", {"error": type(e).__name__}),
                          Outcome(Status.REJECTED, str(e)), obs, None)

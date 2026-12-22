@@ -62,7 +62,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         # A page on another site can rebind its hostname to 127.0.0.1; only answer to loopback names.
-        if not is_loopback(urlsplit('//' + (self.headers.get('Host') or '')).hostname):
+        hosts = self.headers.get_all('Host') or []
+        if len(hosts) > 1:
+            self.send_error(400)
+            return
+        host = hosts[0] if len(hosts) == 1 else ''
+        if not is_loopback(urlsplit('//' + host).hostname):
             self.send_error(421)
             return
         path = urlsplit(self.path).path

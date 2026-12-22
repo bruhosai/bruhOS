@@ -116,3 +116,22 @@ def test_dashboard_refuses_foreign_host_headers(dashboard, host):
 @pytest.mark.parametrize("host", ["127.0.0.1:{port}", "localhost:{port}", "127.0.0.1:8876", "[::1]:{port}"])
 def test_dashboard_answers_loopback_and_ssh_tunnel(dashboard, host):
     assert _status(dashboard, host.format(port=dashboard)) == 200
+
+
+@pytest.mark.parametrize("host_lines", [
+    "Host: 127.0.0.1:{port}\r\nHost: example.invalid\r\n",
+    "Host: example.invalid\r\nHost: 127.0.0.1:{port}\r\n",
+    "Host: 127.0.0.1:{port}\r\nHost: 127.0.0.1:{port}\r\n",
+])
+def test_dashboard_refuses_multiple_host_headers(dashboard, host_lines):
+    import socket
+
+    req = (
+        "GET /status HTTP/1.1\r\n"
+        + host_lines.format(port=dashboard)
+        + "Connection: close\r\n\r\n"
+    ).encode("ascii")
+    with socket.create_connection(("127.0.0.1", dashboard), timeout=5) as sock:
+        sock.sendall(req)
+        status_line = sock.makefile("rb").readline().decode("iso-8859-1")
+    assert " 400 " in status_line or " 421 " in status_line

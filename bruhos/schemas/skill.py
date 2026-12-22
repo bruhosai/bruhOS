@@ -83,8 +83,19 @@ def parse_call(text: str, positional: dict[str, str] | None = None) -> SkillCall
                 v = part
             if k in args:
                 raise ValueError(f"{name}: argument {k!r} given twice: {text!r}")
-            args[k] = _coerce(v.strip("'\""))
+            args[k] = _coerce(_unquote(v, text))
     return SkillCall(name, args)
+
+
+def _unquote(v: str, text: str) -> str:
+    if v and (v[0] in ("'", '"') or v[-1] in ("'", '"')):
+        if len(v) < 2 or v[0] != v[-1]:
+            raise ValueError(f"malformed quotes in skill call: {text!r}")
+        inner = v[1:-1]
+        if v[0] in inner:
+            raise ValueError(f"malformed quotes in skill call: {text!r}")
+        return inner
+    return v
 
 
 def _coerce(v: str) -> Any:

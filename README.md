@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://bruhos.ai"><img src="docs/assets/eyes.jpg" width="800" alt="bruhos.ai — behind every robot, someone is listening" /></a>
+  <a href="https://bruhos.ai"><img src="docs/assets/bruhos-site.jpg" width="800" alt="bruhos.ai — the OS that stands next to the robot" /></a>
 </p>
 
 <h1 align="center">bruhOS</h1>
@@ -11,6 +11,12 @@ Runs like your bruhhh.</p>
   <a href="https://bruhos.ai">bruhos.ai</a> ·
   <a href="https://x.com/bruhos_ai">@bruhos_ai</a> ·
   <a href="docs/design.zh-CN.md">Design doc (中文)</a>
+</p>
+
+<p align="center">
+  <a href="https://apps.apple.com/us/app/bruhos/id6821643607"><img src="https://img.shields.io/badge/App_Store-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Download on the App Store" height="32" /></a>
+  <a href="https://play.google.com/store/apps/details?id=ai.bruhos.app"><img src="https://img.shields.io/badge/Google_Play-000000?style=for-the-badge&logo=googleplay&logoColor=white" alt="Get it on Google Play" height="32" /></a>
+  <a href="https://bruhos.ai"><img src="https://img.shields.io/badge/Solana_dApp_Store-9945FF?style=for-the-badge&logo=solana&logoColor=white" alt="Solana dApp Store (open on Seeker)" height="32" /></a>
 </p>
 
 ---
@@ -216,8 +222,10 @@ Brains must output this schema. The runtime is never changed to fit a checkpoint
 
 ## Trace and chain
 
-Each step is hashed over canonical JSON and chained to the previous step; the episode's
-`trace_root` is the Merkle root of the step hashes. Sinks (`LocalSink`, `IpfsSink`, `ChainSink`)
+Each step is hashed over canonical JSON and chained to the previous step, seeded by a digest of the
+episode header — so the outcome (`success`, `end_reason`, `falls`, `recoveries`, `plan`) is committed
+like the steps are. The episode's `trace_root` combines the Merkle root of the step hashes with that
+header digest. Sinks (`LocalSink`, `IpfsSink`, `ChainSink`)
 run on a background thread, so a slow or failing sink never blocks the control loop. What goes
 on-chain is `trace_root` plus the skillpack and brain version hashes — not video, not control.
 

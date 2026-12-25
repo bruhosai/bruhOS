@@ -28,16 +28,25 @@ def _c(skill: str, **args: Any) -> SkillCall:
 
 
 _NUMBER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
-                 "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "fifteen": 15,
-                 "twenty": 20}
+                 "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13,
+                 "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18,
+                 "nineteen": 19, "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50,
+                 "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90}
+_TENS_WORDS = [w for w, v in _NUMBER_WORDS.items() if v >= 20 and v % 10 == 0]
+_ONES_WORDS = [w for w, v in _NUMBER_WORDS.items() if v < 10]
 
 
 def _step_count(instruction: str) -> int | None:
     """Explicit count in e.g. "follow the line for 5 steps" (digits are stripped from `s`)."""
-    m = re.search(r"\b(\d+|" + "|".join(_NUMBER_WORDS) + r")\s+steps?\b", instruction.lower())
+    compound = "(?:" + "|".join(_TENS_WORDS) + r")[ -](?:" + "|".join(_ONES_WORDS) + ")"
+    m = re.search(r"\b(\d+|" + compound + "|" + "|".join(_NUMBER_WORDS) + r")\s+steps?\b",
+                  instruction.lower())
     if not m:
         return None
-    return int(m.group(1)) if m.group(1).isdigit() else _NUMBER_WORDS[m.group(1)]
+    token = m.group(1)
+    if token.isdigit():
+        return int(token)
+    return sum(_NUMBER_WORDS[w] for w in re.split(r"[ -]", token))
 
 
 class RulesPlanner(Planner):

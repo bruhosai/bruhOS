@@ -123,6 +123,11 @@ def test_fenced_json_parses():
     ("Follow the line for 5 steps.", 5),
     ("Follow the line for five steps.", 5),
     ("Follow the line for 1 step.", 1),
+    ("Follow the line for thirteen steps.", 13),
+    ("Follow the line for nineteen steps.", 19),
+    ("Follow the line for thirty steps.", 30),
+    ("Follow the line for twenty-one steps.", 21),
+    ("Follow the line for forty two steps.", 42),
 ])
 def test_rules_follow_line_honors_explicit_step_count(instruction, steps):
     plan = make_planner("rules").plan(instruction, SimBody().observe(), [])

@@ -27,22 +27,26 @@ def load_prompts(path: str | Path = PROMPTS) -> list[dict[str, Any]]:
 
 
 def check(expect: str, ep: Episode, world: World) -> bool:
-    kind, _, arg = expect.partition(":")
-    if kind == "event":
-        return arg in world.events
-    if kind == "holding":
-        return world.holding is not None and world.holding.name == arg
-    if kind in {"near", "facing"}:
+    kind, sep, arg = expect.partition(":")
+    if kind in {"event", "holding", "near", "facing"}:
+        if not sep or not arg:
+            raise ValueError(f"expectation {expect!r} requires a non-empty target")
+        if kind == "event":
+            return arg in world.events
+        if kind == "holding":
+            return world.holding is not None and world.holding.name == arg
         o = world.get(arg)
         if o is None:
             return False
         dist, bearing = world.relative(o)
         return ep.success and (dist <= NEAR_M if kind == "near" else abs(bearing) <= FACING_DEG)
-    if kind == "success":
-        return ep.success
-    if kind == "stopped":
-        return ep.end_reason == "stopped" and ep.success
-    if kind == "no_plan":
+    if kind in {"success", "stopped", "no_plan"}:
+        if sep:
+            raise ValueError(f"expectation {expect!r} does not take an argument")
+        if kind == "success":
+            return ep.success
+        if kind == "stopped":
+            return ep.end_reason == "stopped" and ep.success
         return not ep.plan and ep.end_reason == "no plan for instruction"
     raise ValueError(f"unknown expectation {expect!r}")
 
@@ -94,10 +98,13 @@ class EvalReport:
 def run_eval(make_brain: Callable[[], Planner], fall_prob: float = 0.0, seed: int = 0,
              prompts: list[dict[str, Any]] | None = None) -> EvalReport:
     results = []
-    for i, p in enumerate(prompts or load_prompts()):
+    prompt_items = load_prompts() if prompts is None else prompts
+    for i, p in enumerate(prompt_items):
         overrides = dict(p.get("world", {}))
         world = World.tabletop(line_m=overrides.pop("line_m", 0.0))
         for k, v in overrides.items():
+            if not hasattr(world, k):
+                raise ValueError(f"unknown World override {k!r}")
             setattr(world, k, v)
         body = SimBody(world, fall_prob=fall_prob, seed=seed * 1000 + i)
         brain = make_brain()

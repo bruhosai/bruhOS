@@ -2,8 +2,29 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
+import math
 from typing import Any
+
+
+def _find_sort_key(d: "Detection") -> tuple[int, float, float]:
+    dist = d.distance_m
+    if (
+        isinstance(dist, (int, float))
+        and not isinstance(dist, bool)
+        and math.isfinite(dist)
+        and dist >= 0.0
+    ):
+        dist_rank = (0, float(dist))
+    else:
+        dist_rank = (1, math.inf)
+    bearing = d.bearing_deg
+    if isinstance(bearing, (int, float)) and not isinstance(bearing, bool) and math.isfinite(bearing):
+        bearing_key = abs(float(bearing))
+    else:
+        bearing_key = math.inf
+    return (dist_rank[0], dist_rank[1], bearing_key)
 
 
 @dataclass
@@ -20,6 +41,8 @@ class Detection:
 
     def matches(self, target: str) -> bool:
         """`red_block`, `red`, `block`, `box` all resolve against label/color."""
+        if not isinstance(target, str):
+            return False
         tokens = {t for t in target.lower().replace("-", "_").split("_") if t and t not in {"the", "one"}}
         have = {self.label.lower()} | ({self.color.lower()} if self.color else set())
         return bool(tokens) and tokens <= have
@@ -52,7 +75,7 @@ class Observation:
         hits = [d for d in self.objects if d.matches(target)]
         if not hits:
             return None
-        return min(hits, key=lambda d: (d.distance_m if d.distance_m is not None else 1e9, abs(d.bearing_deg)))
+        return min(hits, key=_find_sort_key)
 
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
@@ -62,10 +85,32 @@ class Observation:
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "Observation":
+        if not isinstance(d, Mapping):
+            raise TypeError("Observation payload must be a mapping")
+        raw_objects = d.get("objects")
+        if raw_objects is None:
+            raw_objects = []
+        elif not isinstance(raw_objects, list):
+            raise TypeError("Observation 'objects' must be a list")
+        raw_imu = d.get("imu")
+        if raw_imu is None:
+            raw_imu = {}
+        elif not isinstance(raw_imu, Mapping):
+            raise TypeError("Observation 'imu' must be a mapping")
+        raw_line = d.get("line")
+        if raw_line is None:
+            raw_line = {}
+        elif not isinstance(raw_line, Mapping):
+            raise TypeError("Observation 'line' must be a mapping")
+        objects = []
+        for o in raw_objects:
+            if not isinstance(o, Mapping):
+                raise TypeError("Detection entry must be a mapping")
+            objects.append(Detection(**{k: v for k, v in o.items() if k != "name"}))
         return cls(
             t=d["t"], frame=d["frame"],
-            objects=[Detection(**{k: v for k, v in o.items() if k != "name"}) for o in d.get("objects", [])],
-            imu=Imu(**d.get("imu", {})),
-            line=LineReading(**d.get("line", {})),
+            objects=objects,
+            imu=Imu(**raw_imu),
+            line=LineReading(**raw_line),
             holding=d.get("holding"),
         )

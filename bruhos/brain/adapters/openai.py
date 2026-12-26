@@ -91,7 +91,16 @@ class OpenAICompatPlanner(Planner):
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
         raw = self.transport(f"{self.base_url}/chat/completions", headers, json.dumps(payload).encode(), self.timeout)
-        content = json.loads(raw)["choices"][0]["message"]["content"]
+        data = json.loads(raw)
+        if not isinstance(data, dict):
+            raise ValueError(f"brain response must be a JSON object, got {type(data).__name__}")
+        choices = data.get("choices")
+        if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+            raise ValueError("brain response missing non-empty choices[0]")
+        msg = choices[0].get("message")
+        if not isinstance(msg, dict) or "content" not in msg:
+            raise ValueError("brain response missing choices[0].message.content")
+        content = msg["content"]
         return parse_plan(content)
 
     def plan(self, instruction: str, obs: Observation, catalog: list[dict[str, Any]]) -> list[SkillCall]:

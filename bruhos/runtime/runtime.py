@@ -88,10 +88,16 @@ class Runtime:
 
     def _run(self, ep: Episode) -> None:
         obs = self.body.observe()
+        if self._stop.is_set():
+            ep.end_reason = "stopped"
+            return
         if obs.imu.fallen:
             obs = self._recover(ep, obs)
             if obs is None:
                 return
+        if self._stop.is_set():
+            ep.end_reason = "stopped"
+            return
         plan = self._plan(ep, obs, None)
         if plan is None:
             return

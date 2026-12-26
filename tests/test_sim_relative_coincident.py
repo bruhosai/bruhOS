@@ -4,7 +4,7 @@ from bruhos.sim.kinematic import SimBody, World, WorldObject
 
 
 def test_coincident_object_has_zero_bearing_and_is_observable_and_grabbable():
-    for heading in (0.0, 90.0, 180.0, 270.0):
+    for heading in (0.0, 30.0, 90.0, 180.0, 270.0):
         w = World(objects=[WorldObject("block", "red", 0.5, 0.5)], x=0.5, y=0.5, heading_deg=heading)
         body = SimBody(world=w)
         dist, bearing = w.relative(w.objects[0])
@@ -16,6 +16,20 @@ def test_coincident_object_has_zero_bearing_and_is_observable_and_grabbable():
         assert w.holding is not None and w.holding.name == "red_block"
 
 
+def test_coincident_object_at_30deg_passes_both_fov_and_grab_cone():
+    """At 30 deg, unfixed atan2(0, 0) - 30 = -30 passes the 35-deg FOV check but misses the 20-deg grab cone."""
+    w = World(objects=[WorldObject("block", "red", 0.5, 0.5)], x=0.5, y=0.5, heading_deg=30.0)
+    body = SimBody(world=w)
+    dist, bearing = w.relative(w.objects[0])
+    assert dist == 0.0
+    assert bearing == 0.0
+    obs = body.observe()
+    assert len(obs.objects) == 1
+    assert body.act("grab") is True
+    assert w.holding is not None and w.holding.name == "red_block"
+
+
 if __name__ == "__main__":
     test_coincident_object_has_zero_bearing_and_is_observable_and_grabbable()
+    test_coincident_object_at_30deg_passes_both_fov_and_grab_cone()
     print("B1_TEST_PASS")

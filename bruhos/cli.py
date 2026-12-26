@@ -64,8 +64,16 @@ def cmd_run(a: argparse.Namespace) -> int:
         rt.stop()
         return 130
     finally:
-        sinks.flush(5)
-        body.close()
+        # Cleanup must not mask the episode result (or the 130 above), and a
+        # failing flush must not skip closing the hardware body.
+        try:
+            sinks.flush(5)
+        except Exception as e:
+            print(f"warning: trace flush failed: {e}", file=sys.stderr)
+        try:
+            body.close()
+        except Exception as e:
+            print(f"warning: body close failed: {e}", file=sys.stderr)
     for s in ep.steps:
         o = s.outcome
         args = ", ".join(f"{k}={v}" for k, v in s.call["args"].items())

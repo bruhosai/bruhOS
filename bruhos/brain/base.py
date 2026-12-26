@@ -43,13 +43,13 @@ def guard_no_joint_actions(raw: Any) -> None:
         raise IntegrationError("brain returned a continuous action chunk; bruhOS only executes whitelisted skills")
 
 
-_FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.MULTILINE)
+_FENCE = re.compile(r"^\s*```(?:json)?\s*|\s*```\s*$", re.MULTILINE | re.IGNORECASE)
 
 
 def parse_plan(raw: Any) -> list[SkillCall]:
     """Accept ``{"plan": [...]}``, a list of ``{"skill", "args"}`` objects, or shorthand strings."""
     if isinstance(raw, (bytes, str)):
-        text = _FENCE.sub("", raw.decode() if isinstance(raw, bytes) else raw).strip()
+        text = _FENCE.sub("", (raw.decode() if isinstance(raw, bytes) else raw).strip()).strip()
         raw = json.loads(text)
     guard_no_joint_actions(raw)
     items = raw.get("plan") if isinstance(raw, dict) else raw

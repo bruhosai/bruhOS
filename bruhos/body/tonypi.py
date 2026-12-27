@@ -8,6 +8,8 @@ firmware images, so the mapping lives in ``configs/tonypi*.toml`` — check them
 from __future__ import annotations
 
 import importlib
+import logging
+import os
 import sys
 import threading
 import time
@@ -15,6 +17,8 @@ from typing import Any
 
 from bruhos.body.base import PRIMITIVES, Body
 from bruhos.schemas import Imu, LineReading, Observation
+
+log = logging.getLogger(__name__)
 
 SDK_MODULES = ("hiwonder.ActionGroupControl", "HiwonderSDK.ActionGroupControl", "ActionGroupControl")
 
@@ -85,6 +89,11 @@ class TonyPiBody(Body):
             return False
         group = self.actions.get(primitive)
         if not group:
+            return False
+        # The SDK opens path + name + ".d6a"; if that file is missing it prints a message and returns
+        # as if the group had run. Build the name the same way, so this sees what the SDK will see.
+        if self.action_path and not os.path.isfile(f"{self.action_path}{group}.d6a"):
+            log.warning("%s: no action group file at %s%s.d6a", primitive, self.action_path, group)
             return False
         with self._lock:
             kw = {"path": self.action_path} if self.action_path else {}

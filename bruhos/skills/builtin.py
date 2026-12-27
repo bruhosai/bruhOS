@@ -107,10 +107,12 @@ def walk_toward(ctx: SkillContext, args: dict) -> Outcome:
             if err:
                 return err
             continue
-        if d.distance_m is not None and d.distance_m <= stop_at:
-            return Outcome(Status.OK, f"reached {d.name}", {"distance_m": d.distance_m})
         if abs(d.bearing_deg) > WALK_AIM_DEG:
+            # Face the target even when already within stop distance: plans chain
+            # walk_toward into grab/kick/release, which only work in front.
             prim = "turn_left" if d.bearing_deg > 0 else "turn_right"
+        elif d.distance_m is not None and d.distance_m <= stop_at:
+            return Outcome(Status.OK, f"reached {d.name}", {"distance_m": d.distance_m})
         else:
             prim = "forward"
         if not ctx.body.act(prim):

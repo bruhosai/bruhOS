@@ -26,6 +26,9 @@ from bruhos.schemas import Detection, Imu, Observation
 WALK_PRIMITIVES = ("forward", "turn_left", "turn_right")
 COLORS = {"red", "green", "blue", "yellow", "orange", "purple", "black", "white", "pink"}
 TOKEN_ENV = "ELIZA_AINEX_BRIDGE_AUTH_TOKEN"
+# Events the bridge sends after stopping the robot itself: no motion command for too long, a guard
+# trip (fall, low battery, stale telemetry), or a stop that is still waiting for its acknowledgement.
+STOP_EVENTS = {"safety.deadman_triggered", "safety.policy_guard", "safety.stop_retry"}
 
 
 class BridgeError(RuntimeError):
@@ -112,7 +115,7 @@ class ElizaBridgeBody(Body):
                     self._telemetry = data
                 elif event == "telemetry.perception":
                     self._entities = list(data.get("entities", []))
-                elif event == "safety.deadman_triggered":
+                elif event in STOP_EVENTS:
                     self._deadman.set()
         except Exception:
             pass

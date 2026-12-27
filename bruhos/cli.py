@@ -30,9 +30,10 @@ def _brain(name: str | None, cfg: dict[str, Any]):
     from bruhos.brain import make_planner
 
     bcfg = dict(cfg.get("brain", {}))
-    name = name or bcfg.pop("name", "rules")
-    bcfg.pop("name", None)
-    return make_planner(name, **bcfg)
+    cfg_name = bcfg.pop("name", None)
+    if name and cfg_name and name != cfg_name:
+        bcfg = {}  # config kwargs belong to the config's brain, not the override
+    return make_planner(name or cfg_name or "rules", **bcfg)
 
 
 def _body(name: str, cfg: dict[str, Any], fall_prob: float, seed: int):

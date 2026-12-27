@@ -89,9 +89,17 @@ class TonyPiBody(Body):
         with self._lock:
             kw = {"path": self.action_path} if self.action_path else {}
             try:
+                busy = getattr(self.agc, "runningAction", False)
                 self.agc.runActionGroup(group, **kw)
             except TypeError:
                 self.agc.runActionGroup(group)
+            # The SDK only prints an error raised inside a group (a failed serial write, a bad file) and
+            # leaves runningAction set, which makes it skip every later group. So if the flag is still
+            # set, this group died or was skipped; clear it only when it was this group that set it.
+            if getattr(self.agc, "runningAction", False):
+                if not busy and not self._halted.is_set():
+                    self.agc.runningAction = False
+                return False
         if primitive == "grab":
             self.holding = "object"
         elif primitive == "release":

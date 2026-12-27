@@ -17,6 +17,7 @@ from bruhos.body.base import PRIMITIVES, Body
 from bruhos.schemas import Imu, LineReading, Observation
 
 SDK_MODULES = ("hiwonder.ActionGroupControl", "HiwonderSDK.ActionGroupControl", "ActionGroupControl")
+CARRY_PRIMITIVES = ("stand", "forward", "turn_left", "turn_right")
 
 
 def _load_agc(sdk_path: str | None):
@@ -45,6 +46,7 @@ class TonyPiBody(Body):
         self._halted = threading.Event()
         self.frame = 0
         self.holding: str | None = None
+        self.carry_lock = {str(k): int(v) for k, v in cfg.get("carry", {}).get("lock_servos", {}).items()}
         self._last_seen: dict[str, Any] = {}
         self._setup_sensors(cfg)
 
@@ -88,6 +90,8 @@ class TonyPiBody(Body):
             return False
         with self._lock:
             kw = {"path": self.action_path} if self.action_path else {}
+            if self.holding and self.carry_lock and primitive in CARRY_PRIMITIVES:
+                kw["lock_servos"] = self.carry_lock      # walking groups drive the arms too: keep them up
             try:
                 self.agc.runActionGroup(group, **kw)
             except TypeError:

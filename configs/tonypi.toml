@@ -22,6 +22,11 @@ wave = "wave"
 stand_up_front = "stand_up_front"
 stand_up_back = "stand_up_back"
 
+# Walking groups put the arms back down, which drops the block. These servos hold the arms up instead
+# while the robot walks with a load (values: LOCK_SERVOS in Transport.py). Servo id = pulse.
+[carry]
+lock_servos = { 6 = 650, 7 = 850, 8 = 0, 14 = 350, 15 = 150, 16 = 1000 }
+
 [camera]
 enabled = true
 device = 0

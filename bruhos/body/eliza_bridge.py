@@ -5,7 +5,8 @@ bruhOS only sends ``action.play``, ``walk.set`` and ``walk.command`` — never `
 brain still cannot reach raw joints through this body.
 
 The bridge stops motion if no motion command arrives within its deadman timeout (1 s on AiNex),
-so walking primitives re-send ``walk.set`` while they run.
+so every primitive re-sends ``walk.set`` while it runs: walking ones with their gait, action groups
+with zero velocity, which refreshes the deadman without starting a walk.
 """
 
 from __future__ import annotations
@@ -177,10 +178,17 @@ class ElizaBridgeBody(Body):
             return False
         if not self._send("action.play", {"name": group}).get("ok"):
             return False
-        end = time.monotonic() + self.durations.get(group, 1.0)
-        while time.monotonic() < end:
+        w = self.walk
+        idle = {"speed": w["speed"], "height": w["height"], "x": 0.0, "y": 0.0, "yaw": 0.0}
+        now = time.monotonic()
+        end, beat = now + self.durations.get(group, 1.0), now + w["heartbeat_s"]
+        while (now := time.monotonic()) < end:
             if self._halted.is_set() or self._deadman.is_set():
                 return False
+            if now >= beat:
+                if not self._send("walk.set", idle).get("ok"):
+                    return False
+                beat = now + w["heartbeat_s"]
             time.sleep(0.05)
         return True
 

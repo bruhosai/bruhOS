@@ -48,15 +48,33 @@ def _body(name: str, cfg: dict[str, Any], fall_prob: float, seed: int):
     raise SystemExit(f"unknown body {name!r} (sim | tonypi | eliza)")
 
 
+def _sinks(a: argparse.Namespace, cfg: dict[str, Any]):
+    """Build the trace sinks named by ``[trace] sinks`` in the config (default: local)."""
+    from bruhos.trace import IpfsSink, LocalSink, SinkDispatcher
+
+    trace = cfg.get("trace", {})
+    names = trace.get("sinks", ["local"])
+    if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+        raise SystemExit("[trace] sinks must be a list of sink names, e.g. sinks = [\"local\"]")
+    built = []
+    for name in names:
+        if name == "local":
+            built.append(LocalSink(a.traces or trace.get("root", "traces")))
+        elif name == "ipfs":
+            built.append(IpfsSink(trace.get("ipfs_api", "http://127.0.0.1:5001")))
+        else:
+            raise SystemExit(f"unknown trace sink {name!r} (local | ipfs)")
+    return SinkDispatcher(built)
+
+
 def cmd_run(a: argparse.Namespace) -> int:
     from bruhos.runtime import Runtime
     from bruhos.speech import SpeechConfig
-    from bruhos.trace import LocalSink, SinkDispatcher
 
     cfg = _load_config(a.config)
     SpeechConfig(**cfg.get("speech", {}))
+    sinks = _sinks(a, cfg)          # validate config before opening any hardware
     body = _body(a.body, cfg, a.fall_prob, a.seed)
-    sinks = SinkDispatcher([LocalSink(a.traces or cfg.get("trace", {}).get("root", "traces"))])
     rt = Runtime(body, _brain(a.brain, cfg), sinks)
     try:
         ep = rt.run(a.instruction)

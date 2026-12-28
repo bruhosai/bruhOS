@@ -81,3 +81,15 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+@pytest.mark.parametrize('success', ['false', 0, 1, None])
+def test_non_boolean_success_is_skipped_not_shown_completed(tmp_path, success):
+    ep = Runtime(SimBody(), make_planner('rules')).run('Wave hello.')
+    directory = TraceWriter(tmp_path).write(ep)
+    header = json.loads((directory / 'episode.json').read_text())
+    header['success'] = success
+    (directory / 'episode.json').write_text(json.dumps(header))
+    data = status_data(tmp_path)
+    assert data['episodes'] == []
+    assert data['skipped'] == 1

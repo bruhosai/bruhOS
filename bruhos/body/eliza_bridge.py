@@ -160,15 +160,19 @@ class ElizaBridgeBody(Body):
         if self._halted.is_set() or self._closed.is_set():
             return False
         with self._lock:
+            if primitive == "grab" and self.holding:
+                return False
+            if primitive == "release" and not self.holding:
+                return False
             self._deadman.clear()
             try:
                 ok = self._walk(primitive) if primitive in WALK_PRIMITIVES else self._play(primitive)
             except BridgeError:
                 return False
-        if ok and primitive == "grab":
-            self.holding = "object"
-        elif ok and primitive == "release":
-            self.holding = None
+            if ok and primitive == "grab":
+                self.holding = "object"
+            elif ok and primitive == "release":
+                self.holding = None
         return ok
 
     def _play(self, primitive: str) -> bool:

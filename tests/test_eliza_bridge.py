@@ -143,3 +143,20 @@ def test_runtime_runs_on_bridge(bridge):
     assert ep.success
     assert ("action.play", {"name": "wave"}) in bridge.commands
     body.close()
+
+
+def test_grab_release_respect_hand_state(bridge):
+    body = _body(bridge)
+    body.actions.update({"grab": "grab", "release": "release"})
+    body.durations.update({"grab": 0.0, "release": 0.0})
+    # Release with an empty hand must not play the group or report success.
+    assert not body.act("release")
+    assert ("action.play", {"name": "release"}) not in bridge.commands
+    assert body.act("grab")
+    assert body.observe().holding == "object"
+    # A second grab with a full hand must not re-run the group.
+    assert not body.act("grab")
+    assert bridge.commands.count(("action.play", {"name": "grab"})) == 1
+    assert body.act("release")
+    assert body.observe().holding is None
+    body.close()

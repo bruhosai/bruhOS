@@ -29,6 +29,7 @@ class FakeBridge:
         ws.send(json.dumps({"type": "event", "event": event, "timestamp": "t", "backend": "fake", "data": data}))
 
     def _handle(self, ws):
+        self.ws = ws
         self._event(ws, "session.hello", {"capabilities": {}})
         self._event(ws, "telemetry.basic", {"imu_roll": 0.0, "imu_pitch": self.imu_pitch})
         self._event(ws, "telemetry.perception", {"entities": [
@@ -142,4 +143,23 @@ def test_runtime_runs_on_bridge(bridge):
     ep = Runtime(body, make_planner("rules")).run("Wave hello.")
     assert ep.success
     assert ("action.play", {"name": "wave"}) in bridge.commands
+    body.close()
+
+
+def test_malformed_bridge_frames_do_not_kill_the_reader(bridge):
+    # One corrupt / non-object frame must not end telemetry and control for
+    # the rest of the episode while the socket itself is still healthy.
+    body = _body(bridge)
+    bridge.ws.send("not json at all")
+    bridge.ws.send(json.dumps([1, 2, 3]))
+    bridge.ws.send(json.dumps({"type": "event", "event": "telemetry.perception",
+                               "data": ["not", "an", "object"]}))
+    bridge._event(bridge.ws, "telemetry.basic", {"imu_roll": 0.0, "imu_pitch": 0.9})
+    deadline = time.monotonic() + 2.0
+    obs = body.observe()
+    while not obs.imu.fallen and time.monotonic() < deadline:
+        time.sleep(0.02)
+        obs = body.observe()
+    assert obs.imu.fallen  # telemetry after the bad frames still arrives
+    assert body.act("wave")  # and command responses are still read
     body.close()

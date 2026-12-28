@@ -98,7 +98,12 @@ class ElizaBridgeBody(Body):
     def _read(self) -> None:
         try:
             for raw in self.ws:
-                msg = json.loads(raw)
+                try:
+                    msg = json.loads(raw)
+                except ValueError:
+                    continue  # one corrupt frame must not end telemetry/control
+                if not isinstance(msg, dict):
+                    continue
                 if msg.get("type") == "response":
                     slot = self._pending.get(msg.get("request_id", ""))
                     if slot:
@@ -106,6 +111,8 @@ class ElizaBridgeBody(Body):
                         slot[0].set()
                     continue
                 event, data = msg.get("event"), msg.get("data", {})
+                if not isinstance(data, dict):
+                    continue
                 if event == "session.hello":
                     self.hello = data
                 elif event == "telemetry.basic":

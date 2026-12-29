@@ -13,7 +13,7 @@ function renderEpisodes() {
   const filtered = episodes.filter(
     (ep) =>
       selected === "all" ||
-      (selected === "completed" ? ep.success : !ep.success),
+      (selected === "completed" ? ep.success === true : ep.success !== true),
   );
   const list = $("episodes");
   list.replaceChildren();
@@ -32,7 +32,7 @@ function renderEpisodes() {
   for (const ep of filtered) {
     const detail = node("details", "", "episode");
     const summary = node("summary", "");
-    const icon = node("span", ep.success ? "✳" : "↻", "episode-icon");
+    const icon = node("span", ep.success === true ? "✳" : "↻", "episode-icon");
     icon.setAttribute("aria-hidden", "true");
     const title = node("div", "");
     title.append(
@@ -47,7 +47,7 @@ function renderEpisodes() {
     result.append(
       node(
         "span",
-        ep.success ? "Completed" : "Stopped / failed",
+        ep.success === true ? "Completed" : "Stopped / failed",
         "result-status",
       ),
       node(

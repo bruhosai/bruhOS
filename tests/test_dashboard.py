@@ -81,3 +81,26 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+@pytest.mark.parametrize('bad_success', ['false', 'true', '', 0, 1, None, [], {}])
+def test_non_boolean_success_is_skipped_and_does_not_evict_valid_episodes(tmp_path, bad_success):
+    ep = Runtime(SimBody(), make_planner('rules')).run('Wave hello.')
+    for index in range(12):
+        ep.episode_id = f'valid-{index}'
+        ep.started_at = index + 1
+        TraceWriter(tmp_path).write(ep)
+    corrupt_dir = tmp_path / 'corrupt-newest'
+    ep.episode_id = 'corrupt-newest'
+    ep.started_at = 999
+    TraceWriter(tmp_path).write(ep)
+    hdr_path = corrupt_dir / 'episode.json'
+    hdr = json.loads(hdr_path.read_text())
+    hdr['success'] = bad_success
+    hdr_path.write_text(json.dumps(hdr))
+
+    data = status_data(tmp_path)
+    assert len(data['episodes']) == 12
+    assert all(isinstance(item['success'], bool) and type(item['success']) is bool for item in data['episodes'])
+    assert 'corrupt-newest' not in {item['episode_id'] for item in data['episodes']}
+    assert data['skipped'] == 1

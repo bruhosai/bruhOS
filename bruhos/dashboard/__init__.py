@@ -35,6 +35,8 @@ def status_data(root):
             started = header['started_at']
             if type(started) not in (int, float) or not math.isfinite(started):
                 raise ValueError('Invalid episode timestamp')
+            if type(header.get('success')) is not bool:
+                raise ValueError('Invalid episode success flag')
             json.dumps(header, allow_nan=False)
             candidates.append((started, path.parent))
         except TRACE_ERRORS:
@@ -43,6 +45,8 @@ def status_data(root):
         try:
             episode = load_episode(directory)
             header = episode.header()
+            if type(header.get('success')) is not bool:
+                raise ValueError('Invalid episode success flag')
             json.dumps(header, allow_nan=False)
             summary = {key: header[key] for key in SUMMARY_FIELDS}
             episodes.append(dict(summary, verified=verify_episode(episode)))

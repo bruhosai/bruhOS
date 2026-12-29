@@ -47,6 +47,19 @@ def test_swapping_brain_keeps_skill_names(brain):
     assert "in_box:red_block" in body.world.events
 
 
+def _planner_returning(content):
+    def transport(url, headers, body, timeout):
+        return json.dumps({"choices": [{"message": {"content": content}}]}).encode()
+    return OpenAICompatPlanner(base_url="https://x/v1", api_key="k", transport=transport)
+
+
+@pytest.mark.parametrize("content", [None, "", "   ", [], {}, 123])
+def test_openai_null_or_nonstring_content_raises_value_error(content):
+    brain = _planner_returning(content)
+    with pytest.raises(ValueError, match="non-empty string"):
+        brain.plan("Put the red one in the box.", SimBody().observe(), [])
+
+
 def test_openai_request_shape():
     cap = []
     OpenAICompatPlanner(base_url="https://h/v1", model="m", api_key="k", transport=fake_chat(cap)).plan(

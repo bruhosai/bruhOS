@@ -85,6 +85,16 @@ def validate(call: SkillCall) -> SkillCall:
                 out[k] = a.default
             continue
         v = call.args[k]
+        if v is None:
+            raise SkillError(f"{call.skill}.{k}: expected {a.type.__name__}, got None")
+        if a.type in (int, float) and isinstance(v, bool):
+            raise SkillError(f"{call.skill}.{k}: expected {a.type.__name__}, got bool {v!r}")
+        if a.type is str and not isinstance(v, str):
+            raise SkillError(f"{call.skill}.{k}: expected str, got {type(v).__name__} {v!r}")
+        if isinstance(v, float) and not math.isfinite(v):
+            raise SkillError(f"{call.skill}.{k}: must be a finite number, got {v!r}")
+        if a.type is int and isinstance(v, float) and not v.is_integer():
+            raise SkillError(f"{call.skill}.{k}: expected int, got fractional {v!r}")
         try:
             v = a.type(v)
         except (TypeError, ValueError, OverflowError) as e:

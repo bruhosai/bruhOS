@@ -9,6 +9,7 @@ from bruhos.brain.adapters.lerobot_policy import LeRobotPolicyPlanner
 from bruhos.brain.adapters.openai import OpenAICompatPlanner
 from bruhos.brain.adapters.qwen_vl import QwenVLPlanner
 from bruhos.runtime import Runtime
+from bruhos.schemas import Observation
 from bruhos.sim.kinematic import SimBody
 
 PLAN = ["detect", "walk_toward(red_block)", "grab", "walk_toward(box)", "release"]
@@ -117,3 +118,63 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+def _rules_calls(instruction, holding=None):
+    planner = make_planner("rules")
+    obs = Observation(t=0.0, frame=0, holding=holding)
+    return [(c.skill, c.args) for c in planner.plan(instruction, obs, [])]
+
+
+def test_rules_take_and_get_into_box_plan_full_delivery():
+    delivery = [("detect", {"target": "red_block"}),
+                ("walk_toward", {"target": "red_block"}),
+                ("grab", {}),
+                ("walk_toward", {"target": "box"}),
+                ("release", {})]
+    assert _rules_calls("Take the red block to the box.") == delivery
+    assert _rules_calls("Get the red block into the box.") == delivery
+
+
+def test_rules_take_without_box_destination_still_picks_up():
+    assert _rules_calls("Take the red block.") == [
+        ("walk_toward", {"target": "red_block"}), ("grab", {})]
+
+
+def test_rules_take_it_to_box_while_holding_releases():
+    assert _rules_calls("Take it to the box.", holding="red_block") == [
+        ("walk_toward", {"target": "box"}), ("release", {})]
+
+
+def test_rules_take_get_static_location_still_picks_up():
+    assert _rules_calls("Take the red block in the box.") == [
+        ("walk_toward", {"target": "red_block"}), ("grab", {})]
+    assert _rules_calls("Get the red block in the box.") == [
+        ("walk_toward", {"target": "red_block"}), ("grab", {})]
+
+
+def test_rules_take_get_relative_location_still_picks_up():
+    assert _rules_calls("Get the red block that is next to the box.") == [
+        ("walk_toward", {"target": "red_block"}), ("grab", {})]
+    assert _rules_calls("Take the blue block closest to the box.") == [
+        ("walk_toward", {"target": "blue_block"}), ("grab", {})]
+
+
+def test_rules_take_get_negated_delivery_still_picks_up():
+    assert _rules_calls("Get the red block without putting it in the box.") == [
+        ("walk_toward", {"target": "red_block"}), ("grab", {})]
+
+def test_rules_take_delivery_ignores_late_pronoun_reference():
+    # "leave it there" names the held ball only after the destination, so the
+    # planner must still deliver red_block instead of releasing what is held.
+    assert _rules_calls("Take the red block into the box and leave it there.", holding="blue_ball") == [
+        ("detect", {"target": "red_block"}), ("walk_toward", {"target": "red_block"}), ("grab", {}),
+        ("walk_toward", {"target": "box"}), ("release", {})]
+
+
+def test_rules_take_delivery_honours_trailing_release_negation():
+    # A release veto stated after the destination still counts: carry it, keep it.
+    carry = [("walk_toward", {"target": "red_block"}), ("grab", {})]
+    assert _rules_calls("Take the red block to the box, don't drop it.") == carry
+    assert _rules_calls("Get the red block to the box without releasing it.") == carry
+

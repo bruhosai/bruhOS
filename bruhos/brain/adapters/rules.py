@@ -27,6 +27,17 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+def _first_delivery_dest(s: str):
+    """First `into|to <container>` match that names a destination: skips a `to`
+    that belongs to a relative-location phrase such as `next to the box`."""
+    for m in re.finditer(r"\b(into|to)\s+(the\s+)?(box|bin|basket)\b", s):
+        words = s[: m.start()].split()
+        if m.group(1) == "to" and words and words[-1] in ("next", "closest", "adjacent", "nearest", "close"):
+            continue
+        return m
+    return None
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -41,7 +52,23 @@ class RulesPlanner(Planner):
             return [_c("stand_up")]
 
         into_box = re.search(r"\b(in|into|inside|to)\s+(the\s+)?(box|bin|basket)\b", s)
-        if has("put", "place", "drop", "bring", "move", "carry", "throw") and into_box:
+        into_box_dir = _first_delivery_dest(s)
+        dest_head = s[: into_box_dir.start()] if into_box_dir else ""
+        dest_tail = s[into_box_dir.end():] if into_box_dir else ""
+        neg_words = r"\b(without|don t|dont|not|never)\b"
+        release_words = r"\b(dropp?\w*|releas\w*|let go|put down|leav\w*)\b"
+        tail_release_neg = bool(into_box_dir and re.search(neg_words + r".{0,24}?" + release_words, dest_tail))
+        take_get_negated = bool(into_box_dir and (re.search(neg_words, dest_head) or tail_release_neg))
+        if take_get_box_ok := (into_box_dir and not take_get_negated and has("take", "get")):
+            obj = _target(dest_head)
+            if obj in (None, "line") or " it " in dest_head:
+                if obs.holding:
+                    return [_c("walk_toward", target="box"), _c("release")]
+                obj = obj if obj not in (None, "line") else "block"
+            return [_c("detect", target=obj), _c("walk_toward", target=obj), _c("grab"),
+                    _c("walk_toward", target="box"), _c("release")]
+        if (has("put", "place", "drop", "bring", "move", "carry", "throw") and into_box
+                and not (take_get_negated and has("take", "get"))):
             obj = _target(s[: into_box.start()])
             if obj in (None, "line") or has(" it "):
                 if obs.holding:
@@ -59,7 +86,8 @@ class RulesPlanner(Planner):
             return [_c("follow_line")]
         if has("wave", "hello", "hi", "greet", "say hi"):
             return [_c("wave")]
-        if has("drop", "release", "let go", "open your hand"):
+        if (has("drop", "release", "let go", "open your hand")
+                and not (take_get_negated and has("take", "get"))):
             return [_c("release")]
 
         obj = _target(s)

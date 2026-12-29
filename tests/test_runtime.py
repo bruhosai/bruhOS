@@ -62,6 +62,31 @@ def test_stop_preempts_running_skill():
     assert body._halted.is_set()
 
 
+def test_stop_signaled_during_failed_skill_skips_replan():
+    replans = []
+
+    class ReplanRecorder(FixedPlanner):
+        def replan(self, instruction, obs, catalog, history):
+            replans.append(history)
+            return list(self._plan)
+
+    class StopOnActBody(SimBody):
+        rt = None
+
+        def act(self, primitive):
+            if self.rt is not None:
+                self.rt.stop()
+            return False
+
+    body = StopOnActBody(World(objects=[]))
+    rt = Runtime(body, ReplanRecorder([SkillCall("grab")]))
+    body.rt = rt
+    ep = rt.run("Grab nothing.")
+    assert replans == [], "replan must not run after stop is signaled"
+    assert ep.end_reason == "stopped"
+    assert not ep.success
+
+
 def test_slow_sink_does_not_block_control_loop():
     class SlowSink(Sink):
         name = "slow"

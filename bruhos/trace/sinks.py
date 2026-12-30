@@ -97,13 +97,18 @@ class SinkDispatcher:
         self.receipts: list[tuple[str, str, dict[str, Any] | str]] = []
         self._q: queue.Queue[Episode | None] = queue.Queue()
         self._closed = threading.Event()
+        # Guards the closed-check + enqueue in submit()/close() as one step,
+        # so an episode can never land after the None sentinel and
+        # concurrent close() calls enqueue exactly one sentinel.
+        self._lock = threading.Lock()
         self._t = threading.Thread(target=self._run, name="bruhos-sinks", daemon=True)
         self._t.start()
 
     def submit(self, ep: Episode) -> None:
-        if self._closed.is_set():
-            raise RuntimeError("SinkDispatcher is closed")
-        self._q.put(ep)
+        with self._lock:
+            if self._closed.is_set():
+                raise RuntimeError("SinkDispatcher is closed")
+            self._q.put(ep)
 
     def _run(self) -> None:
         while True:
@@ -126,6 +131,7 @@ class SinkDispatcher:
         return done.wait(timeout)
 
     def close(self) -> None:
-        if not self._closed.is_set():
-            self._closed.set()
-            self._q.put(None)
+        with self._lock:
+            if not self._closed.is_set():
+                self._closed.set()
+                self._q.put(None)

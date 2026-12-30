@@ -110,6 +110,75 @@ def test_sink_dispatcher_flush_after_close_returns_once_drained():
         d.submit(ep)
 
 
+def test_sink_dispatcher_concurrent_close_and_submit_race():
+    class FastSink(Sink):
+        name = "fast"
+
+        def emit(self, ep):
+            return {"ok": True}
+
+    for _ in range(50):
+        d = SinkDispatcher([FastSink()])
+        ep = Runtime(SimBody(), RulesPlanner()).run("Wave hello.")
+        barrier = threading.Barrier(9)
+        accepted = []
+
+        def submit():
+            barrier.wait()
+            try:
+                d.submit(ep)
+                accepted.append(ep.episode_id)
+            except RuntimeError:
+                pass
+
+        def close():
+            barrier.wait()
+            d.close()
+
+        threads = [threading.Thread(target=submit) for _ in range(4)]
+        threads += [threading.Thread(target=close) for _ in range(4)]
+        for t in threads:
+            t.start()
+        barrier.wait()
+        for t in threads:
+            t.join()
+        # Every accepted episode must be emitted (none enqueued after the
+        # sentinel), duplicate close() must not leave a second sentinel,
+        # and flush() must drain instead of wedging on unfinished_tasks.
+        assert d.flush(2)
+        assert len(d.receipts) == len(accepted)
+
+
+def test_sink_dispatcher_submit_delayed_past_close_is_not_lost():
+    # Deterministic version of the submit()/close() race: delay the episode
+    # enqueue (as if the submitting thread was descheduled after its closed
+    # check) while close() runs. The episode must not land after the None
+    # sentinel, where it would never emit and flush() would wedge forever.
+    class FastSink(Sink):
+        name = "fast"
+
+        def emit(self, ep):
+            return {"ok": True}
+
+    d = SinkDispatcher([FastSink()])
+    ep = Runtime(SimBody(), RulesPlanner()).run("Wave hello.")
+    real_put = d._q.put
+
+    def slow_put(item):
+        if item is not None:
+            time.sleep(0.05)
+        real_put(item)
+
+    d._q.put = slow_put
+    t = threading.Thread(target=d.submit, args=(ep,))
+    t.start()
+    time.sleep(0.01)
+    d.close()
+    t.join()
+    assert d.flush(2)
+    assert len(d.receipts) == 1
+
+
 def test_out_of_scope_instruction_has_no_plan():
     ep = Runtime(SimBody(), RulesPlanner()).run("Do a backflip.")
     assert not ep.success and ep.end_reason == "no plan for instruction"

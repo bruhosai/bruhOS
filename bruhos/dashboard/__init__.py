@@ -58,13 +58,15 @@ def status_data(root):
 def _valid_loopback_host(hosts):
     if not hosts or len(hosts) != 1:
         return False
-    raw = hosts[0]
+    raw = hosts[0].strip(' \t')
     if not raw or raw.endswith(':') or any(c.isspace() or c in '@/?#\\' for c in raw):
         return False
     try:
         parsed = urlsplit('//' + raw)
-        _ = parsed.port
+        port = parsed.port
     except ValueError:
+        return False
+    if port is not None and port < 1:
         return False
     if parsed.username is not None or parsed.password is not None or parsed.path or parsed.query or parsed.fragment:
         return False

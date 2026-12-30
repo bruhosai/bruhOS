@@ -88,7 +88,9 @@ def test_valid_loopback_host_rejects_spoofed_and_malformed_values():
     for valid in (
         ['127.0.0.1'],
         ['127.0.0.1:8765'],
+        ['127.0.0.1:8765 '],
         ['localhost'],
+        ['localhost\t'],
         ['LOCALHOST:8765'],
         ['[::1]'],
         ['[::1]:8765'],
@@ -99,6 +101,7 @@ def test_valid_loopback_host_rejects_spoofed_and_malformed_values():
         None,
         [],
         [''],
+        [' \t '],
         ['evil.example:8765'],
         ['evil.example@127.0.0.1:8765'],
         ['user:pass@localhost:8765'],
@@ -107,8 +110,10 @@ def test_valid_loopback_host_rejects_spoofed_and_malformed_values():
         ['127.0.0.1#evil'],
         ['127.0.0.1\\evil'],
         ['127.0.0.1:'],
+        ['127.0.0.1:0'],
         ['127.0.0.1:abc'],
         ['127.0.0.1:99999'],
+        ['127.0.0.1 8765'],
         ['[::1'],
         ['127.0.0.1:8765', 'evil.example'],
     ):
@@ -135,12 +140,14 @@ def test_http_host_header_rejects_spoofed_malformed_and_duplicate_hosts(tmp_path
     try:
         port = server.server_port
         assert _raw_get_status(port, [f'Host: 127.0.0.1:{port}']) == 200
+        assert _raw_get_status(port, [f'Host: 127.0.0.1:{port} \t']) == 200
         assert _raw_get_status(port, [f'Host: localhost:{port}']) == 200
         assert _raw_get_status(port, [f'Host: [::1]:{port}']) == 200
         for bad_headers in (
             [],
             [f'Host: evil.example@127.0.0.1:{port}'],
             ['Host: 127.0.0.1/evil'],
+            ['Host: 127.0.0.1:0'],
             ['Host: 127.0.0.1:abc'],
             ['Host: [::1'],
             [f'Host: 127.0.0.1:{port}', 'Host: evil.example'],

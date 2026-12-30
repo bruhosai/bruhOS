@@ -26,3 +26,12 @@ def test_operator_stop_latch_still_blocks_until_reset():
     assert not ep.success and ep.end_reason == "stopped"
     rt.reset_stop()
     assert rt.run("Wave hello.").success
+
+
+def test_external_halt_is_not_cleared_by_a_new_episode():
+    body = SimBody()
+    rt = Runtime(body, make_planner("rules"))
+    body.halt()  # external safety code, never the stop skill
+    ep = rt.run("Wave hello.")
+    assert not ep.success
+    assert body._halted.is_set()

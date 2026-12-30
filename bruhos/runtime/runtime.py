@@ -34,21 +34,41 @@ class Runtime:
         self.sinks = sinks
         self.cfg = config or RuntimeConfig()
         self._stop = threading.Event()
+        # Serializes stop()/reset_stop() against the resume at the start of
+        # run(), so a concurrent operator e-stop can never be un-halted by
+        # an episode that checked _stop just before stop() latched it.
+        self._control_lock = threading.Lock()
+        # True only when a prior episode's stop *skill* halted the body.
+        # A halt from anywhere else (direct body.halt(), safety fault) is
+        # not ours to clear at the start of a new episode.
+        self._skill_halted = False
         self.ctx = SkillContext(body, should_stop=self._stop.is_set, max_steps=self.cfg.max_skill_steps)
 
     # ---- control ----
     def stop(self) -> None:
         """Preempt everything. Local only: never waits on brain, sinks or chain."""
-        self._stop.set()
-        self.body.halt()
+        with self._control_lock:
+            self._stop.set()
+            self.body.halt()
 
     def reset_stop(self) -> None:
-        self._stop.clear()
-        if hasattr(self.body, "resume"):
-            self.body.resume()
+        with self._control_lock:
+            self._stop.clear()
+            self._skill_halted = False
+            if hasattr(self.body, "resume"):
+                self.body.resume()
 
     # ---- episode ----
     def run(self, instruction: str) -> Episode:
+        with self._control_lock:
+            if self._skill_halted and not self._stop.is_set():
+                # A new episode is a new instruction: clear a halt left by
+                # the previous episode's stop skill. The operator latch
+                # (stop()) is not cleared here; only reset_stop() releases
+                # it, and external halts are never cleared here.
+                self._skill_halted = False
+                if hasattr(self.body, "resume"):
+                    self.body.resume()
         ep = Episode(
             episode_id=time.strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:6],
             instruction=instruction, brain=self.brain.name, body=self.body.name,
@@ -116,6 +136,9 @@ class Runtime:
                     return
                 continue                     # resume the interrupted skill
             if outcome.status is Status.STOPPED:
+                if call.skill == "stop":
+                    with self._control_lock:
+                        self._skill_halted = True
                 ep.end_reason = "stopped"
                 ep.success = call.skill == "stop" and plan[-1].skill == "stop"
                 return

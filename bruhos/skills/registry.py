@@ -90,10 +90,19 @@ def validate(call: SkillCall) -> SkillCall:
         # target name, and int(2.9) silently truncates a step count.
         if isinstance(v, bool) and a.type is not bool:
             raise SkillError(f"{call.skill}.{k}: expected {a.type.__name__}, got {v!r}")
+        if a.type is bool and not isinstance(v, bool):
+            raise SkillError(f"{call.skill}.{k}: expected bool, got {v!r}")
         if a.type is str and not isinstance(v, str):
             raise SkillError(f"{call.skill}.{k}: expected str, got {v!r}")
-        if a.type is int and isinstance(v, float) and not v.is_integer():
-            raise SkillError(f"{call.skill}.{k}: expected int, got {v!r}")
+        if a.type in (int, float) and isinstance(v, str):
+            raise SkillError(f"{call.skill}.{k}: expected {a.type.__name__}, got {v!r}")
+        if a.type is int and isinstance(v, float):
+            if not math.isfinite(v):
+                raise SkillError(f"{call.skill}.{k}: must be a finite number, got {v!r}")
+            # 2**53 - 1 is the largest integer a float represents exactly;
+            # beyond it int(1e30) invents a step count nobody asked for.
+            if not v.is_integer() or abs(v) > 2**53 - 1:
+                raise SkillError(f"{call.skill}.{k}: expected int, got {v!r}")
         try:
             v = a.type(v)
         except (TypeError, ValueError, OverflowError) as e:

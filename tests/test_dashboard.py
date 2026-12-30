@@ -1,6 +1,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+import socket
 import threading
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -8,7 +9,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from bruhos.dashboard import Handler, status_data
+from bruhos.dashboard import Handler, _valid_loopback_host, status_data
 from bruhos.runtime import Runtime
 from bruhos.brain import make_planner
 from bruhos.sim.kinematic import SimBody
@@ -81,3 +82,76 @@ def test_invalid_timestamp_does_not_break_status_json(tmp_path, timestamp):
     assert data['episodes'] == []
     assert data['skipped'] == 1
     json.dumps(data, allow_nan=False)
+
+
+def test_valid_loopback_host_rejects_spoofed_and_malformed_values():
+    for valid in (
+        ['127.0.0.1'],
+        ['127.0.0.1:8765'],
+        ['127.0.0.1:8765 '],
+        ['localhost'],
+        ['localhost\t'],
+        ['LOCALHOST:8765'],
+        ['[::1]'],
+        ['[::1]:8765'],
+    ):
+        assert _valid_loopback_host(valid), valid
+
+    for invalid in (
+        None,
+        [],
+        [''],
+        [' \t '],
+        ['evil.example:8765'],
+        ['evil.example@127.0.0.1:8765'],
+        ['user:pass@localhost:8765'],
+        ['127.0.0.1/evil'],
+        ['127.0.0.1?evil=1'],
+        ['127.0.0.1#evil'],
+        ['127.0.0.1\\evil'],
+        ['127.0.0.1:'],
+        ['127.0.0.1:0'],
+        ['127.0.0.1:abc'],
+        ['127.0.0.1:99999'],
+        ['127.0.0.1 8765'],
+        ['[::1'],
+        ['127.0.0.1:8765', 'evil.example'],
+    ):
+        assert not _valid_loopback_host(invalid), invalid
+
+
+def _raw_get_status(port: int, host_lines: list[str]) -> int:
+    req = 'GET /status HTTP/1.1\r\n' + ''.join(f'{h}\r\n' for h in host_lines) + 'Connection: close\r\n\r\n'
+    with socket.create_connection(('127.0.0.1', port), timeout=2) as sock:
+        sock.sendall(req.encode('ascii'))
+        head = b''
+        while b'\r\n' not in head:
+            chunk = sock.recv(4096)
+            if not chunk:
+                break
+            head += chunk
+    return int(head.split(b'\r\n', 1)[0].split()[1])
+
+
+def test_http_host_header_rejects_spoofed_malformed_and_duplicate_hosts(tmp_path):
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, root=tmp_path))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    try:
+        port = server.server_port
+        assert _raw_get_status(port, [f'Host: 127.0.0.1:{port}']) == 200
+        assert _raw_get_status(port, [f'Host: 127.0.0.1:{port} \t']) == 200
+        assert _raw_get_status(port, [f'Host: localhost:{port}']) == 200
+        assert _raw_get_status(port, [f'Host: [::1]:{port}']) == 200
+        for bad_headers in (
+            [],
+            [f'Host: evil.example@127.0.0.1:{port}'],
+            ['Host: 127.0.0.1/evil'],
+            ['Host: 127.0.0.1:0'],
+            ['Host: 127.0.0.1:abc'],
+            ['Host: [::1'],
+            [f'Host: 127.0.0.1:{port}', 'Host: evil.example'],
+        ):
+            assert _raw_get_status(port, bad_headers) == 421, bad_headers
+    finally:
+        server.shutdown(); server.server_close(); worker.join(2)

@@ -55,6 +55,24 @@ def status_data(root):
     return {'version': __version__, 'episodes': episodes, 'skipped': skipped}
 
 
+def _valid_loopback_host(hosts):
+    if not hosts or len(hosts) != 1:
+        return False
+    raw = hosts[0].strip(' \t')
+    if not raw or raw.endswith(':') or any(c.isspace() or c in '@/?#\\' for c in raw):
+        return False
+    try:
+        parsed = urlsplit('//' + raw)
+        port = parsed.port
+    except ValueError:
+        return False
+    if port is not None and port < 1:
+        return False
+    if parsed.username is not None or parsed.password is not None or parsed.path or parsed.query or parsed.fragment:
+        return False
+    return is_loopback(parsed.hostname)
+
+
 class Handler(BaseHTTPRequestHandler):
     def __init__(self, *args, root, **kwargs):
         self.root = root
@@ -62,7 +80,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         # A page on another site can rebind its hostname to 127.0.0.1; only answer to loopback names.
-        if not is_loopback(urlsplit('//' + (self.headers.get('Host') or '')).hostname):
+        if not _valid_loopback_host(self.headers.get_all('Host')):
             self.send_error(421)
             return
         path = urlsplit(self.path).path

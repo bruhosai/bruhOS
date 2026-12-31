@@ -94,6 +94,34 @@ def test_eliza_token_never_sent_over_plain_ws(monkeypatch):
         ElizaBridgeBody({"body": {"url": "ws://203.0.113.9:9100"}})
 
 
+@pytest.mark.parametrize("bad_id", [None, 1, "", ".", "..", "../escape", "nested/id", "nested\\id", "ep\x00id"])
+def test_trace_writer_rejects_unsafe_episode_id(tmp_path, bad_id):
+    from bruhos.schemas import Episode
+    from bruhos.trace.writer import TraceWriter
+
+    root = tmp_path / "traces"
+    ep = Episode(episode_id=bad_id, instruction="wave", brain="rules", body="sim", started_at=1.0)
+    with pytest.raises(ValueError, match="episode_id"):
+        TraceWriter(root).write(ep)
+    assert not (tmp_path / "escape").exists()
+    assert not (root / "episode.json").exists()
+
+
+def test_trace_writer_rejects_sibling_episode_symlink(tmp_path):
+    from bruhos.schemas import Episode
+    from bruhos.trace.writer import TraceWriter
+
+    writer = TraceWriter(tmp_path)
+    ep = Episode(episode_id="first", instruction="wave", brain="rules", body="sim", started_at=1.0)
+    original = writer.write(ep) / "episode.json"
+    before = original.read_bytes()
+    (tmp_path / "alias").symlink_to("first", target_is_directory=True)
+    ep.episode_id = "alias"
+    with pytest.raises(ValueError, match="episode_id"):
+        writer.write(ep)
+    assert original.read_bytes() == before
+
+
 @pytest.fixture
 def dashboard(tmp_path):
     srv = ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, root=tmp_path))

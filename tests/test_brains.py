@@ -117,3 +117,30 @@ def test_joint_chunk_rejected_by_runtime_not_executed():
 
 def test_fenced_json_parses():
     assert len(parse_plan("```json\n" + json.dumps(PLAN_JSON) + "\n```")) == 5
+
+
+@pytest.mark.parametrize("payload", [
+    {"error": {"message": "rate limit"}},
+    {"choices": []},
+    {"choices": [None]},
+    {"choices": [{}]},
+    {"choices": [{"message": None}]},
+    {"choices": [{"message": {}}]},
+    [],
+])
+def test_openai_malformed_completion_raises_value_error(payload):
+    planner = OpenAICompatPlanner(
+        base_url="https://h/v1",
+        api_key="k",
+        transport=lambda *a: json.dumps(payload).encode(),
+    )
+    with pytest.raises(ValueError, match="malformed completion response"):
+        planner.plan("Wave.", SimBody().observe(), [])
+
+
+def test_runtime_rejects_malformed_completion_without_acting():
+    body = SimBody()
+    planner = OpenAICompatPlanner(base_url="https://h/v1", transport=lambda *a: b'{"choices":[]}')
+    ep = Runtime(body, planner).run("Wave.")
+    assert not ep.success and ep.steps[0].kind == "rejected"
+    assert body.world.events == []

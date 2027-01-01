@@ -71,7 +71,7 @@ def look_at(ctx: SkillContext, args: dict) -> Outcome:
     err, obs = _scan(ctx, target)
     if err:
         return err
-    for _ in range(ctx.max_steps):
+    for step in range(ctx.max_steps + 1):
         if (f := _fallen(obs)):
             return f
         if ctx.should_stop():
@@ -81,6 +81,8 @@ def look_at(ctx: SkillContext, args: dict) -> Outcome:
             return Outcome(Status.FAILED, f"lost {target}")
         if abs(d.bearing_deg) <= AIM_DEG:
             return Outcome(Status.OK, f"facing {d.name}", {"bearing_deg": d.bearing_deg})
+        if step == ctx.max_steps:
+            break
         prim = "turn_left" if d.bearing_deg > 0 else "turn_right"
         if not ctx.body.act(prim):
             return _refused(ctx, prim)
@@ -96,19 +98,21 @@ def walk_toward(ctx: SkillContext, args: dict) -> Outcome:
     err, obs = _scan(ctx, target)
     if err:
         return err
-    for _ in range(ctx.max_steps):
+    for step in range(ctx.max_steps + 1):
         if (f := _fallen(obs)):
             return f
         if ctx.should_stop():
             return Outcome(Status.STOPPED, "stop requested")
         d = obs.find(target)
+        if d is not None and d.distance_m is not None and d.distance_m <= stop_at:
+            return Outcome(Status.OK, f"reached {d.name}", {"distance_m": d.distance_m})
+        if step == ctx.max_steps:
+            break
         if d is None:
             err, obs = _scan(ctx, target)
             if err:
                 return err
             continue
-        if d.distance_m is not None and d.distance_m <= stop_at:
-            return Outcome(Status.OK, f"reached {d.name}", {"distance_m": d.distance_m})
         if abs(d.bearing_deg) > WALK_AIM_DEG:
             prim = "turn_left" if d.bearing_deg > 0 else "turn_right"
         else:

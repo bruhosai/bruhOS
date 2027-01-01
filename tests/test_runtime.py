@@ -1,9 +1,11 @@
 import threading
 import time
 
+import pytest
+
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.brain.base import Planner
-from bruhos.runtime import Runtime
+from bruhos.runtime import Runtime, RuntimeConfig
 from bruhos.schemas import SkillCall
 from bruhos.sim.kinematic import SimBody, World
 from bruhos.trace import Sink, SinkDispatcher
@@ -93,3 +95,31 @@ def test_failed_sink_does_not_crash():
 def test_out_of_scope_instruction_has_no_plan():
     ep = Runtime(SimBody(), RulesPlanner()).run("Do a backflip.")
     assert not ep.success and ep.end_reason == "no plan for instruction"
+
+
+@pytest.mark.parametrize("instruction, x", [
+    ("Look at the red block.", 0.0),  # one turn brings the bearing within 8 degrees
+    ("Walk to the box.", 0.75),       # one forward step leaves 0.1 m
+])
+def test_last_skill_step_can_trigger_recovery_then_finish(instruction, x):
+    world = World.tabletop()
+    world.x = x
+    body = SimBody(world, falls_at={1})
+    cfg = RuntimeConfig(max_skill_steps=1, max_replans=0)
+    ep = Runtime(body, RulesPlanner(), config=cfg).run(instruction)
+
+    assert [s.outcome["status"] for s in ep.steps] == ["fallen", "ok", "ok"]
+    assert ep.falls == ep.recoveries == 1
+    assert ep.success and body.n_locomotion == 2
+
+
+@pytest.mark.parametrize("instruction", ["Look at the red block.", "Walk to the box."])
+def test_motion_timeout_does_not_take_an_extra_step(instruction):
+    world = World.tabletop()
+    world.heading_deg = -10.0  # both targets visible, neither goal reachable in one step
+    body = SimBody(world)
+    cfg = RuntimeConfig(max_skill_steps=1, max_replans=0)
+    ep = Runtime(body, RulesPlanner(), config=cfg).run(instruction)
+
+    assert not ep.success and "timeout" in ep.end_reason
+    assert body.n_locomotion == 1

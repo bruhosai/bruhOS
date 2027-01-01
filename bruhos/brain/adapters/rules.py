@@ -36,17 +36,24 @@ _TENS_WORDS = [w for w, v in _NUMBER_WORDS.items() if v >= 20 and v % 10 == 0]
 _ONES_WORDS = [w for w, v in _NUMBER_WORDS.items() if v < 10]
 
 
-def _step_count(instruction: str) -> int | None:
-    """Explicit count in e.g. "follow the line for 5 steps" (digits are stripped from `s`)."""
-    compound = "(?:" + "|".join(_TENS_WORDS) + r")[ -](?:" + "|".join(_ONES_WORDS) + ")"
-    m = re.search(r"\b(\d+|" + compound + "|" + "|".join(_NUMBER_WORDS) + r")\s+steps?\b",
-                  instruction.lower())
+def _step_count(instruction: str) -> int | str | None:
+    """Explicit count in e.g. "follow the line for 5 steps" (digits are stripped from `s`).
+
+    The whole numeric token is kept: a signed count stays signed and a
+    fractional count stays a string, so skill validation (int, minimum 0)
+    rejects both instead of the tail digits running as a positive count.
+    Returning None would fall back to the 20-step default, so invalid
+    explicit counts must reach validation, not vanish here.
+    """
+    compound = "(?:" + "|".join(_TENS_WORDS) + r")(?:\s+|[-‑])(?:" + "|".join(_ONES_WORDS) + ")"
+    m = re.search(r"(-?(?:\d+(?:\.\d+)?|\.\d+)|" + compound + "|" + "|".join(_NUMBER_WORDS)
+                  + r")\s+steps?\b", instruction.lower())
     if not m:
         return None
     token = m.group(1)
-    if token.isdigit():
-        return int(token)
-    return sum(_NUMBER_WORDS[w] for w in re.split(r"[ -]", token))
+    if token[0].isdigit() or token[0] in "-.":
+        return token if "." in token else int(token)
+    return sum(_NUMBER_WORDS[w] for w in re.split(r"(?:\s+|[-‑])", token))
 
 
 class RulesPlanner(Planner):

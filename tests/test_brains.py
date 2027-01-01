@@ -9,7 +9,7 @@ from bruhos.brain.adapters.lerobot_policy import LeRobotPolicyPlanner
 from bruhos.brain.adapters.openai import OpenAICompatPlanner
 from bruhos.brain.adapters.qwen_vl import QwenVLPlanner
 from bruhos.runtime import Runtime
-from bruhos.sim.kinematic import SimBody
+from bruhos.sim.kinematic import SimBody, World
 
 PLAN = ["detect", "walk_toward(red_block)", "grab", "walk_toward(box)", "release"]
 PLAN_JSON = {"plan": [{"skill": "detect", "args": {}},
@@ -128,6 +128,7 @@ def test_fenced_json_parses():
     ("Follow the line for thirty steps.", 30),
     ("Follow the line for twenty-one steps.", 21),
     ("Follow the line for forty two steps.", 42),
+    ("Follow the line for twenty  one steps.", 21),
 ])
 def test_rules_follow_line_honors_explicit_step_count(instruction, steps):
     plan = make_planner("rules").plan(instruction, SimBody().observe(), [])
@@ -137,3 +138,14 @@ def test_rules_follow_line_honors_explicit_step_count(instruction, steps):
 def test_rules_follow_line_without_count_keeps_default():
     plan = make_planner("rules").plan("Follow the line.", SimBody().observe(), [])
     assert [(c.skill, c.args) for c in plan] == [("follow_line", {})]
+
+
+@pytest.mark.parametrize("instruction", [
+    "Follow the line for -5 steps.",
+    "Follow the line for 1.5 steps.",
+])
+def test_rules_follow_line_invalid_count_does_not_move(instruction):
+    body = SimBody(World.tabletop(line_m=2.0))
+    ep = Runtime(body, make_planner("rules")).run(instruction)
+    assert not ep.success
+    assert body.world.x == 0

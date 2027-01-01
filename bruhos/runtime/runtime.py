@@ -6,6 +6,7 @@ import logging
 import threading
 import time
 import uuid
+from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any
 
@@ -71,7 +72,8 @@ class Runtime:
 
     def _plan(self, ep: Episode, obs: Observation, history: list[dict[str, Any]] | None) -> list[SkillCall] | None:
         try:
-            raw = (self.brain.replan(ep.instruction, obs, CATALOG, history) if history
+            # History references recorded steps. Give the planner its own copy to edit.
+            raw = (self.brain.replan(ep.instruction, obs, CATALOG, deepcopy(history)) if history
                    else self.brain.plan(ep.instruction, obs, CATALOG))
             plan = [validate(c) for c in raw]
         except (SkillError, IntegrationError, ValueError) as e:

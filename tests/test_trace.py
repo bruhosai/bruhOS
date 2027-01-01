@@ -1,5 +1,6 @@
 from bruhos.brain.adapters.rules import RulesPlanner
 from bruhos.runtime import Runtime
+from bruhos.schemas import SkillCall
 from bruhos.sim.kinematic import SimBody
 from bruhos.trace import (ChainSink, LEROBOT_FEATURES, LocalSink, load_episode, merkle_root,
                           to_lerobot_frames, verify_episode)
@@ -77,3 +78,19 @@ def test_lerobot_frames_match_features():
         assert len(f["action"]) == LEROBOT_FEATURES["action"]["shape"][0]
         assert f["frame_index"] == i and f["episode_index"] == 3 and f["task"] == ep.instruction
     assert frames[-1]["next.done"] and frames[-1]["next.success"]
+
+
+def test_replan_edits_do_not_rewrite_recorded_steps():
+    class RetryPlanner(RulesPlanner):
+        def replan(self, instruction, obs, catalog, history):
+            last = history[-1]
+            last["call"]["args"]["target"] = "red_block"
+            last["outcome"]["data"]["retried"] = True
+            return [SkillCall.from_dict(last["call"])]
+
+    ep = Runtime(SimBody(), RetryPlanner()).run("Find the purple block.")
+    assert ep.success and len(ep.steps) == 2
+    assert ep.steps[0].call == ep.plan[0]
+    assert ep.steps[0].outcome["data"] == {}
+    assert ep.steps[1].call["args"]["target"] == "red_block"
+    assert verify_episode(ep)

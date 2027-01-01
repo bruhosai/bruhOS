@@ -163,16 +163,21 @@ def test_sink_dispatcher_submit_delayed_past_close_is_not_lost():
     d = SinkDispatcher([FastSink()])
     ep = Runtime(SimBody(), RulesPlanner()).run("Wave hello.")
     real_put = d._q.put
+    entered = threading.Event()
 
     def slow_put(item):
         if item is not None:
+            entered.set()
             time.sleep(0.05)
         real_put(item)
 
     d._q.put = slow_put
     t = threading.Thread(target=d.submit, args=(ep,))
     t.start()
-    time.sleep(0.01)
+    # Handshake, not a fixed sleep: close() must run only once submit() is
+    # inside the delayed enqueue, otherwise close() can legitimately win
+    # and reject the submission this test expects to be received.
+    assert entered.wait(2)
     d.close()
     t.join()
     assert d.flush(2)

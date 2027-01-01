@@ -46,6 +46,26 @@ def test_unregistered_skill_from_brain_never_reaches_body():
     assert "wave" not in body.world.events
 
 
+def test_early_stop_does_not_complete_a_plan_ending_in_another_stop():
+    body = SimBody()
+    plan = [SkillCall("stop"), SkillCall("wave"), SkillCall("stop")]
+    ep = Runtime(body, FixedPlanner(plan)).run("Stop, wave, then stop.")
+
+    assert ep.end_reason == "stopped"
+    assert [s.kind for s in ep.steps] == ["stop"]
+    assert "wave" not in body.world.events
+    assert not ep.success
+
+
+def test_stop_at_end_of_plan_succeeds():
+    plan = [SkillCall("wave"), SkillCall("stop")]
+    ep = Runtime(SimBody(), FixedPlanner(plan)).run("Wave, then stop.")
+
+    assert ep.end_reason == "stopped"
+    assert [s.kind for s in ep.steps] == ["skill", "stop"]
+    assert ep.success
+
+
 def test_stop_preempts_running_skill():
     class SlowBody(SimBody):
         def act(self, primitive):

@@ -32,6 +32,10 @@ def load_episode(path: str | Path) -> Episode:
             steps.append(Step(index=s["index"], t=s["t"], call=s["call"], outcome=s["outcome"],
                               obs_before=s["obs_before"], obs_after=s["obs_after"],
                               kind=s["kind"], hash=s["hash"]))
+    # Episode.header() derives n_steps from the records, so check the saved count first.
+    count = h.get("n_steps")
+    if type(count) is not int or count != len(steps):
+        raise ValueError(f"invalid n_steps: expected {len(steps)}, got {count!r}")
     return Episode(
         episode_id=h["episode_id"], instruction=h["instruction"], brain=h["brain"], body=h["body"],
         started_at=h["started_at"], plan=h["plan"], steps=steps, success=h["success"],

@@ -1,4 +1,9 @@
+import json
+
+import pytest
+
 from bruhos.brain.adapters.rules import RulesPlanner
+from bruhos.cli import main
 from bruhos.runtime import Runtime
 from bruhos.sim.kinematic import SimBody
 from bruhos.trace import (ChainSink, LEROBOT_FEATURES, LocalSink, load_episode, merkle_root,
@@ -22,6 +27,19 @@ def test_roundtrip_and_tamper_detection(tmp_path):
     assert verify_episode(loaded) and loaded.trace_root == ep.trace_root
     loaded.steps[2].outcome["status"] = "failed"
     assert not verify_episode(loaded)
+
+
+@pytest.mark.parametrize("count", [2, True])
+def test_verify_rejects_inconsistent_step_count(tmp_path, capsys, count):
+    ep = Runtime(SimBody(), RulesPlanner()).run("Wave hello.")
+    path = LocalSink(tmp_path).emit(ep)["path"]
+    header = tmp_path / ep.episode_id / "episode.json"
+    data = json.loads(header.read_text())
+    data["n_steps"] = count
+    header.write_text(json.dumps(data))
+
+    assert main(["verify", path]) == 2
+    assert "n_steps" in capsys.readouterr().err
 
 
 def test_failed_run_marked_successful_is_detected():

@@ -101,7 +101,11 @@ def cmd_skills(a: argparse.Namespace) -> int:
 def cmd_verify(a: argparse.Namespace) -> int:
     from bruhos.trace import load_episode, verify_episode
 
-    ep = load_episode(a.path)
+    try:
+        ep = load_episode(a.path)
+    except ValueError as e:
+        print(f"Invalid trace: {e}", file=sys.stderr)
+        return 2
     ok = verify_episode(ep)
     print(f"{'OK' if ok else 'TAMPERED'}  trace_root={ep.trace_root}  steps={len(ep.steps)}")
     return 0 if ok else 2

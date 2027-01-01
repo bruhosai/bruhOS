@@ -27,6 +27,35 @@ def _c(skill: str, **args: Any) -> SkillCall:
     return SkillCall(skill, args)
 
 
+_NUMBER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
+                 "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13,
+                 "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18,
+                 "nineteen": 19, "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50,
+                 "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90}
+_TENS_WORDS = [w for w, v in _NUMBER_WORDS.items() if v >= 20 and v % 10 == 0]
+_ONES_WORDS = [w for w, v in _NUMBER_WORDS.items() if v < 10]
+
+
+def _step_count(instruction: str) -> int | str | None:
+    """Explicit count in e.g. "follow the line for 5 steps" (digits are stripped from `s`).
+
+    The whole numeric token is kept: a signed count stays signed and a
+    fractional count stays a string, so skill validation (int, minimum 0)
+    rejects both instead of the tail digits running as a positive count.
+    Returning None would fall back to the 20-step default, so invalid
+    explicit counts must reach validation, not vanish here.
+    """
+    compound = "(?:" + "|".join(_TENS_WORDS) + r")(?:\s+|[-‑])(?:" + "|".join(_ONES_WORDS) + ")"
+    m = re.search(r"(-?(?:\d+(?:\.\d+)?|\.\d+)|" + compound + "|" + "|".join(_NUMBER_WORDS)
+                  + r")\s+steps?\b", instruction.lower())
+    if not m:
+        return None
+    token = m.group(1)
+    if token[0].isdigit() or token[0] in "-.":
+        return token if "." in token else int(token)
+    return sum(_NUMBER_WORDS[w] for w in re.split(r"(?:\s+|[-‑])", token))
+
+
 class RulesPlanner(Planner):
     name = "rules"
     version = "rules-0.1"
@@ -56,7 +85,8 @@ class RulesPlanner(Planner):
                 return [_c("walk_toward", target=_target(s) or "ball", stop_distance_m=0.12), _c("kick", foot=foot)]
             return [_c("kick", foot=foot)]
         if has("follow"):
-            return [_c("follow_line")]
+            steps = _step_count(instruction)
+            return [_c("follow_line", steps=steps)] if steps is not None else [_c("follow_line")]
         if has("wave", "hello", "hi", "greet", "say hi"):
             return [_c("wave")]
         if has("drop", "release", "let go", "open your hand"):

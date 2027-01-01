@@ -133,7 +133,9 @@ class SimBody(Body):
         r = math.radians(w.heading_deg)
         w.x += FORWARD_M * math.cos(r)
         w.y += FORWARD_M * math.sin(r)
-        w.line_m = max(0.0, w.line_m - FORWARD_M)
+        # Repeated subtraction can leave a rounding residue after the last full step.
+        remaining = w.line_m - FORWARD_M
+        w.line_m = remaining if remaining > 1e-12 else 0.0
         if w.holding:
             w.holding.x, w.holding.y = w.x, w.y
         return True

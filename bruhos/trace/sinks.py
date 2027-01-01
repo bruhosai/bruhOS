@@ -96,21 +96,34 @@ class SinkDispatcher:
         self.sinks = sinks
         self.receipts: list[tuple[str, str, dict[str, Any] | str]] = []
         self._q: queue.Queue[Episode | None] = queue.Queue()
+        self._closed = threading.Event()
+        # Guards the closed-check + enqueue in submit()/close() as one step,
+        # so an episode can never land after the None sentinel and
+        # concurrent close() calls enqueue exactly one sentinel.
+        self._lock = threading.Lock()
         self._t = threading.Thread(target=self._run, name="bruhos-sinks", daemon=True)
         self._t.start()
 
     def submit(self, ep: Episode) -> None:
-        self._q.put(ep)
+        with self._lock:
+            if self._closed.is_set():
+                raise RuntimeError("SinkDispatcher is closed")
+            self._q.put(ep)
 
     def _run(self) -> None:
-        while (ep := self._q.get()) is not None:
-            for s in self.sinks:
-                try:
-                    self.receipts.append((ep.episode_id, s.name, s.emit(ep)))
-                except Exception as e:  # a failing sink must never take down the runtime
-                    log.warning("sink %s failed for %s: %s", s.name, ep.episode_id, e)
-                    self.receipts.append((ep.episode_id, s.name, f"error: {e}"))
-            self._q.task_done()
+        while True:
+            ep = self._q.get()
+            try:
+                if ep is None:
+                    return
+                for s in self.sinks:
+                    try:
+                        self.receipts.append((ep.episode_id, s.name, s.emit(ep)))
+                    except Exception as e:  # a failing sink must never take down the runtime
+                        log.warning("sink %s failed for %s: %s", s.name, ep.episode_id, e)
+                        self.receipts.append((ep.episode_id, s.name, f"error: {e}"))
+            finally:
+                self._q.task_done()
 
     def flush(self, timeout: float | None = None) -> bool:
         done = threading.Event()
@@ -118,4 +131,7 @@ class SinkDispatcher:
         return done.wait(timeout)
 
     def close(self) -> None:
-        self._q.put(None)
+        with self._lock:
+            if not self._closed.is_set():
+                self._closed.set()
+                self._q.put(None)

@@ -142,16 +142,19 @@ class ElizaBridgeBody(Body):
             resp = self._send("profile.describe", {})
         except BridgeError:
             return {}
-        node: Any = resp.get("data", {})
+        node: Any = resp.get("data", {}) if isinstance(resp, dict) else {}
         for key in ("profile", "actions", "groups"):
             node = node.get(key, {}) if isinstance(node, dict) else {}
         durations: dict[str, float] = {}
         for name, spec in node.items() if isinstance(node, dict) else []:
             if not isinstance(spec, dict):
                 continue
+            raw = spec.get("duration_s", 1.0)
+            if isinstance(raw, bool):
+                continue
             try:
-                seconds = float(spec.get("duration_s", 1.0))
-            except (TypeError, ValueError):
+                seconds = float(raw)
+            except (TypeError, ValueError, OverflowError):
                 continue
             # A negative or non-finite duration would make _play report the
             # action finished before it has run; fall back to its default.
